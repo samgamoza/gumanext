@@ -1,7 +1,7 @@
 # Outbound onboarding engine — development plan
 
-Status: **in progress** (2026-11-26). C1, A1, A2, A7a (private claim link + publish at claim) and A7b (polish
-review + preview images) built; the rest planned. Revised on 2026-11-26: AI agent layer
+Status: **in progress** (2026-12-16). C1, A1, A2 and A7 (A7a private claim link + publish at claim, A7b polish
+review + preview images, A7c claim assistant) built; the rest planned. Revised on 2026-11-26: AI agent layer
 added, and **owner-triggered publishing** adopted (§1.1).
 Replaces the earlier "sales CRM" plan, which centred on screens where people move prospects by hand. The founder's
 direction: an **automated** engine, with people stepping in only where they lift conversion.
@@ -168,8 +168,26 @@ Planned (original design):
   claim your website" button, then the message. Alt text and the button carry it when images are blocked; the
   plain-text part is the full message. Emails to live sites are unchanged.
 
+**A7c — built:** claim assistant beside the draft (`POST /public/start/{token}/assistant`).
+* Reuses the site chatbot's agent (BM25 retrieval; with `AI_ENABLED` the local LLM phrases the answer under the same
+  grounding checks) with a sales persona. Its only facts: `domains/claims/assistant.py` (cost, the catch, who we
+  are, where the data came from, privacy, doing nothing, unsubscribing, how claiming works, editing, own domain,
+  "are you an AI?"), the active plans from the `plans` table (prices are quoted from there, never by the model),
+  and the draft's name, place and services. Titles carry Tagalog/Taglish wording so retrieval finds them. The
+  facts promise only what the page (`claim-trust.tsx`) and the platform already do.
+* It says it is an AI in its greeting and whenever asked. A question it can't ground gets an honest "I don't
+  know" pointing to **Talk to a person**; it never guesses.
+* Asking for a person (in words such as "talk to someone", "makausap ng tao", or the button) creates one
+  `ProspectTask` for the prospect's owner and records `handoff_requested`; contact details the owner typed are
+  noted on the activity for the team, never applied to the business (verification relies on the contacts on
+  record). The first question of each conversation records `assistant_chat` (stage: engaged). Both activities have
+  `source=ai` (migration 0016), so A6 can report AI's share.
+* Conversations are `chat_conversations` rows with `channel=claim`: they never show in the owner's chat inbox, and
+  their session can't be reused on the published site's chat. 40 turns per conversation, 60 requests per hour per
+  IP. Closed once the site is claimed; `CLAIM_ASSISTANT_ENABLED=false` turns it off.
+
 Still to come:
-* **A7c:** claim assistant (below).
+* Claim assistant: answers in Tagalog with AI off are the English facts; the A3 copywriter can add translations.
 * AI rewrite of held or generic copy before review (with the A3 copywriter).
 * Hours and logo/photo upload on the form.
 
@@ -255,7 +273,7 @@ Manual stage moves, notes and assignment live here as overrides, not as the main
 | C1 pipeline record | — | done |
 | A1 lead compiler + priority score | C1 | done |
 | A2 campaign engine + guardrails | A1 | done |
-| A7 onboarding funnel (polish, preview images, private claim link, form, verify + publish) + claim assistant | A2 | 4–5 days |
+| A7 onboarding funnel (polish, preview images, private claim link, form, verify + publish) + claim assistant | A2 | done |
 | A6 cockpit + measurement | A2 (grows with each step) | 3 days |
 | A3 AI agent layer (copywriter, conversation, recovery, optimizer) | A2, A6 | 4–5 days |
 | A8 payment gateway | — (can start any time once E6 is chosen) | 3 days |

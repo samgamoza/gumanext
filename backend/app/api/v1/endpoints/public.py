@@ -22,10 +22,11 @@ from app.schemas.analytics import PublicSiteInfo, SiteEventIn
 from app.schemas.claim import ClaimStarted
 from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Slot
 from app.schemas.site_request import SiteRequest, SiteRequestAccepted
-from app.schemas.start import StartClaim, StartDetailsUpdate, StartInfo
+from app.schemas.start import AssistantIn, AssistantOut, StartClaim, StartDetailsUpdate, StartInfo
 from app.services.analytics_service import AnalyticsService
 from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
+from app.services.claim_assistant_service import ClaimAssistantService
 from app.services.claim_link_service import ClaimLinkService
 from app.services.draft_prep import DraftPrep
 from app.services.outreach_service import OutreachService
@@ -140,6 +141,18 @@ def start_details(token: str, body: StartDetailsUpdate, request: Request, respon
     get_rate_limiter().check("start-details", client_ip(request) or "unknown", 60)
     response.headers.update(PRIVATE_HEADERS)
     return ClaimLinkService(db, settings).save_details(token, body, actor_for(request))
+
+
+@router.post("/start/{token}/assistant", response_model=AssistantOut,
+             summary="Ask the claim assistant (AI) a question, or ask for a person")
+def start_assistant(token: str, body: AssistantIn, request: Request, response: Response, db: DbSession,
+                    settings: AppSettings) -> AssistantOut:
+    get_rate_limiter().check("start-assistant", client_ip(request) or "unknown", 60)
+    response.headers.update(PRIVATE_HEADERS)
+    reply = ClaimAssistantService(db, settings).ask(token, body.session_token, body.message, client_ip(request),
+                                                    request_person=body.request_person)
+    return AssistantOut(session_token=reply.session_token, reply=reply.reply, strategy=reply.strategy,
+                        handed_off=reply.handed_off)
 
 
 @router.post("/start/{token}/claim", response_model=ClaimStarted, status_code=status.HTTP_201_CREATED,

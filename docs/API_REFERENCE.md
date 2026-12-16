@@ -182,6 +182,7 @@ Public endpoints (used by the site widgets, rate limited):
 | POST | `/public/sites/{subdomain}/booking` | `{service, start (with offset), name, email?/phone?, notes?}` → 201, or 409 `slot_taken` |
 | GET | `/public/booking/{token}` · POST `/public/booking/{token}/cancel` | Manage-link details / cancel |
 | POST | `/public/sites/{subdomain}/chat` | `{message ≤ 1000, session_token?}` → `{session_token, reply}` |
+| POST | `/public/start/{token}/assistant` | Claim assistant (A7c) on a private claim link: `{message ≤ 1000, session_token?, request_person?}` → `{session_token, reply, strategy, handed_off, ai}`; 404 once claimed or when `CLAIM_ASSISTANT_ENABLED=false` |
 
 ## Phase 4: Automations, receptionist, integrations
 

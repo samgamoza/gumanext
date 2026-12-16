@@ -62,3 +62,23 @@ class StartClaim(BaseModel):
         if self.method == VerificationMethod.SMS and not self.claimant_phone:
             raise ValueError("claimant_phone is required for SMS verification")
         return self
+
+
+class AssistantIn(BaseModel):
+    message: str = Field("", max_length=1000)
+    session_token: str | None = Field(None, max_length=200)
+    request_person: bool = False  # the "Talk to a person" button
+
+    @model_validator(mode="after")
+    def _something_to_send(self) -> AssistantIn:
+        if not self.message.strip() and not self.request_person:
+            raise ValueError("message is required")
+        return self
+
+
+class AssistantOut(BaseModel):
+    session_token: str
+    reply: str
+    strategy: str  # greeting | llm | retrieval | handoff | person
+    handed_off: bool  # a person has been asked to follow up
+    ai: bool = True  # the reply comes from an AI assistant (shown to the owner)

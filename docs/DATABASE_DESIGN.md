@@ -80,7 +80,7 @@ erDiagram
 | Booking (P3) | `appointments` | Service, start/end (UTC), status, visitor details, hashed manage token | `ix (business_id, starts_at)`, **partial unique `(business_id, starts_at) WHERE status IN ('pending','confirmed')`** |
 | Chatbot (P3) | `chatbot_settings` | Enabled, greeting, hand-off message, lead collection | PK `business_id` |
 | Chatbot (P3) | `knowledge_entries` | Website-derived and owner-written Q&A | `ix business_id` |
-| Chatbot (P3) | `chat_conversations` / `chat_messages` | Sessions (hashed token, lead flag) and messages (strategy, sources, tokens, latency) | `uq session_token_hash`, `ix conversation_id` |
+| Chatbot (P3) | `chat_conversations` / `chat_messages` | Sessions (hashed token, lead flag, `channel` site\|claim, `claim_link_id`, `handoff_requested_at`) and messages (strategy, sources, tokens, latency). `channel=claim` rows are the claim assistant's sales chats (A7c) and never show in the owner's inbox | `uq session_token_hash`, `ix conversation_id`, `ix claim_link_id` |
 | CRM (P4) | `contacts` (+) | `lead_score`, `lead_temperature`, `score_reasons` (explainable lead intelligence) | `ix lead_score` |
 | Automation (P4) | `automation_rules` | Trigger, config, conditions, actions (JSON), enabled, preset key | `ix (business_id, trigger)` |
 | Automation (P4) | `automation_runs` | One row per rule × trigger × subject: status, per-action results | **`uq idempotency_key`** (exactly-once side effects) |

@@ -16,10 +16,10 @@ from dataclasses import dataclass
 from typing import Any
 
 _STOPWORDS = frozenset({
-    "a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "have", "how", "i",
+    "a", "also", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "have", "how", "i",
     "if", "in", "is", "it", "me", "my", "of", "on", "or", "our", "please", "that", "the", "their", "there",
     "this", "to", "us", "we", "what", "when", "where", "which", "who", "will", "with", "you", "your",
-    "po", "ba", "ang", "ng", "sa", "mga",  # common Filipino function words
+    "po", "ba", "ang", "ng", "sa", "mga", "ito", "na", "lang", "naman",  # common Filipino function words
 })
 
 

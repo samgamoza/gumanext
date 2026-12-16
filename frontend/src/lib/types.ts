@@ -445,3 +445,12 @@ export interface StartInfo {
   details: StartDetails;
   pending_claim: string | null;
 }
+
+/** Claim assistant (A7c) reply on a private claim link. */
+export interface AssistantReply {
+  session_token: string;
+  reply: string;
+  strategy: "greeting" | "llm" | "retrieval" | "handoff" | "person";
+  handed_off: boolean;
+  ai: boolean;
+}

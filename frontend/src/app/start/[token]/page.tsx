@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ClaimAssistant } from "@/components/claim-assistant";
 import { WhyThisSite } from "@/components/claim-trust";
 import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
@@ -298,6 +299,8 @@ export default function StartPage() {
                   )}
                 </Card>
               </div>
+
+              <ClaimAssistant token={token} />
 
               <details className="group rounded-xl border border-line bg-white">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3.5 [&::-webkit-details-marker]:hidden">

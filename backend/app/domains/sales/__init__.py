@@ -47,12 +47,15 @@ class ActivityType(StrEnum):
     STAGE_CHANGED = "stage_changed"  # a person moved it
     ASSIGNED = "assigned"
     TASK_DONE = "task_done"
+    ASSISTANT_CHAT = "assistant_chat"  # the owner asked the claim assistant something (A7c, source=ai)
+    HANDOFF_REQUESTED = "handoff_requested"  # the owner asked the claim assistant for a person (A7c)
 
 
 class ActivitySource(StrEnum):
     SYSTEM = "system"
     MANUAL = "manual"
     DIALER = "dialer"
+    AI = "ai"  # an AI agent acted or answered (A3/A7c); reported apart from people in A6
 
 
 # The stage an activity moves a prospect to automatically (None: no stage effect).
@@ -63,13 +66,16 @@ AUTO_STAGE: dict[ActivityType, ProspectStage] = {
     ActivityType.EMAIL_OPENED: ProspectStage.ENGAGED,
     ActivityType.LINK_CLICKED: ProspectStage.ENGAGED,
     ActivityType.CLAIM_STARTED: ProspectStage.CONVERSATION,
+    ActivityType.ASSISTANT_CHAT: ProspectStage.ENGAGED,
+    ActivityType.HANDOFF_REQUESTED: ProspectStage.CONVERSATION,
     ActivityType.CLAIM_APPROVED: ProspectStage.CLAIMED,
     ActivityType.SUBSCRIBED: ProspectStage.WON,
 }
 
 # Activities that mean the business reacted to us (they update `last_touch_at`). Connected calls join in C3.
 ENGAGEMENT = frozenset({ActivityType.EMAIL_OPENED, ActivityType.LINK_CLICKED, ActivityType.CLAIM_STARTED,
-                        ActivityType.CLAIM_APPROVED, ActivityType.SUBSCRIBED})
+                        ActivityType.CLAIM_APPROVED, ActivityType.SUBSCRIBED, ActivityType.ASSISTANT_CHAT,
+                        ActivityType.HANDOFF_REQUESTED})
 
 # Suppression reasons that block every channel. `unsubscribed`/`bounced` block email only (plan, decision R4).
 BLOCKS_ALL_CHANNELS = frozenset({SuppressionReason.REQUESTED, SuppressionReason.COMPLAINT, SuppressionReason.LEGAL})
