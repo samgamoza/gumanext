@@ -59,12 +59,15 @@ class SuppressionService:
     def is_suppressed(self, email: str | None) -> bool:
         return self.match(email) is not None
 
-    def is_phone_suppressed(self, phone: str | None) -> bool:
+    def match_phone(self, phone: str | None) -> OutreachSuppression | None:
         try:
             value = normalize_suppression(SuppressionKind.PHONE, phone or "")
         except ValueError:
-            return False
-        return self._get(SuppressionKind.PHONE, value) is not None
+            return None
+        return self._get(SuppressionKind.PHONE, value)
+
+    def is_phone_suppressed(self, phone: str | None) -> bool:
+        return self.match_phone(phone) is not None
 
     def is_domain_suppressed(self, domain: str | None) -> bool:
         try:

@@ -361,3 +361,13 @@ def test_the_http_gateway_sender_posts_the_text_and_raises_on_refusal(settings, 
     assert seen == [("Bearer key", {"to": "+639175550102", "message": "hello", "sender": "Gumazeus"})]
     with pytest.raises(httpx.HTTPStatusError):
         sender.send("639175550102", "hello")
+
+
+def test_staff_can_check_whether_a_phone_number_is_blocked(client, admin_headers):
+    check = "/api/v1/outreach/suppressions/check"
+    assert client.get(check, params={"phone": "0917 555 0102"}, headers=admin_headers).json()["suppressed"] is False
+    client.post("/api/v1/outreach/suppressions", headers=admin_headers,
+                json={"kind": "phone", "value": "+63 917 555 0102", "reason": "requested"})
+    found = client.get(check, params={"phone": "0917 555 0102"}, headers=admin_headers).json()
+    assert (found["suppressed"], found["matched_kind"], found["matched_value"]) == (True, "phone", "639175550102")
+    assert client.get(check, headers=admin_headers).status_code == 422

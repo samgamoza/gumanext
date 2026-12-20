@@ -509,3 +509,21 @@ export interface DraftRow {
   ready: boolean; approved: boolean; issues: string[]; reviewed_at: string | null;
   images: Record<string, string>; capture_error: string | null;
 }
+
+// --- Administration ---
+export interface StaffUser extends User { last_login_at: string | null; created_at: string }
+
+export interface AuditEntry {
+  id: string; actor_id: string | null; actor_role: string | null; action: string;
+  entity_type: string; entity_id: string | null; data: Record<string, unknown>;
+  ip_address: string | null; created_at: string;
+}
+
+export interface ContentBlock { section_key: string; content: Record<string, unknown>; source: string; updated_at: string }
+
+export interface SeoSummary { page_title: string; meta_description: string; keywords: string[]; local_keywords: string[]; seo_score: number }
+
+export interface DeploymentRow {
+  id: string; version: number; status: string; file_count: number; size_bytes: number;
+  error: string | null; started_at: string; finished_at: string | null;
+}

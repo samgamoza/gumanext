@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, Query, Request, Response, status
 
 from app.api.deps import Admin, AppSettings, DbSession, Staff, StaffReader, actor_for
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, ValidationFailedError
 from app.domains.outreach.suppression import SuppressionKind
 from app.models import OutreachCampaign, OutreachSuppression
 from app.repositories.repositories import OutreachRepository
@@ -100,8 +100,15 @@ def remove_suppression(kind: SuppressionKind, value: str, request: Request, user
 
 
 @router.get("/suppressions/check", response_model=SuppressionCheck,
-            summary="Would outreach to this email be blocked, and by which entry?")
-def check_suppression(_: StaffReader, db: DbSession, email: str = Query(max_length=320)) -> SuppressionCheck:
-    match = SuppressionService(db).match(email)
-    return SuppressionCheck(email=email, suppressed=match is not None,
+            summary="Would outreach to this email or phone number be blocked, and by which entry?")
+def check_suppression(_: StaffReader, db: DbSession, email: str | None = Query(None, max_length=320),
+                      phone: str | None = Query(None, max_length=32)) -> SuppressionCheck:
+    service = SuppressionService(db)
+    if phone and not email:
+        match = service.match_phone(phone)
+    elif email:
+        match = service.match(email)
+    else:
+        raise ValidationFailedError("Give an email address or a phone number to check")
+    return SuppressionCheck(email=email or phone or "", suppressed=match is not None,
                             matched_kind=match.kind if match else None, matched_value=match.value if match else None)

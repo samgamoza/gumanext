@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, Empty, ScoreBar, Table, Td, cx } from "@/components/ui";
@@ -55,7 +56,8 @@ export default function WebsitesPage() {
             {data?.items.map((w) => (
               <tr key={w.id}>
                 <Td>
-                  <div className="font-medium">{w.business_name}</div>
+                  <Link href={`/admin/websites/${w.id}`} className="font-medium underline decoration-stone-300 underline-offset-2 hover:decoration-ink">{w.business_name}</Link>
+                  <br />
                   {w.url ? (
                     <a href={w.url} target="_blank" rel="noopener" className="text-xs text-brand-700 underline">{w.subdomain}</a>
                   ) : <span className="text-xs text-stone-500">{w.subdomain}</span>}

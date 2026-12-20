@@ -62,7 +62,7 @@ export default function SuppressionsPage() {
   const runCheck = (e: React.FormEvent) => {
     e.preventDefault();
     setChecked(null);
-    api<CheckResult>(`/outreach/suppressions/check?email=${encodeURIComponent(check.trim())}`)
+    api<CheckResult>(`/outreach/suppressions/check?${check.includes("@") ? "email" : "phone"}=${encodeURIComponent(check.trim())}`)
       .then(setChecked)
       .catch((err) => setNotice({ tone: "red", text: err instanceof ApiError ? err.message : "Check failed" }));
   };
@@ -102,9 +102,9 @@ export default function SuppressionsPage() {
             </form>
           </Card>
         )}
-        <Card title="Is this address blocked?">
+        <Card title="Is this address or number blocked?">
           <form onSubmit={runCheck} className="flex gap-2">
-            <Input required type="email" value={check} placeholder="someone@shop.ph" onChange={(e) => setCheck(e.target.value)} />
+            <Input required aria-label="Email address or phone number" value={check} placeholder="someone@shop.ph or 0917 123 4567" onChange={(e) => setCheck(e.target.value)} />
             <Button type="submit" variant="secondary">Check</Button>
           </form>
           {checked && (
