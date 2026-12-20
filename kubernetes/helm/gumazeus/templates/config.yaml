@@ -24,6 +24,7 @@ data:
   SMS_BACKEND: {{ .Values.config.smsBackend | quote }}
   SMS_GATEWAY_URL: {{ .Values.config.smsGatewayUrl | quote }}
   SMS_SENDER_ID: {{ .Values.config.smsSenderId | quote }}
+  PAYMENT_PROVIDER: {{ .Values.config.paymentProvider | quote }}
   DIALER_PROVIDER: {{ .Values.config.dialerProvider | quote }}
   VICIDIAL_API_URL: {{ .Values.config.vicidialApiUrl | quote }}
   VICIDIAL_USER: {{ .Values.config.vicidialUser | quote }}
@@ -79,6 +80,8 @@ stringData:
   SMS_GATEWAY_TOKEN: {{ .Values.secrets.smsGatewayToken | quote }}
   SMS_INBOUND_TOKEN: {{ .Values.secrets.smsInboundToken | quote }}
   DIALER_INBOUND_TOKEN: {{ .Values.secrets.dialerInboundToken | quote }}
+  PAYMONGO_SECRET_KEY: {{ .Values.secrets.paymongoSecretKey | quote }}
+  PAYMONGO_WEBHOOK_SECRET: {{ .Values.secrets.paymongoWebhookSecret | quote }}
   VICIDIAL_PASS: {{ .Values.secrets.vicidialPass | quote }}
   GUMADIAL_TOKEN: {{ .Values.secrets.gumadialToken | quote }}
   VOICE_GATEWAY_TOKEN: {{ .Values.secrets.voiceGatewayToken | quote }}

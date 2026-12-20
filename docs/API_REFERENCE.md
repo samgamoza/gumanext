@@ -267,6 +267,12 @@ site) and `/public/outreach/unsubscribe/{token}`. The SMS gateway forwards repli
 `POST /public/outreach/sms/inbound` (`{from, text}`, header `X-Sms-Gateway-Token`): a STOP reply puts the number on
 the do-not-contact list (kind `phone`).
 
+**Payments.** `GET /customer/billing` (owner): plan in force, the checkout waiting to be paid, and paid receipts.
+`POST /customer/billing/checkout` `{plan}` opens a checkout and returns its `checkout_url`;
+`POST /customer/billing/payments/{id}/confirm` checks it after the owner returns. With a gateway configured,
+`POST /customer/subscription` answers 402 for a paid plan. PayMongo posts to
+`POST /public/payments/paymongo/webhook`.
+
 **AI call agents.** `GET /pipeline/dialer` (reader) shows which dialer is connected. Dialers report call results to
 `POST /public/dialer/outcomes` (`{event_id, outcome, lead_code | external_ref | phone, notes?, captured_email?,
 owner_name?, callback_at?}`, header `X-Dialer-Token`) or, for VICIdial's Dispo Call URL,

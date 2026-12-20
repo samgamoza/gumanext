@@ -22,6 +22,7 @@ config:
   smsBackend: console           # console (texts are only logged; playbook text steps are skipped) | http
   smsGatewayUrl: ""
   smsSenderId: ""
+  paymentProvider: manual       # manual (plan changes are free) | paymongo (paid plans need a paid checkout)
   dialerProvider: none          # none | vicidial | gumadial (AI call agents for playbook ai_call steps)
   vicidialApiUrl: ""
   vicidialUser: ""
@@ -62,6 +63,8 @@ secrets:
   smsGatewayToken: ""
   smsInboundToken: ""
   dialerInboundToken: ""
+  paymongoSecretKey: ""
+  paymongoWebhookSecret: ""
   vicidialPass: ""
   gumadialToken: ""
   voiceGatewayToken: ""   # Phase 4 telephony gateway shared secret; empty disables /api/v1/voice/*

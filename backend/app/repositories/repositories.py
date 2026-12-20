@@ -180,6 +180,13 @@ class SubscriptionRepository(Repository[Subscription]):
             select(Subscription).where(Subscription.customer_id == customer_id, Subscription.status == "active")
         )
 
+    def current_for_customer(self, customer_id: uuid.UUID) -> Subscription | None:
+        """The subscription in force: active, or past due and still within its grace days."""
+        return self.db.scalar(
+            select(Subscription).where(Subscription.customer_id == customer_id,
+                                       Subscription.status.in_(["active", "past_due"]))
+            .order_by(Subscription.created_at.desc()).limit(1))
+
 
 class OutreachRepository(Repository[OutreachCampaign]):
     model = OutreachCampaign

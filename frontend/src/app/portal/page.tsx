@@ -5,7 +5,7 @@ import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Textarea } fro
 import { ApiError, api, money } from "@/lib/api";
 import { MediaLibrary, SeoPanel, Thumb } from "@/components/media";
 import { FirstSteps, Reach } from "@/components/portal-overview";
-import type { ContentBlock, CustomerDashboard, Media, Plan } from "@/lib/types";
+import type { Billing, ContentBlock, CustomerDashboard, Media, PaymentRow, Plan } from "@/lib/types";
 
 const SECTION_LABELS: Record<string, string> = {
   hero: "Homepage banner", about: "About", services: "Services", faq: "FAQ", cta: "Call to action",
@@ -182,14 +182,77 @@ function ProfileForm({ dashboard, onSaved }: { dashboard: CustomerDashboard; onS
   );
 }
 
+const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "long" });
+
 function Plans({ current, onChanged }: { current: string; onChanged: () => void }) {
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [billing, setBilling] = useState<Billing | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "red" | "green" | "amber"; text: string } | null>(null);
+
+  const loadBilling = useCallback(() => { api<Billing>("/customer/billing").then(setBilling).catch(() => setBilling(null)); }, []);
   useEffect(() => {
     api<Plan[]>("/billing/plans").then(setPlans);
-  }, []);
+    // Back from the payment page: "?payment=<id>" after paying, "?payment=cancelled" after backing out.
+    const returned = new URLSearchParams(window.location.search).get("payment");
+    if (!returned) { loadBilling(); return; }
+    window.history.replaceState(null, "", window.location.pathname);
+    if (returned === "cancelled") {
+      setNotice({ tone: "amber", text: "The payment was not completed. Your plan has not changed." });
+      loadBilling();
+      return;
+    }
+    api<PaymentRow>(`/customer/billing/payments/${returned}/confirm`, { body: {} })
+      .then((payment) => {
+        setNotice(payment.status === "paid"
+          ? { tone: "green", text: "Payment received. Your plan is active." }
+          : { tone: "amber", text: "We have not received the payment yet. If you paid, it will show here within a few minutes." });
+        onChanged();
+      })
+      .catch((err) => setNotice({ tone: "amber", text: err instanceof ApiError ? err.message : "We could not check the payment. It will show here shortly if it went through." }))
+      .finally(loadBilling);
+  }, [loadBilling, onChanged]);
+
+  async function choose(p: Plan) {
+    setBusy(p.code);
+    setNotice(null);
+    try {
+      if (billing?.online_payment && p.price_monthly_cents > 0) {
+        const payment = await api<PaymentRow>("/customer/billing/checkout", { body: { plan: p.code } });
+        if (payment.checkout_url) { window.location.assign(payment.checkout_url); return; }
+        throw new ApiError(503, "error", "The payment page could not be opened. Please try again.");
+      }
+      await api("/customer/subscription", { body: { plan: p.code } });
+      onChanged();
+      loadBilling();
+    } catch (err) {
+      setNotice({ tone: "red", text: err instanceof ApiError ? err.message : "The plan could not be changed. Please try again." });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const sub = billing?.subscription;
+  const pending = billing?.pending_payment;
+  const pays = billing?.online_payment ?? false;
   return (
     <Card title="Plan">
+      {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
+      {sub?.status === "past_due" && (
+        <div className="mb-4">
+          <Alert tone="red">
+            Your plan ended on {sub.current_period_end ? day(sub.current_period_end) : "its due date"} and has not been renewed.
+            {pending?.checkout_url && <> <a className="font-medium underline" href={pending.checkout_url}>Pay {money(pending.amount_cents, pending.currency)} now</a> to keep it.</>}
+            {" "}Without payment your website moves to the Free plan. It stays online.
+          </Alert>
+        </div>
+      )}
+      {sub?.status === "active" && sub.current_period_end && (
+        <p className="mb-4 text-sm text-stone-600">
+          Paid until {day(sub.current_period_end)}.
+          {pending?.purpose === "renewal" && pending.checkout_url && <> <a className="font-medium text-brand-700 underline" href={pending.checkout_url}>Renew now for {money(pending.amount_cents, pending.currency)}</a></>}
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
           <div key={p.code} className={`rounded-lg border p-4 ${p.code === current ? "border-brand-500 bg-brand-50" : "border-line"}`}>
@@ -200,15 +263,27 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
             <div className="mt-1 text-sm tabular-nums text-stone-600">{p.price_monthly_cents ? `${money(p.price_monthly_cents, p.currency)}/mo` : "Free"}</div>
             <p className="mt-2 text-xs text-stone-500">{p.description}</p>
             {p.code !== current && (
-              <Button size="sm" variant="secondary" className="mt-3" busy={busy === p.code} onClick={async () => {
-                setBusy(p.code);
-                await api("/customer/subscription", { body: { plan: p.code } }).finally(() => setBusy(null));
-                onChanged();
-              }}>Switch</Button>
+              <Button size="sm" variant="secondary" className="mt-3" busy={busy === p.code} onClick={() => choose(p)}>
+                {pays && p.price_monthly_cents > 0 ? `Pay ${money(p.price_monthly_cents, p.currency)} and switch` : "Switch"}
+              </Button>
             )}
           </div>
         ))}
       </div>
+      {pays && <p className="mt-4 text-xs text-stone-500">Paid plans are prepaid 30 days at a time by GCash, Maya or card. We email a renewal link before each period ends; nothing is charged automatically.</p>}
+      {billing && billing.payments.length > 0 && (
+        <div className="mt-5">
+          <h3 className="mb-2 text-sm font-semibold">Payments</h3>
+          <ul className="divide-y divide-line text-sm">
+            {billing.payments.map((payment) => (
+              <li key={payment.id} className="flex flex-wrap justify-between gap-2 py-2">
+                <span className="capitalize">{payment.plan_code.replaceAll("_", " ")} plan</span>
+                <span className="tabular-nums text-stone-600">{money(payment.amount_cents, payment.currency)} · {payment.paid_at ? day(payment.paid_at) : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Card>
   );
 }

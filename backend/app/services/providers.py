@@ -32,6 +32,21 @@ class Providers:
         self._mail: MailProvider | None = None
         self._dialer: Dialer | None = None
         self._previews: PreviewCapture | None = None
+        self._payments: object | None = None
+        self._payments_built = False
+
+    @property
+    def payments(self):
+        """The payment gateway, or None when plan changes are manual (PAYMENT_PROVIDER=manual)."""
+        if not self._payments_built:
+            from app.services.payment_gateways import build  # local: it needs httpx and the settings
+
+            self._payments, self._payments_built = build(get_settings()), True
+        return self._payments
+
+    @payments.setter
+    def payments(self, value) -> None:
+        self._payments, self._payments_built = value, True
 
     @property
     def previews(self) -> PreviewCapture:

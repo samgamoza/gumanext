@@ -11,7 +11,7 @@ from app.models.automation import (
 )
 from app.models.business import Business, BusinessContact, BusinessProfile, DiscoveryCampaign, DiscoveryRun
 from app.models.claim import Claim, ClaimLink
-from app.models.customer import Customer, Lead, Plan, Subscription
+from app.models.customer import Customer, Lead, Payment, Plan, Subscription
 from app.models.engagement import (
     Appointment,
     BookingSettings,
@@ -33,6 +33,7 @@ from app.models.website import Deployment, DraftPreview, MediaAsset, SeoMetadata
 
 __all__ = [
     "IntegrationCursor",
+    "Payment",
     "Playbook",
     "PlaybookEnrollment",
     "Prospect",

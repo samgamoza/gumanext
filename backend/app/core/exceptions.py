@@ -29,6 +29,16 @@ class ValidationFailedError(GumazeusError):
     code = "validation_failed"
 
 
+class PaymentRequiredError(GumazeusError):
+    status_code = 402
+    code = "payment_required"
+
+
+class ServiceUnavailableError(GumazeusError):
+    status_code = 503
+    code = "service_unavailable"
+
+
 class AuthenticationError(GumazeusError):
     status_code = 401
     code = "unauthenticated"

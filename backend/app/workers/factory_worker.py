@@ -263,6 +263,11 @@ class FactoryWorker:
                 JobQueue(db).enqueue(JobKind.CHECK_DOMAINS, {}, dedupe_key=f"check_domains:{hour}", priority=150)
                 if self.settings.outbound_engine_enabled:  # one playbook pass at a time (single flight)
                     JobQueue(db).enqueue(JobKind.RUN_OUTBOUND, {}, dedupe_key="outbound", priority=120)
+                if self.settings.payment_provider != "manual":  # renewal links, overdue notices, ended plans
+                    from app.services.customer_service import BillingService
+
+                    billing = BillingService(db, self.settings).renewal_tick()
+                    stats.update({f"billing_{k}": v for k, v in billing.items()})
                 if self.settings.dialer_provider == "gumadial":  # the one dialer whose results we pull
                     JobQueue(db).enqueue(JobKind.SYNC_DIALER, {}, dedupe_key="sync_dialer", priority=120)
                 db.commit()

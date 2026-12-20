@@ -256,7 +256,31 @@ outcome codes:
 Phone suppression is added here. When GumaDial is ready, its outcomes arrive through the same function
 (`source=dialer`); see the parked `OUTREACH_DIALER_BRIDGE_PLAN.md`.
 
-### A8 — payment gateway (prerequisite for closing upsells)
+### A8 — payment gateway (prerequisite for closing upsells) — **PayMongo built 2026-12-20; Stripe open**
+**Built:** `PAYMENT_PROVIDER=paymongo` (`services/payment_gateways.py`, `BillingService` in
+`services/customer_service.py`, table `payments`, migration 0020).
+* A paid plan is **prepaid 30 days at a time**. GCash, Maya and QR Ph cannot be charged automatically, so every
+  period is one PayMongo Checkout Session: `POST /customer/billing/checkout` opens it, and the plan starts (or its
+  period is extended) when PayMongo confirms the payment. No plan change without a paid checkout
+  (`POST /customer/subscription` answers 402 for a paid plan); moving to Free needs no payment.
+* Confirmation arrives two ways, both idempotent: the webhook `POST /public/payments/paymongo/webhook`
+  (event `checkout_session.payment.paid`, signature header `Paymongo-Signature` checked against
+  `PAYMONGO_WEBHOOK_SECRET`), and `POST /customer/billing/payments/{id}/confirm` when the owner returns to the
+  portal, which asks PayMongo directly. The amount and currency must match what was asked.
+* Renewals (worker, about once a minute): the next period's checkout link is emailed
+  `BILLING_RENEWAL_NOTICE_DAYS` before the period ends; unpaid at the end the subscription is `past_due` and the
+  owner is told; unpaid `BILLING_GRACE_DAYS` later it moves to Free (the site stays online).
+* Setup: put the secret key in `PAYMONGO_SECRET_KEY`, register a webhook for `checkout_session.payment.paid`
+  pointing at `https://<api host>/api/v1/public/payments/paymongo/webhook` (PayMongo requires HTTPS and a domain
+  name), and put its `whsk_…` secret in `PAYMONGO_WEBHOOK_SECRET`. Test with `sk_test_…` keys first.
+* Not verified against PayMongo: only the documented request and event shapes were used. PayMongo's docs show
+  the checkout endpoint under both `/v1` and `/v2` (`PAYMONGO_API_URL` defaults to `/v1`), and do not state that
+  the signature is hex-encoded (assumed from their samples).
+* Not built: Stripe for international customers and per-currency prices; switching between paid plans is charged
+  in full with no credit for unused days; refunds are done in PayMongo's dashboard and are not read back; staff
+  have no payments screen.
+
+**Original plan:**
 Billing today uses `ManualPaymentProvider`: a plan change involves no real payment. Add two gateways behind the
 existing payment-provider interface (decision E6):
 * **PayMongo** for PH clients (GCash, Maya, cards, billed in PHP);

@@ -33,10 +33,12 @@ from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
 from app.services.claim_assistant_service import ClaimAssistantService
 from app.services.claim_link_service import ClaimLinkService
+from app.services.customer_service import BillingService
 from app.services.dialer_outcomes import DialerOutcomes
 from app.services.dialers import vicidial_outcome
 from app.services.draft_prep import DraftPrep
 from app.services.outreach_service import OutreachService
+from app.services.payment_gateways import PaymentGatewayError
 from app.services.providers import providers
 from app.services.site_request_service import SiteRequestService
 
@@ -231,6 +233,21 @@ def outreach_sms_inbound(body: InboundSms, db: DbSession, settings: AppSettings,
     opted_out = bool(words) and words[0].strip(".!") in STOP_WORDS \
         and OutreachService(db, settings).sms_opt_out(body.sender)
     return {"opted_out": opted_out}
+
+
+# --- Payments ----------------------------------------------------------------------------------
+@router.post("/payments/paymongo/webhook", include_in_schema=False)
+async def paymongo_webhook(request: Request, db: DbSession, settings: AppSettings) -> dict:
+    """PayMongo announces a paid checkout here. The signature is checked against the raw body; anything that
+    is not a paid checkout is acknowledged and ignored, so PayMongo does not keep retrying it."""
+    gateway = providers.payments
+    if gateway is None or gateway.name != "paymongo":
+        raise NotFoundError("Not found")
+    try:
+        paid = gateway.webhook_paid(await request.body(), request.headers.get("Paymongo-Signature"))
+    except PaymentGatewayError as exc:
+        raise AuthenticationError(str(exc)) from exc
+    return {"result": BillingService(db, settings).apply_paid(paid) if paid else "ignored"}
 
 
 # --- Call results from a dialer (AI call agents) -----------------------------------------------

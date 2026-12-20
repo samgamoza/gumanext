@@ -2,21 +2,23 @@
 
 from __future__ import annotations
 
+import logging
+import uuid
 from datetime import UTC, datetime, time, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.core.exceptions import NotFoundError, ValidationFailedError
+from app.core.exceptions import NotFoundError, PaymentRequiredError, ValidationFailedError
 from app.domains.analytics.enums import SiteEventType
 from app.domains.audit.actions import AuditAction
-from app.domains.billing.enums import PlanCode, SubscriptionStatus
+from app.domains.billing.enums import PaymentPurpose, PaymentStatus, PlanCode, SubscriptionStatus
 from app.domains.billing.plans import ManualPaymentProvider
 from app.domains.business_discovery import normalization as norm
 from app.domains.sales import ActivityType
 from app.domains.website_factory.enums import ContentSource, WebsiteStatus
-from app.models import Customer, Lead, Plan, SiteEvent, Subscription, User, Website
+from app.models import Customer, Lead, Payment, Plan, SiteEvent, Subscription, User, Website
 from app.repositories.repositories import (
     CustomerRepository,
     PlanRepository,
@@ -34,10 +36,15 @@ from app.schemas.customer import (
     SeoSummary,
 )
 from app.services.entitlements import refresh_site
+from app.services.notifications import EmailMessage
+from app.services.payment_gateways import PaidCheckout
 from app.services.prospect_service import ProspectService
+from app.services.providers import providers
 from app.services.publishing_service import PublishingService
-from app.services.support import Actor, EventType, audit, record_event
+from app.services.support import SYSTEM, Actor, EventType, audit, record_event
 from app.workflows.website_generation import WebsiteGenerationWorkflow
+
+logger = logging.getLogger("gumazeus.billing")
 
 
 class CustomerService:
@@ -174,6 +181,15 @@ class CustomerService:
 
 
 class BillingService:
+    """Plans, periods and payments.
+
+    Without a payment gateway (`PAYMENT_PROVIDER=manual`) a plan change is free and immediate. With one, a paid
+    plan is prepaid by the period: `start_checkout` opens a checkout, and the plan starts (or its period is
+    extended) when the gateway confirms the payment, by webhook or when the customer returns (`confirm`).
+    `renewal_tick` emails the next period's checkout before the current one ends, marks an unpaid subscription
+    past due, and moves it to Free once the grace days are over. Moving to Free never needs a payment.
+    """
+
     def __init__(self, db: Session, settings: Settings | None = None) -> None:
         self.db = db
         self.settings = settings or get_settings()
@@ -181,35 +197,56 @@ class BillingService:
         self.subscriptions = SubscriptionRepository(db)
         self.payment = ManualPaymentProvider()
 
+    @property
+    def gateway(self):
+        return providers.payments
+
     def list_plans(self) -> list[Plan]:
         return list(self.plans.active())
 
     def current(self, customer: Customer) -> Subscription:
-        subscription = self.subscriptions.active_for_customer(customer.id)
+        subscription = self.subscriptions.current_for_customer(customer.id)
         if subscription is None:
             raise NotFoundError("No active subscription")
         return subscription
 
-    def change_plan(self, customer: Customer, target: PlanCode, actor: Actor) -> Subscription:
+    def _plan(self, target: PlanCode) -> Plan:
         plan = self.plans.get(target)
         if plan is None or not plan.is_active:
             raise ValidationFailedError(f"Plan '{target.value}' is not available")
+        return plan
+
+    # --- Changing plan ----------------------------------------------------------------------------
+    def change_plan(self, customer: Customer, target: PlanCode, actor: Actor) -> Subscription:
+        plan = self._plan(target)
         if customer.plan == target:
             return self.current(customer)
-        previous = customer.plan
-        current = self.subscriptions.active_for_customer(customer.id)
+        if plan.price_monthly_cents and self.gateway is not None:
+            raise PaymentRequiredError(f"The {plan.name} plan starts when its first payment is received")
+        subscription = self._switch(customer, plan, actor, provider=self.payment.name,
+                                    provider_ref=self.payment.create_subscription(str(customer.id), target))
+        self.db.commit()
+        return subscription
+
+    def _switch(self, customer: Customer, plan: Plan, actor: Actor, *, provider: str,
+                provider_ref: str | None) -> Subscription:
+        """Make `plan` the customer's plan from now, with everything that follows from it. Doesn't commit."""
+        target, previous = plan.code, customer.plan
+        current = self.subscriptions.current_for_customer(customer.id)
         now = datetime.now(UTC)
         if current:
             current.status = SubscriptionStatus.CANCELED
             current.canceled_at = now
-            if current.provider_ref:
+            if current.provider_ref and current.provider == self.payment.name:
                 self.payment.cancel_subscription(current.provider_ref)
             self.db.flush()
+        for open_payment in self._pending(customer):  # a checkout for the old situation must not be paid later
+            open_payment.status = PaymentStatus.EXPIRED
         subscription = Subscription(
-            customer_id=customer.id, plan_code=target, provider=self.payment.name,
-            provider_ref=self.payment.create_subscription(str(customer.id), target),
+            customer_id=customer.id, plan_code=target, provider=provider, provider_ref=provider_ref,
             current_period_start=now,
-            current_period_end=now + timedelta(days=30) if plan.price_monthly_cents else None,
+            current_period_end=now + timedelta(days=self.settings.billing_period_days)
+            if plan.price_monthly_cents else None,
         )
         self.db.add(subscription)
         customer.plan = target
@@ -234,5 +271,155 @@ class BillingService:
         MailService(self.db, self.settings).enforce_plan(customer.business_id)
         audit(self.db, actor, AuditAction.SUBSCRIPTION_CHANGED, "customer", customer.id,
               {"from": previous.value, "to": target.value})
-        self.db.commit()
         return subscription
+
+    # --- Paying -----------------------------------------------------------------------------------
+    def _pending(self, customer: Customer) -> list[Payment]:
+        return list(self.db.scalars(select(Payment).where(
+            Payment.customer_id == customer.id, Payment.status == PaymentStatus.PENDING)
+            .order_by(Payment.created_at.desc())))
+
+    def pending_payment(self, customer: Customer) -> Payment | None:
+        return next(iter(self._pending(customer)), None)
+
+    def start_checkout(self, customer: Customer, target: PlanCode, actor: Actor) -> Payment:
+        """Open a checkout for one period of `target`: a move to that plan, or a renewal of the current one."""
+        plan = self._plan(target)
+        if self.gateway is None:
+            raise ValidationFailedError("Online payment is not set up; plans are changed directly")
+        if not plan.price_monthly_cents:
+            raise ValidationFailedError("The Free plan needs no payment")
+        purpose = PaymentPurpose.RENEWAL if customer.plan == target else PaymentPurpose.UPGRADE
+        payment = self._open_checkout(customer, plan, purpose)
+        audit(self.db, actor, AuditAction.SUBSCRIPTION_CHANGED, "customer", customer.id,
+              {"checkout": plan.code.value, "purpose": purpose.value, "amount_cents": payment.amount_cents})
+        self.db.commit()
+        return payment
+
+    def _open_checkout(self, customer: Customer, plan: Plan, purpose: PaymentPurpose) -> Payment:
+        for old in self._pending(customer):  # one open checkout per customer: the newest
+            old.status = PaymentStatus.EXPIRED
+        payment = Payment(customer_id=customer.id, plan_code=plan.code, purpose=purpose,
+                          amount_cents=plan.price_monthly_cents, currency=plan.currency, provider=self.gateway.name)
+        self.db.add(payment)
+        self.db.flush()
+        portal = self.settings.frontend_url.rstrip("/")
+        checkout = self.gateway.create_checkout(
+            reference=str(payment.id),
+            description=f"Gumazeus {plan.name} plan, {self.settings.billing_period_days} days",
+            amount_cents=payment.amount_cents, currency=payment.currency, email=customer.user.email,
+            success_url=f"{portal}/portal?payment={payment.id}", cancel_url=f"{portal}/portal?payment=cancelled")
+        payment.provider_ref, payment.checkout_url = checkout.ref, checkout.url
+        self.db.flush()
+        return payment
+
+    def confirm(self, customer: Customer, payment_id: uuid.UUID) -> Payment:
+        """The customer is back from the checkout: ask the gateway whether it was paid (webhooks can be late)."""
+        payment = self.db.get(Payment, payment_id)
+        if payment is None or payment.customer_id != customer.id:
+            raise NotFoundError("Payment not found")
+        if payment.status is PaymentStatus.PENDING and payment.provider_ref and self.gateway is not None:
+            paid = self.gateway.paid(payment.provider_ref)
+            if paid is not None:
+                self.apply_paid(paid)
+        return payment
+
+    def apply_paid(self, paid: PaidCheckout) -> str:
+        """Record a payment the gateway confirmed and give the customer what they paid for. Safe to repeat.
+        Returns what happened: applied, duplicate, unknown or mismatch."""
+        payment = self.db.scalar(select(Payment).where(Payment.provider_ref == paid.ref).with_for_update())
+        if payment is None:
+            return "unknown"
+        if payment.status is PaymentStatus.PAID:
+            return "duplicate"
+        if paid.amount_cents < payment.amount_cents or paid.currency != payment.currency.upper():
+            logger.error("payment %s: gateway reports %s %s, expected %s %s", payment.id, paid.amount_cents,
+                         paid.currency, payment.amount_cents, payment.currency)
+            return "mismatch"
+        customer = self.db.get(Customer, payment.customer_id)
+        plan = self.plans.get(payment.plan_code)
+        now = datetime.now(UTC)
+        payment.status, payment.paid_at = PaymentStatus.PAID, now
+        current = self.subscriptions.current_for_customer(customer.id)
+        if current is not None and customer.plan == plan.code and current.current_period_end is not None:
+            # Another period of the same plan: it starts when the paid-for one ends (or now, if that has passed).
+            end = current.current_period_end
+            end = end if end.tzinfo else end.replace(tzinfo=UTC)
+            current.current_period_end = max(end, now) + timedelta(days=self.settings.billing_period_days)
+            current.status = SubscriptionStatus.ACTIVE
+        else:
+            self._switch(customer, plan, SYSTEM, provider=payment.provider, provider_ref=payment.provider_ref)
+            payment.status = PaymentStatus.PAID  # `_switch` expires open checkouts; this one is paid
+        audit(self.db, SYSTEM, AuditAction.SUBSCRIPTION_CHANGED, "customer", customer.id,
+              {"paid": payment.plan_code.value, "amount_cents": payment.amount_cents, "payment_id": str(payment.id)})
+        self.db.commit()
+        self._email(customer, f"Payment received: your {plan.name} plan is active",
+                    f"Thank you. We received your payment of {_money(payment)} for the {plan.name} plan.\n\n"
+                    f"It is paid until {self.current(customer).current_period_end:%B %d, %Y}.")
+        return "applied"
+
+    # --- Renewals ---------------------------------------------------------------------------------
+    def renewal_tick(self, now: datetime | None = None) -> dict[str, int]:
+        """Email renewal checkouts, mark unpaid subscriptions past due, and end them after the grace days."""
+        stats = {"reminded": 0, "past_due": 0, "ended": 0}
+        if self.gateway is None:
+            return stats
+        now = now or datetime.now(UTC)
+        notice = timedelta(days=self.settings.billing_renewal_notice_days)
+        grace = timedelta(days=self.settings.billing_grace_days)
+        due = self.db.scalars(select(Subscription).where(
+            Subscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.PAST_DUE]),
+            Subscription.provider == self.gateway.name, Subscription.current_period_end.is_not(None),
+            Subscription.current_period_end <= now + notice)).all()
+        for subscription in due:
+            customer = self.db.get(Customer, subscription.customer_id)
+            plan = self.plans.get(subscription.plan_code)
+            end = subscription.current_period_end
+            end = end if end.tzinfo else end.replace(tzinfo=UTC)
+            try:
+                if now > end + grace:
+                    self._switch(customer, self._plan(PlanCode.FREE), SYSTEM, provider=self.payment.name,
+                                 provider_ref=None)
+                    self.db.commit()
+                    self._email(customer, f"Your {plan.name} plan has ended",
+                                f"We did not receive a payment for the {plan.name} plan, so your website is back "
+                                f"on the Free plan. Your site stays online. You can choose a plan again any time "
+                                f"from your portal:\n{self._portal()}")
+                    stats["ended"] += 1
+                    continue
+                payment = self.pending_payment(customer)
+                if payment is None or payment.purpose is not PaymentPurpose.RENEWAL:
+                    payment = self._open_checkout(customer, plan, PaymentPurpose.RENEWAL)
+                    self.db.commit()
+                    self._email(customer, f"Renew your {plan.name} plan by {end:%B %d}",
+                                f"Your {plan.name} plan is paid until {end:%B %d, %Y}. To keep it, pay "
+                                f"{_money(payment)} for the next {self.settings.billing_period_days} days here:\n\n"
+                                f"{payment.checkout_url}\n\nIf it is not paid within "
+                                f"{self.settings.billing_grace_days} days after that date, your website moves to "
+                                f"the Free plan. It stays online.")
+                    stats["reminded"] += 1
+                if now > end and subscription.status is SubscriptionStatus.ACTIVE:
+                    subscription.status = SubscriptionStatus.PAST_DUE
+                    self.db.commit()
+                    self._email(customer, f"Payment overdue for your {plan.name} plan",
+                                f"Your {plan.name} plan ended on {end:%B %d, %Y} and has not been renewed. Pay "
+                                f"{_money(payment)} here to keep it:\n\n{payment.checkout_url}")
+                    stats["past_due"] += 1
+            except Exception:  # noqa: BLE001 - one customer's failure must not stop the others
+                self.db.rollback()
+                logger.exception("billing: renewal of subscription %s failed", subscription.id)
+        return stats
+
+    def _portal(self) -> str:
+        return f"{self.settings.frontend_url.rstrip('/')}/portal"
+
+    def _email(self, customer: Customer, subject: str, text: str) -> None:
+        try:
+            providers.email.send(EmailMessage(to=customer.user.email, subject=subject,
+                                              text=f"{text}\n\nGumazeus"))
+        except Exception:  # noqa: BLE001 - a notice that fails must not undo the billing change
+            logger.exception("billing: email to customer %s failed", customer.id)
+
+
+def _money(payment: Payment) -> str:
+    return f"{payment.currency} {payment.amount_cents / 100:,.2f}"

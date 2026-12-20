@@ -120,6 +120,18 @@ class Settings(BaseSettings):
     hunter_cost_micros: int = 0  # your plan's price per request, in millionths (e.g. 49000 = 0.049)
 
     # --- Outbound dialer (parked until GumaDial's Integration API: docs/OUTREACH_DIALER_BRIDGE_PLAN.md) ---
+    # Payments. "manual": plan changes are free and immediate (no money moves). "paymongo": a paid plan needs a
+    # paid checkout (GCash, Maya, cards), prepaid month by month.
+    payment_provider: Literal["manual", "paymongo"] = "manual"
+    paymongo_secret_key: str | None = None  # sk_test_... or sk_live_...
+    paymongo_webhook_secret: str | None = None  # whsk_..., from the webhook you register with PayMongo
+    paymongo_api_url: str = "https://api.paymongo.com/v1"
+    paymongo_payment_methods: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["gcash", "paymaya", "card"])
+    billing_period_days: int = Field(default=30, ge=1)
+    billing_renewal_notice_days: int = Field(default=5, ge=0)  # the renewal link is emailed this long before
+    billing_grace_days: int = Field(default=5, ge=0)  # unpaid this long after the period ends: back to Free
+
     # Where AI call agents place calls (playbook `ai_call` steps). "none": those steps are skipped.
     dialer_provider: Literal["none", "vicidial", "gumadial"] = "none"
     dialer_inbound_token: str | None = None  # the dialer presents it when it reports a call's result
@@ -182,7 +194,7 @@ class Settings(BaseSettings):
     first_admin_email: str = "admin@gumazeus.io"
     first_admin_password: str = "ChangeMe!2026"
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "paymongo_payment_methods", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):

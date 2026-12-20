@@ -5,21 +5,26 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile, status
+from sqlalchemy import select
 
 from app.api.deps import AppSettings, CustomerUser, DbSession, actor_for, human_only
-from app.core.exceptions import NotFoundError
-from app.models import Lead, MediaAsset, Subscription
+from app.core.exceptions import NotFoundError, ServiceUnavailableError
+from app.domains.billing.enums import PaymentStatus
+from app.models import Lead, MediaAsset, Payment, Subscription
 from app.schemas.customer import (
+    BillingRead,
     ChangePlanRequest,
     CustomerDashboard,
     CustomerProfileUpdate,
     LeadRead,
     MediaRead,
+    PaymentRead,
     SubscriptionRead,
 )
 from app.schemas.website import ContentBlockRead, ContentUpdate
 from app.services.asset_service import AssetService
 from app.services.customer_service import BillingService, CustomerService
+from app.services.payment_gateways import PaymentGatewayError
 from app.services.providers import providers
 from app.services.website_service import WebsiteService
 
@@ -66,7 +71,7 @@ def leads(user: CustomerUser, db: DbSession, settings: AppSettings) -> list[Lead
 @router.get("/subscription", response_model=SubscriptionRead)
 def subscription(user: CustomerUser, db: DbSession, settings: AppSettings) -> Subscription:
     customer = CustomerService(db, settings).for_user(user)
-    return BillingService(db).current(customer)
+    return BillingService(db, settings).current(customer)
 
 
 @router.post("/subscription", response_model=SubscriptionRead, summary="Change plan",
@@ -74,7 +79,39 @@ def subscription(user: CustomerUser, db: DbSession, settings: AppSettings) -> Su
 def change_plan(body: ChangePlanRequest, request: Request, user: CustomerUser, db: DbSession,
                 settings: AppSettings) -> Subscription:
     customer = CustomerService(db, settings).for_user(user)
-    return BillingService(db).change_plan(customer, body.plan, actor_for(request, user))
+    return BillingService(db, settings).change_plan(customer, body.plan, actor_for(request, user))
+
+
+@router.get("/billing", response_model=BillingRead, summary="Plan in force, what is waiting to be paid, and receipts")
+def billing(user: CustomerUser, db: DbSession, settings: AppSettings) -> BillingRead:
+    customer = CustomerService(db, settings).for_user(user)
+    service = BillingService(db, settings)
+    paid = db.scalars(select(Payment).where(Payment.customer_id == customer.id, Payment.status == PaymentStatus.PAID)
+                      .order_by(Payment.paid_at.desc()).limit(24)).all()
+    return BillingRead(online_payment=service.gateway is not None, subscription=service.current(customer),
+                       pending_payment=service.pending_payment(customer), payments=list(paid))
+
+
+@router.post("/billing/checkout", response_model=PaymentRead, status_code=status.HTTP_201_CREATED,
+             summary="Open a checkout for one period of a plan", dependencies=[Depends(human_only)])
+def checkout(body: ChangePlanRequest, request: Request, user: CustomerUser, db: DbSession,
+             settings: AppSettings) -> Payment:
+    customer = CustomerService(db, settings).for_user(user)
+    try:
+        return BillingService(db, settings).start_checkout(customer, body.plan, actor_for(request, user))
+    except PaymentGatewayError as exc:
+        raise ServiceUnavailableError("The payment page could not be opened. Please try again in a moment.") from exc
+
+
+@router.post("/billing/payments/{payment_id}/confirm", response_model=PaymentRead,
+             summary="Back from the checkout: check whether the payment went through")
+def confirm_payment(payment_id: uuid.UUID, user: CustomerUser, db: DbSession, settings: AppSettings) -> Payment:
+    customer = CustomerService(db, settings).for_user(user)
+    try:
+        return BillingService(db, settings).confirm(customer, payment_id)
+    except PaymentGatewayError as exc:
+        raise ServiceUnavailableError("We could not reach the payment provider. Your payment is safe; "
+                                      "it will show here shortly.") from exc
 
 
 # --- Media library (12-customer-portal) ------------------------------------------------------

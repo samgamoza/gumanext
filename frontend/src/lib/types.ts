@@ -519,11 +519,22 @@ export interface AuditEntry {
   ip_address: string | null; created_at: string;
 }
 
-export interface ContentBlock { section_key: string; content: Record<string, unknown>; source: string; updated_at: string }
-
 export interface SeoSummary { page_title: string; meta_description: string; keywords: string[]; local_keywords: string[]; seo_score: number }
 
 export interface DeploymentRow {
   id: string; version: number; status: string; file_count: number; size_bytes: number;
   error: string | null; started_at: string; finished_at: string | null;
+}
+
+// --- Billing ---
+export interface PaymentRow {
+  id: string; plan_code: string; purpose: "upgrade" | "renewal"; status: "pending" | "paid" | "expired";
+  amount_cents: number; currency: string; checkout_url: string | null; paid_at: string | null; created_at: string;
+}
+
+export interface Billing {
+  online_payment: boolean;
+  subscription: { plan_code: string; status: "active" | "past_due" | "canceled"; provider: string; current_period_end: string | null };
+  pending_payment: PaymentRow | null;
+  payments: PaymentRow[];
 }
