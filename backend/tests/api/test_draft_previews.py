@@ -9,7 +9,6 @@ import pytest
 from sqlalchemy import select
 
 from app.models import DraftPreview, FactoryJob, Website, WebsiteContent
-from app.services import lead_compiler
 from app.services.draft_prep import DraftPrep
 from app.services.outbound_engine import OutboundEngine
 from app.services.preview_capture import Shot
@@ -57,7 +56,6 @@ def built(client, admin_headers, db):
     created = client.post("/api/v1/websites/generate", json={"business_id": business["id"], "publish": False},
                           headers=admin_headers)
     website = db.get(Website, uuid.UUID(created.json()["id"]))
-    assert lead_compiler.draft_built(db, website)
     db.commit()
     return website
 

@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from sqlalchemy import func, select
 
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import Business, Website
+from app.services.outbound_engine import OutboundEngine
 from app.services.providers import providers
+from app.workers.factory_worker import FactoryWorker
 
 REQUESTS = "/api/v1/public/site-requests"
 START = "/api/v1/public/start"
@@ -21,16 +24,23 @@ def request_body(**overrides) -> dict:
             "owner_phone": "0917 555 0300", "services": ["Pandesal", "Ensaymada", "Custom cakes"], **overrides}
 
 
+@pytest.fixture
+def worker(session_factory, settings):
+    return FactoryWorker(session_factory, settings, worker_id="test")
+
+
 def emailed_start_token() -> str:
     match = re.search(r"/start/([\w-]+)", providers.email.outbox[-1].text)
     assert match, providers.email.outbox[-1].text
     return match.group(1)
 
 
-def test_a_request_builds_a_private_draft_and_emails_its_link(client, db):
+def test_a_request_builds_a_private_draft_and_emails_its_link(client, db, worker):
     response = client.post(REQUESTS, json=request_body())
     assert response.status_code == 202, response.text
     assert "Check your email" in response.json()["message"]
+    assert providers.email.outbox == []  # the worker builds it: the owner's browser doesn't wait
+    worker.drain()
 
     sent = providers.email.outbox[-1]
     assert sent.to == OWNER_EMAIL and sent.subject == "Your website is ready, Aling Nena's Bakery"
@@ -45,8 +55,9 @@ def test_a_request_builds_a_private_draft_and_emails_its_link(client, db):
     assert opened["details"]["services"] == ["Pandesal", "Ensaymada", "Custom cakes"]
 
 
-def test_the_owner_claims_their_requested_site_and_it_goes_live(client, db):
+def test_the_owner_claims_their_requested_site_and_it_goes_live(client, db, worker):
     client.post(REQUESTS, json=request_body())
+    worker.drain()
     token = emailed_start_token()
     started = client.post(f"{START}/{token}/claim", json={"claimant_name": "Nena Cruz", "claimant_email": OWNER_EMAIL})
     assert started.status_code == 201, started.text
@@ -59,8 +70,9 @@ def test_the_owner_claims_their_requested_site_and_it_goes_live(client, db):
     assert website.status is WebsiteStatus.PUBLISHED and website.is_claimed
 
 
-def test_a_known_business_is_not_duplicated_and_the_answer_does_not_reveal_it(client, db):
+def test_a_known_business_is_not_duplicated_and_the_answer_does_not_reveal_it(client, db, worker):
     first = client.post(REQUESTS, json=request_body())
+    worker.drain()
     again = client.post(REQUESTS, json=request_body(owner_email="someone.else@example.com", owner_phone=None,
                                                     business_name="ALING NENA'S  BAKERY"))
     assert again.status_code == 202 and again.json() == first.json()  # same answer either way
@@ -86,8 +98,9 @@ def test_requests_are_rate_limited_per_email(client):
     assert limited.status_code == 429
 
 
-def test_the_new_owners_dashboard_has_a_zero_filled_daily_visits_series(client, db):
+def test_the_new_owners_dashboard_has_a_zero_filled_daily_visits_series(client, db, worker):
     client.post(REQUESTS, json=request_body())
+    worker.drain()
     token = emailed_start_token()
     client.post(f"{START}/{token}/claim", json={"claimant_name": "Nena Cruz", "claimant_email": OWNER_EMAIL})
     verify = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
@@ -102,3 +115,38 @@ def test_the_new_owners_dashboard_has_a_zero_filled_daily_visits_series(client, 
     daily = stats["page_views_daily"]
     assert len(daily) == 30 and daily == sorted(daily, key=lambda d: d["day"])
     assert daily[-1]["count"] == 2 and sum(d["count"] for d in daily) == stats["page_views_30d"] == 2
+
+
+def test_sending_the_form_twice_emails_one_link(client, db, worker):
+    client.post(REQUESTS, json=request_body())
+    assert client.post(REQUESTS, json=request_body()).status_code == 202
+    assert providers.email.outbox == []  # no confusing "we already know this business" while it is being built
+    worker.drain()
+    assert [m.subject for m in providers.email.outbox] == ["Your website is ready, Aling Nena's Bakery"]
+
+
+def test_a_held_request_gets_its_link_once_staff_fix_the_draft(client, db, worker, admin_headers, monkeypatch):
+    from app.services import site_pipeline
+
+    client.post(REQUESTS, json=request_body())
+    monkeypatch.setattr(site_pipeline, "is_publishable", lambda website: False)
+    worker.drain()
+    assert providers.email.outbox[-1].subject.startswith("We're working on your website")
+    monkeypatch.undo()
+
+    website = db.scalar(select(Website))
+    for _ in range(2):  # the promised follow-up, and only once
+        fixed = client.post(f"/api/v1/websites/{website.id}/regenerate", json={}, headers=admin_headers)
+        assert fixed.status_code == 200, fixed.text
+    assert [m.subject.split(",")[0] for m in providers.email.outbox] == ["We're working on your website",
+                                                                        "Your website is ready"]
+    assert emailed_start_token()
+
+
+def test_a_requested_site_is_never_cold_emailed(client, db, worker, settings, monkeypatch):
+    monkeypatch.setattr(settings, "outbound_quiet_hours_start", 0)
+    monkeypatch.setattr(settings, "outbound_quiet_hours_end", 0)
+    client.post(REQUESTS, json=request_body())
+    worker.drain()
+    assert OutboundEngine(db, settings).tick()["enrolled"] == 0
+    assert len(providers.email.outbox) == 1  # just the link they asked for

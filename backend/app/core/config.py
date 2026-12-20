@@ -84,7 +84,12 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_use_tls: bool = False
     email_from: str = "Gumazeus <hello@gumazeus.io>"
-    sms_backend: Literal["console"] = "console"
+    # SMS: "console" only logs (playbook SMS steps are skipped); "http" posts each text to your SMS gateway.
+    sms_backend: Literal["console", "http"] = "console"
+    sms_gateway_url: str | None = None  # receives POST {"to": "+639...", "message": "...", "sender": "..."}
+    sms_gateway_token: str | None = None  # sent as "Authorization: Bearer ..."
+    sms_sender_id: str | None = None
+    sms_inbound_token: str | None = None  # the gateway presents it when it forwards replies (STOP = opt out)
 
     # --- Business rules ----------------------------------------------------
     score_generate_threshold: int = 60
@@ -115,7 +120,21 @@ class Settings(BaseSettings):
     hunter_cost_micros: int = 0  # your plan's price per request, in millionths (e.g. 49000 = 0.049)
 
     # --- Outbound dialer (parked until GumaDial's Integration API: docs/OUTREACH_DIALER_BRIDGE_PLAN.md) ---
-    dialer_provider: Literal["none"] = "none"  # "gumadial" is added together with its adapter
+    # Where AI call agents place calls (playbook `ai_call` steps). "none": those steps are skipped.
+    dialer_provider: Literal["none", "vicidial", "gumadial"] = "none"
+    dialer_inbound_token: str | None = None  # the dialer presents it when it reports a call's result
+    vicidial_api_url: str | None = None  # e.g. https://dialer.example/vicidial/non_agent_api.php
+    vicidial_user: str | None = None  # an API-enabled VICIdial user (level 8+, may modify leads and lists)
+    vicidial_pass: str | None = None
+    vicidial_list_id: str = "999"  # the list the AI agent's campaign dials
+    vicidial_campaign_id: str | None = None
+    vicidial_dnc_campaign_id: str = "SYSTEM_INTERNAL"  # the do-not-call list our opt-outs are added to
+    vicidial_add_to_hopper: bool = True  # dial new leads promptly (the campaign's own calling hours still apply)
+    # Your campaign's own statuses, e.g. {"AIYES": "CONNECTED_INTERESTED"}
+    vicidial_status_map: dict[str, str] = Field(default_factory=dict)
+    gumadial_base_url: str | None = None
+    gumadial_token: str | None = None
+    call_not_interested_cooldown_days: int = Field(default=90, ge=0)
 
     # --- Outbound engine (docs/OUTBOUND_ENGINE_PLAN.md) ---------------------
     auto_compile_enabled: bool = False  # build private draft sites for qualifying discovered businesses, unattended

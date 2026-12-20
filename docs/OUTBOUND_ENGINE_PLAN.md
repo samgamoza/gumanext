@@ -39,6 +39,8 @@ Nothing is published for a business until its owner claims it.
   plus a modest image size (spam filters). Photos from Google listings can't be reused (terms): drafts use category
   stock photos until the owner uploads their own.
 * Sites published under the earlier flow keep the existing claim path.
+* Every way of making a site follows this since 2026-12-20 (`services/site_pipeline.py`): batches and the admin used
+  to publish unclaimed sites, and now build private drafts too.
 
 ## 2. What already exists
 
@@ -46,7 +48,7 @@ Nothing is published for a business until its owner claims it.
 |---|---|---|
 | Discover + enrich | Discovery campaigns (OSM, Google, fixture), enrichment waterfall, contact provenance, suppression | — |
 | Score | `score_business`: no website, no domain, social presence, phone/email, industry value → `score`, `generate_candidate` | Ignores contact *quality* (verified vs guessed), reviews/ratings, engagement |
-| Generate + publish | Factory jobs; **started by hand** (`enqueue` CLI / admin batch) | Not automatic after discovery |
+| Generate | One pipeline for every entry point: private drafts, published at claim | — |
 | Outbound | Email only, a fixed Day 0/3/7/14 sequence, enrolled by hand per campaign | No branching on behaviour, no SMS (console only), no calls, no claim-abandon recovery |
 | Pipeline record | **C1 (built):** a prospect per draft-ready or published business, automatic stage + timeline | — |
 | Upsell | Plans and verticals exist (Professional, Business, AI, Voice AI, custom domain, business email, presence kit) | No outreach to owners after the claim |
@@ -112,7 +114,24 @@ As built:
   * a prospect queued in a manual campaign isn't enrolled.
 * Emails go out as outreach messages of the playbook's own campaign, so tracking, unsubscribe, the timeline and
   stage moves all work unchanged.
-* SMS steps are skipped (`sms_unavailable`) until a gateway and phone opt-outs exist (E2 / A4).
+* **Phone first (built 2026-12-20).** Discovery finds a phone number for most businesses without a website and
+  almost never an email, so the default playbook texts first (`text`, then `text_again` after 72h with no click),
+  with the emails alongside for prospects that have an address.
+  * Texts go through `SMS_BACKEND=http`: each one is POSTed to `SMS_GATEWAY_URL` as
+    `{"to": "+639…", "message": "…", "sender": "…"}` with `Authorization: Bearer SMS_GATEWAY_TOKEN`; any 2xx means
+    accepted. With `SMS_BACKEND=console` text steps are skipped (`sms_unavailable`).
+  * Only mobile numbers are texted (`639XXXXXXXXX`); a landline skips the step (`no mobile number`).
+  * Opt-out: every text template must say how (saving a playbook refuses one that does not mention STOP). The
+    gateway forwards replies to `POST /public/outreach/sms/inbound` (`{"from", "text"}`, header
+    `X-Sms-Gateway-Token: SMS_INBOUND_TOKEN`); STOP, UNSUBSCRIBE, CANCEL, END or QUIT adds the number to the
+    do-not-contact list (kind `phone`), which staff can also do by hand. Emails to that business continue.
+  * Texts count toward the weekly touch cap and respect quiet hours; a failed text is retried like an email.
+  * A playbook that already exists in the database keeps its steps: add the text steps with
+    `PATCH /pipeline/playbooks/{id}`.
+* **AI call agents (built 2026-12-20).** An `ai_call` step hands the prospect to a dialer (`DIALER_PROVIDER`:
+  `vicidial` now, `gumadial` when its API ships), whose AI agents place the call. The result comes back and the
+  `call_interested` steps send the claim link at once. Details and VICIdial setup:
+  `docs/OUTREACH_DIALER_BRIDGE_PLAN.md`.
 * Drafts are enrolled too since A7a: their emails carry a private claim link instead of a public URL.
 * API: `GET /pipeline/playbooks` (with per-step sent/skipped/failed), `PATCH /pipeline/playbooks/{id}` (admin),
   `GET /pipeline/tasks`.
@@ -296,7 +315,7 @@ it should be.
 | # | Question | Recommendation |
 |---|---|---|
 | E1 | Auto-compile volume | Start with a daily cap of 50 new sites, raised as conversion data comes in. |
-| E2 | SMS gateway for PH | Pick a local gateway (cost per SMS, sender-ID registration). SMS steps are skipped until one is configured. |
+| E2 | SMS gateway for PH | The adapter is generic HTTP (built). Still to pick: the gateway itself (cost per SMS, sender-ID registration, rules on unsolicited texts). SMS steps are skipped until one is configured. |
 | E3 | Frequency cap and quiet hours | At most 3 touches per prospect per week across channels; no sends 20:00–08:00 Asia/Manila. |
 | E4 | Who works the human queue | At least one operator; the queue is sized by the priority threshold. |
 | E5 | AI outbound calls | After human calls are working and measured; needs its own legal check and AI disclosure. |

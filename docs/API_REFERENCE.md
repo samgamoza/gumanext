@@ -111,7 +111,7 @@ A failing query is recorded in `progress.warnings` and the sweep continues; a ru
 | Method | Path | Access | Description |
 |---|---|---|---|
 | GET | `/websites?status_filter=` | reader | Websites with business name and template |
-| POST | `/websites/generate-batch` | staff | **Phase 2.** `{business_ids?, limit, publish, priority}` → 202 `{enqueued, skipped}`; factory workers build the sites (deduplicated per business while queued) |
+| POST | `/websites/generate-batch` | staff | **Phase 2.** `{business_ids?, limit, publish, priority}` → 202 `{enqueued, skipped}`; factory workers build **private drafts** (deduplicated per business while queued). `publish` defaults to `false`; `true` puts unclaimed sites live |
 | POST | `/websites/generate` | staff | `{business_id, template_slug?, publish?}` → profile, template, blueprint, content, SEO, QA (409 if one exists) |
 | GET | `/websites/{id}` | reader | Includes `quality_score` and `quality_report.issues` |
 | GET | `/websites/{id}/blueprint` | reader | Blueprint JSON |
@@ -263,7 +263,14 @@ Email endpoints answer `503 business_email_unavailable` when no mail server is c
 
 Eligible means: published, unclaimed, has an email, not suppressed, and not already enrolled. Hidden
 tracking routes: `GET /public/outreach/open/{token}.gif`, `/public/outreach/click/{token}` (302 to the
-site) and `/public/outreach/unsubscribe/{token}`.
+site) and `/public/outreach/unsubscribe/{token}`. The SMS gateway forwards replies to
+`POST /public/outreach/sms/inbound` (`{from, text}`, header `X-Sms-Gateway-Token`): a STOP reply puts the number on
+the do-not-contact list (kind `phone`).
+
+**AI call agents.** `GET /pipeline/dialer` (reader) shows which dialer is connected. Dialers report call results to
+`POST /public/dialer/outcomes` (`{event_id, outcome, lead_code | external_ref | phone, notes?, captured_email?,
+owner_name?, callback_at?}`, header `X-Dialer-Token`) or, for VICIdial's Dispo Call URL,
+`GET /public/dialer/vicidial?token=…&vendor_lead_code=…&dispo=…`.
 
 **Do-not-contact list.** A suppression is one email address or a whole domain (`acme.ph` blocks every address at
 exactly that domain, not its subdomains). Enrollment, dispatch and contact enrichment all check both. Any staff

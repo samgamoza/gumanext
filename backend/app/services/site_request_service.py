@@ -4,8 +4,9 @@ Outreach only reaches businesses discovery found. This is the way in for everyon
 claim link flow rather than inventing a second sign-up:
 
 1. the owner gives the business name, type, town and their own contact details;
-2. we create the business (source `manual`, `source_ref="self_request"`), generate the draft with the normal factory,
-   and issue a private claim link (`/start/<token>`);
+2. we create the business (source `manual`, `source_ref="self_request"`) and queue its draft in the normal site
+   pipeline, ahead of batches. When the draft passes the quality gate, the pipeline calls back here to issue a
+   private claim link (`/start/<token>`); a held draft gets an honest "we're working on it", then the link once fixed;
 3. the link goes to the email the owner gave, so opening it proves they control that address. The address is the
    business email on record, which is what lets the owner's claim go through without manual review.
 
@@ -26,18 +27,20 @@ from app.domains.business_discovery import normalization as norm
 from app.domains.business_discovery.enums import DiscoverySource
 from app.domains.business_profile.enums import ProfileSource
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import Business
+from app.models import Business, ClaimLink, Website
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.business import BusinessCreate
 from app.schemas.site_request import SiteRequest
-from app.services.business_service import BusinessService
+from app.services.business_service import BusinessService, ProfileService
 from app.services.claim_link_service import ClaimLinkService
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
+from app.services.site_pipeline import SitePipeline
 from app.services.support import Actor, audit
 
 logger = logging.getLogger("gumazeus.site_requests")
 SOURCE_REF = "self_request"
+REQUEST_PRIORITY = 50  # an owner is waiting: ahead of every batch
 ACCEPTED = ("Thanks! Check your email: we'll send you a private link to your new website within a few minutes. "
             "If it isn't there, look in your spam folder.")
 
@@ -52,10 +55,11 @@ class SiteRequestService:
         email = data.owner_email.lower()
         existing = self._existing(data.business_name, data.city)
         if existing is not None:
+            if (self.is_self_requested(existing) and existing.email == email
+                    and self.websites.by_business(existing.id) is None):
+                return ACCEPTED  # sent twice: their site is still being built and its link is on the way
             self._email_existing(existing, data.owner_name, email)
             return ACCEPTED
-
-        from app.workflows.website_generation import WebsiteGenerationWorkflow  # local: heavy import
 
         business = BusinessService(self.db, self.settings).create(
             BusinessCreate(name=data.business_name, industry=data.industry, city=data.city, province=data.province,
@@ -63,26 +67,36 @@ class SiteRequestService:
                            source_ref=SOURCE_REF),
             actor, commit=False,
         )
-        workflow = WebsiteGenerationWorkflow(self.db, self.settings)
         if data.services:
-            profile = workflow.profiles.ensure(business)
+            profile = ProfileService(self.db, self.settings).ensure(business)
             profile.services = data.services[:12]
             profile.source = ProfileSource.MANUAL  # owner-supplied: never re-profiled over
-        website = workflow.run(business)
-        if website.status is not WebsiteStatus.BLUEPRINT_READY:
-            # The quality gate held the draft: keep the business for an operator, and tell the owner the truth.
-            logger.warning("self-requested draft held by the quality gate", extra={"business_id": str(business.id)})
-            audit(self.db, actor, AuditAction.BUSINESS_CREATED, "business", business.id, {"via": SOURCE_REF})
-            self.db.commit()
-            self._email_held(business, data.owner_name, email)
-            return ACCEPTED
-
-        links = ClaimLinkService(self.db, self.settings)
-        _, token = links.issue(website)
+        SitePipeline(self.db, self.settings).enqueue(business.id, source=SOURCE_REF, priority=REQUEST_PRIORITY,
+                                                     owner_name=data.owner_name)
         audit(self.db, actor, AuditAction.BUSINESS_CREATED, "business", business.id, {"via": SOURCE_REF})
         self.db.commit()
-        self._email_link(business, data.owner_name, email, links.start_url(token))
         return ACCEPTED
+
+    # --- Called by the site pipeline (don't commit) -------------------------------------------------
+    @staticmethod
+    def is_self_requested(business: Business) -> bool:
+        return business.source_ref == SOURCE_REF
+
+    def send_link(self, website: Website, owner_name: str | None = None) -> bool:
+        """Email the owner their private link, once. Links issued for outreach messages don't count."""
+        if self.db.scalar(select(ClaimLink.id).where(ClaimLink.website_id == website.id,
+                                                     ClaimLink.message_id.is_(None)).limit(1)):
+            return False
+        links = ClaimLinkService(self.db, self.settings)
+        _, token = links.issue(website)
+        business = website.business
+        self._email_link(business, owner_name or "there", business.email, links.start_url(token))
+        return True
+
+    def send_held(self, business: Business, owner_name: str | None = None) -> None:
+        """The quality gate held the draft: tell the owner the truth. `send_link` follows once staff fix it."""
+        logger.warning("self-requested draft held by the quality gate", extra={"business_id": str(business.id)})
+        self._email_held(business, owner_name or "there", business.email)
 
     # --- Lookup -----------------------------------------------------------------------------------
     def _existing(self, name: str, city: str) -> Business | None:

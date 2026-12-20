@@ -1,10 +1,8 @@
 """Lead compiler (outbound engine A1): turn crawler output into private, quality-checked draft sites.
 
 Owner-triggered publishing: nothing is published for a business until its owner claims it. The compiler builds a
-**private draft** for each qualifying business (`generate_candidate`: worth a site and reachable). A draft that
-passes the quality gate enters the pipeline as a prospect (`draft_ready`). The outreach email shows a preview of
-it ("Your website is ready, claim it"), and the site goes live only when the owner claims and verifies
-(the onboarding funnel step).
+**private draft** for each qualifying business (`generate_candidate`: worth a site and reachable). This module only
+decides whether to queue one; what happens to the draft from there is the same for every site (`site_pipeline`).
 
 Called when a discovered business is fully known: right after enrichment, or right after discovery when no
 enrichment is queued for it. Guarded by `AUTO_COMPILE_ENABLED` and a daily cap counted in Philippine time, so
@@ -19,10 +17,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.domains.sales import ActivityType
 from app.domains.website_factory.jobs import JobKind
 from app.models import Business, FactoryJob, Website
-from app.services.job_queue import JobQueue
+from app.services.site_pipeline import SitePipeline
 
 PH_TIME = timezone(timedelta(hours=8))  # Asia/Manila has no daylight saving
 AUTO_COMPILE_SOURCE = "auto_compile"
@@ -50,25 +47,5 @@ def consider(db: Session, settings: Settings, business: Business) -> str:
         return "has_site"
     if compiled_today(db) >= settings.auto_compile_daily_limit:
         return "daily_cap"
-    job = JobQueue(db).enqueue(
-        JobKind.GENERATE_WEBSITE,
-        {"business_id": str(business.id), "publish": False, "source": AUTO_COMPILE_SOURCE},
-        dedupe_key=f"generate:{business.id}", priority=AUTO_COMPILE_PRIORITY)
+    job = SitePipeline(db, settings).enqueue(business.id, source=AUTO_COMPILE_SOURCE, priority=AUTO_COMPILE_PRIORITY)
     return "queued" if job is not None else "already_queued"
-
-
-def draft_built(db: Session, website: Website) -> bool:
-    """After an auto-compiled draft is generated: a draft that passes the quality gate enters the pipeline.
-    One that doesn't stays out until it is improved and regenerated. Returns True when it entered."""
-    from app.services.prospect_service import ProspectService  # local: prospect_service is a heavier import
-
-    report = website.quality_report or {}
-    if not report.get("publishable"):
-        return False
-    ProspectService(db).record(website.business_id, ActivityType.DRAFT_READY,
-                               external_id=f"website:{website.id}:draft_ready",
-                               data={"quality": website.quality_score, "template": report.get("template")})
-    # A7b: polish review + preview images before the first email (the engine emails ready drafts only).
-    JobQueue(db).enqueue(JobKind.PREPARE_DRAFT, {"website_id": str(website.id)},
-                         dedupe_key=f"prepare:{website.id}", priority=AUTO_COMPILE_PRIORITY)
-    return True

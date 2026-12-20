@@ -4,7 +4,7 @@ from enum import StrEnum
 class OutreachChannel(StrEnum):
     EMAIL = "email"
     CONTACT_FORM = "contact_form"
-    SMS = "sms"  # Phase 2
+    SMS = "sms"  # playbook steps, through the SMS gateway
     VOICE = "voice"  # Phase 2
     FACEBOOK = "facebook"  # Phase 2
 
@@ -27,6 +27,7 @@ class OutreachEventType(StrEnum):
     """Engagement events from 13-outreach-engine."""
 
     EMAIL_SENT = "email_sent"
+    SMS_SENT = "sms_sent"
     EMAIL_OPENED = "email_opened"
     LINK_CLICKED = "link_clicked"
     WEBSITE_VISITED = "website_visited"

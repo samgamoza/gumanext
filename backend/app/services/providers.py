@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 
 from app.core.config import get_settings
-from app.domains.dialer import Dialer, build_dialer
+from app.domains.dialer import Dialer
 from app.domains.publishing.renderer import SiteRenderer
 from app.domains.publishing.storage import LocalSiteStorage, S3SiteStorage, SiteStorage
 from app.services.dns_resolver import DnsResolver, LiveDnsResolver
@@ -14,6 +14,7 @@ from app.services.notifications import (
     ConsoleEmailSender,
     ConsoleSmsSender,
     EmailSender,
+    HttpSmsSender,
     SmsSender,
     SmtpEmailSender,
 )
@@ -45,7 +46,9 @@ class Providers:
     @property
     def dialer(self) -> Dialer:
         if self._dialer is None:
-            self._dialer = build_dialer(get_settings().dialer_provider)
+            from app.services.dialers import build  # local: it needs httpx and the settings
+
+            self._dialer = build(get_settings())
         return self._dialer
 
     @dialer.setter
@@ -66,7 +69,8 @@ class Providers:
     @property
     def sms(self) -> SmsSender:
         if self._sms is None:
-            self._sms = ConsoleSmsSender()
+            settings = get_settings()
+            self._sms = HttpSmsSender(settings) if settings.sms_backend == "http" else ConsoleSmsSender()
         return self._sms
 
     @sms.setter

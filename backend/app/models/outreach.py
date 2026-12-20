@@ -47,6 +47,7 @@ class OutreachMessage(UUIDPrimaryKeyMixin, Base):
     scheduled_at: Mapped[datetime]
     sent_at: Mapped[datetime | None]
     error: Mapped[str | None] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # failed send attempts
 
 
 class OutreachEvent(UUIDPrimaryKeyMixin, Base):

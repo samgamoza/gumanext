@@ -1,7 +1,7 @@
 """Do-not-contact rules (19-security-compliance; ported from guma_os `SuppressionRepository`/`DNCPolicy`).
 
-A suppression is either one email address or a whole domain. Suppressing `acme.ph` blocks every address
-at exactly that domain (not its subdomains: `mail.acme.ph` needs its own entry). Values are stored
+A suppression is one email address, a whole domain, or one phone number (texts). Suppressing `acme.ph`
+blocks every address at exactly that domain (not its subdomains: `mail.acme.ph` needs its own entry). Values are stored
 normalized so lookups are exact matches.
 """
 
@@ -10,12 +10,13 @@ from __future__ import annotations
 import re
 from enum import StrEnum
 
-from app.domains.business_discovery.normalization import email_domain, normalize_email
+from app.domains.business_discovery.normalization import email_domain, normalize_email, normalize_phone
 
 
 class SuppressionKind(StrEnum):
     EMAIL = "email"
     DOMAIN = "domain"
+    PHONE = "phone"  # no texts to this number (a STOP reply, or staff); stored as digits, e.g. 639171234567
 
 
 class SuppressionReason(StrEnum):
@@ -41,7 +42,8 @@ def normalize_domain(value: str | None) -> str | None:
 
 def normalize_suppression(kind: SuppressionKind, value: str) -> str:
     """The stored form of a suppression value. Raises ValueError when it is not a valid email/domain."""
-    normalized = normalize_email(value) if kind is SuppressionKind.EMAIL else normalize_domain(value)
+    normalized = {SuppressionKind.EMAIL: normalize_email, SuppressionKind.DOMAIN: normalize_domain,
+                  SuppressionKind.PHONE: normalize_phone}[kind](value)
     if normalized is None:
         raise ValueError(f"not a valid {kind.value}: {value!r}")
     return normalized

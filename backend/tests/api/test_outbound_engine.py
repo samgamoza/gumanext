@@ -2,18 +2,25 @@
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import httpx
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app.models import OutreachMessage, PlaybookEnrollment, ProspectTask
+from app.domains.outreach.suppression import SuppressionKind
+from app.domains.website_factory.jobs import STALE_LOCK_AFTER, JobKind, JobStatus
+from app.models import Business, FactoryJob, OutreachMessage, PlaybookEnrollment, ProspectTask
 from app.models.sales import EnrollmentStatus
+from app.services.job_queue import JobQueue
+from app.services.notifications import HttpSmsSender
 from app.services.outbound_engine import OutboundEngine, run_outbound_job
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
+from app.services.suppression_scrub import scrub
 from app.workers.factory_worker import FactoryWorker
 
 PIPELINE = "/api/v1/pipeline"
@@ -80,7 +87,7 @@ def test_unopened_intro_is_resent_after_48h_but_an_opened_one_is_not(client, pub
 
 def test_opened_intro_skips_the_resend(client, published_site, engine_settings, db):
     tick(db, engine_settings)
-    client.get(f"/api/v1/public/outreach/open/{token_of(db, 0)}.gif")
+    client.get(f"/api/v1/public/outreach/open/{token_of(db, 1)}.gif")
     tick(db, engine_settings, hours=49)
     assert enrollment(db).steps_done["resend"] == enrollment(db).steps_done["resend"] | {"status": "skipped",
                                                                                          "reason": "opened"}
@@ -88,7 +95,7 @@ def test_opened_intro_skips_the_resend(client, published_site, engine_settings, 
 
 def test_click_then_abandoned_claim_get_their_own_followups(client, published_site, engine_settings, db):
     tick(db, engine_settings)
-    client.get(f"/api/v1/public/outreach/click/{token_of(db, 0)}", follow_redirects=False)
+    client.get(f"/api/v1/public/outreach/click/{token_of(db, 1)}", follow_redirects=False)
     tick(db, engine_settings, hours=25)
     assert providers.email.outbox[-1].subject == "Your website is still waiting for you"
 
@@ -180,3 +187,177 @@ def test_engine_switch_job_and_playbook_api(client, admin_headers, readonly_head
     assert bad.status_code == 422
     paused = client.patch(f"{PIPELINE}/playbooks/{book_id}", headers=admin_headers, json={"active": False})
     assert paused.status_code == 200 and paused.json()["active"] is False
+
+
+def test_an_error_after_an_email_left_does_not_send_it_again(client, published_site, engine_settings, db,
+                                                            monkeypatch):
+    original = OutboundEngine.advance
+
+    def advance_then_crash(self, enrollment, playbook):
+        original(self, enrollment, playbook)
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(OutboundEngine, "advance", advance_then_crash)
+    stats = tick(db, engine_settings)
+    assert (stats["sent"], stats["errors"]) == (1, 1)  # the pass survives the error
+    sent = len(providers.email.outbox)
+    monkeypatch.setattr(OutboundEngine, "advance", original)
+
+    again = tick(db, engine_settings, hours=1)
+    assert again["sent"] == 0 and len(providers.email.outbox) == sent
+    assert enrollment(db).steps_done["intro"]["status"] == "sent"
+    assert db.scalar(select(func.count()).select_from(OutreachMessage)) == 1
+
+
+def _mail_server_down(message):
+    raise ConnectionError("mail server down")
+
+
+def test_a_failed_email_is_tried_again_after_a_wait(client, published_site, engine_settings, db, monkeypatch):
+    with monkeypatch.context() as broken:
+        broken.setattr(providers.email, "send", _mail_server_down)
+        assert tick(db, engine_settings)["failed"] == 1
+        intro = enrollment(db).steps_done["intro"]
+        assert (intro["status"], intro["attempts"]) == ("retrying", 1) and "mail server down" in intro["reason"]
+
+    waiting = tick(db, engine_settings, hours=0.1)  # too soon: nothing is attempted
+    assert (waiting["sent"], waiting["failed"]) == (0, 0)
+    assert tick(db, engine_settings, hours=0.5)["sent"] == 1
+    assert providers.email.outbox[-1].subject == "Your website is ready, Santos Plumbing Services"
+    assert enrollment(db).steps_done["intro"]["status"] == "sent"
+    message = db.scalars(select(OutreachMessage)).one()  # the same message, not a second one
+    assert message.status.value == "sent" and message.error is None
+    assert tick(db, engine_settings, hours=49)["sent"] == 1  # the follow-up counts from the send that worked
+
+
+def test_a_failed_email_stops_being_retried_after_three_attempts(client, published_site, engine_settings, db,
+                                                               monkeypatch):
+    monkeypatch.setattr(providers.email, "send", _mail_server_down)
+    assert [tick(db, engine_settings, hours=h)["failed"] for h in (0, 0.5, 3)] == [1, 1, 1]
+    found = enrollment(db)
+    assert (found.steps_done["intro"]["status"], found.steps_done["intro"]["attempts"]) == ("failed", 3)
+    assert found.status is EnrollmentStatus.ACTIVE  # later steps (a click, a claim start) can still fire
+    assert tick(db, engine_settings, hours=10)["failed"] == 0
+    assert tick(db, engine_settings, hours=49)["failed"] == 0  # the resend is skipped: the intro never went out
+    assert enrollment(db).steps_done["resend"]["status"] == "skipped"
+
+
+def test_stale_jobs_are_requeued_until_their_attempts_run_out(db):
+    queue = JobQueue(db)
+    job = queue.enqueue(JobKind.CHECK_DOMAINS, {}, max_attempts=2)
+    db.commit()
+    long_ago = datetime.now(UTC) - STALE_LOCK_AFTER - timedelta(minutes=1)
+
+    assert queue.claim("w1").id == job.id
+    assert queue.recover_stale() == 0  # just claimed: alive
+    job.locked_at = long_ago
+    db.commit()
+    queue.heartbeat(job.id, "someone-else")  # only the worker holding the job keeps it alive
+    assert db.get(FactoryJob, job.id).locked_at.replace(tzinfo=UTC) == long_ago
+    queue.heartbeat(job.id, "w1")
+    assert queue.recover_stale() == 0  # a long job with a heartbeat is left alone
+
+    job.locked_at = long_ago
+    db.commit()
+    assert queue.recover_stale() == 1
+    db.refresh(job)
+    assert job.status is JobStatus.QUEUED
+
+    assert queue.claim("w1").attempts == 2
+    job.locked_at = long_ago
+    db.commit()
+    assert queue.recover_stale() == 1
+    db.refresh(job)
+    assert job.status is JobStatus.FAILED and "stopped responding" in job.last_error
+
+
+# --- Phone first: texts through an SMS gateway ---------------------------------------------------
+@pytest.fixture
+def sms_settings(engine_settings, monkeypatch):
+    monkeypatch.setattr(engine_settings, "sms_backend", "http")  # a gateway is configured (the sender is a double)
+    monkeypatch.setattr(engine_settings, "sms_inbound_token", "gateway-secret")
+    return engine_settings
+
+
+def test_the_text_goes_first_and_the_email_follows(client, published_site, sms_settings, db):
+    stats = tick(db, sms_settings)
+    assert stats["sent"] == 1 and not playbook_emails()  # one message per pass: the text
+    phone, text = providers.sms.outbox[-1]
+    assert phone == "639175550102" and "Santos Plumbing Services" in text
+    assert "/public/outreach/click/" in text and "Reply STOP" in text
+    prospect = ProspectService(db).for_business(uuid.UUID(published_site["business"]["id"]))
+    assert prospect.stage.value == "contacted"
+
+    assert tick(db, sms_settings, hours=0.1)["sent"] == 1  # the next pass sends the email
+    assert playbook_emails() == ["Your website is ready, Santos Plumbing Services"]
+    assert len(providers.sms.outbox) == 1
+
+
+def test_without_a_gateway_the_text_is_skipped(client, published_site, engine_settings, db):
+    tick(db, engine_settings)
+    assert enrollment(db).steps_done["text"]["reason"] == "sms_unavailable" and not providers.sms.outbox
+
+
+def test_a_landline_gets_no_text(client, published_site, sms_settings, db):
+    db.get(Business, uuid.UUID(published_site["business"]["id"])).phone = "63455551234"
+    db.commit()
+    tick(db, sms_settings)
+    assert enrollment(db).steps_done["text"]["reason"] == "no mobile number" and not providers.sms.outbox
+    assert playbook_emails() == ["Your website is ready, Santos Plumbing Services"]
+
+
+def test_a_stop_reply_ends_the_texts_but_not_the_emails(client, published_site, sms_settings, db):
+    tick(db, sms_settings)
+    inbound = "/api/v1/public/outreach/sms/inbound"
+    assert client.post(inbound, json={"from": "0917 555 0102", "text": "stop"}).status_code == 401
+    headers = {"X-Sms-Gateway-Token": "gateway-secret"}
+    assert client.post(inbound, json={"from": "0917 555 0102", "text": "ok thanks"}, headers=headers).json() == {
+        "opted_out": False}
+    assert client.post(inbound, json={"from": "0917 555 0102", "text": " Stop. "}, headers=headers).json() == {
+        "opted_out": True}
+
+    tick(db, sms_settings, hours=0.1)  # the intro email still goes
+    tick(db, sms_settings, hours=80)
+    assert len(providers.sms.outbox) == 1
+    assert enrollment(db).steps_done["text_again"]["reason"] == "no mobile number"
+    assert playbook_emails()[0] == "Your website is ready, Santos Plumbing Services"
+
+
+def test_a_failed_text_is_retried(client, published_site, sms_settings, db, monkeypatch):
+    def gateway_down(phone, text):
+        raise ConnectionError("gateway down")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(providers.sms, "send", gateway_down)
+        assert tick(db, sms_settings)["failed"] == 1
+    assert enrollment(db).steps_done["text"]["status"] == "retrying"
+    tick(db, sms_settings, hours=0.5)
+    assert enrollment(db).steps_done["text"]["status"] == "sent" and len(providers.sms.outbox) == 1
+
+
+def test_a_phone_on_the_do_not_contact_list_is_not_a_channel(client, admin_headers, published_site, sms_settings, db):
+    added = client.post("/api/v1/outreach/suppressions", headers=admin_headers,
+                        json={"kind": "phone", "value": "0917 555 0102", "reason": "unsubscribed"})
+    assert added.status_code == 201 and added.json()["value"] == "639175550102"
+    tick(db, sms_settings)
+    assert enrollment(db).steps_done["text"]["reason"] == "no mobile number" and not providers.sms.outbox
+    business = db.get(Business, uuid.UUID(published_site["business"]["id"]))
+    assert ProspectService(db).channel_quality(business)[1].name == "NONE"
+    assert scrub(db, sms_settings, SuppressionKind.PHONE, "639175550102").businesses_now_skipped_by_outreach == 1
+
+
+def test_the_http_gateway_sender_posts_the_text_and_raises_on_refusal(settings, monkeypatch):
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.headers.get("authorization"), json.loads(request.content)))
+        return httpx.Response(202 if len(seen) == 1 else 500)
+
+    monkeypatch.setattr(settings, "sms_gateway_url", "https://sms.example.test/send")
+    monkeypatch.setattr(settings, "sms_gateway_token", "key")
+    monkeypatch.setattr(settings, "sms_sender_id", "Gumazeus")
+    sender = HttpSmsSender(settings, httpx.Client(transport=httpx.MockTransport(handler)))
+    sender.send("639175550102", "hello")
+    assert seen == [("Bearer key", {"to": "+639175550102", "message": "hello", "sender": "Gumazeus"})]
+    with pytest.raises(httpx.HTTPStatusError):
+        sender.send("639175550102", "hello")

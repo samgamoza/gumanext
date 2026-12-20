@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from email.message import EmailMessage as MimeMessage
 from typing import Protocol
 
+import httpx
+
 from app.core.config import Settings
 
 logger = logging.getLogger("gumazeus.notifications")
@@ -68,6 +70,25 @@ class SmtpEmailSender:
 class ConsoleSmsSender:
     def send(self, phone: str, text: str) -> None:
         logger.info("SMS to=%s: %s", phone, text)
+
+
+class HttpSmsSender:
+    """Posts each text to an SMS gateway you run or rent (`SMS_GATEWAY_URL`). Any 2xx answer means accepted;
+    anything else raises, so the caller records the failure and retries."""
+
+    def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:
+        if not settings.sms_gateway_url:
+            raise ValueError("SMS_BACKEND=http needs SMS_GATEWAY_URL")
+        self.settings = settings
+        self.client = client or httpx.Client(timeout=20, follow_redirects=False)
+
+    def send(self, phone: str, text: str) -> None:
+        s = self.settings
+        payload = {"to": f"+{phone.lstrip('+')}", "message": text}
+        if s.sms_sender_id:
+            payload["sender"] = s.sms_sender_id
+        headers = {"Authorization": f"Bearer {s.sms_gateway_token}"} if s.sms_gateway_token else {}
+        self.client.post(s.sms_gateway_url or "", json=payload, headers=headers).raise_for_status()
 
 
 class MemorySmsSender:

@@ -127,8 +127,8 @@ See [DATABASE_DESIGN.md → Migration workflow](DATABASE_DESIGN.md#migration-wor
 python -m app.cli seed [--demo]           # idempotent reference data
 python -m app.cli sync-templates
 python -m app.cli create-admin EMAIL PASSWORD
-python -m app.cli generate --limit 100 --publish   # synchronous (small runs)
-python -m app.cli enqueue --limit 1000             # queue a factory batch
+python -m app.cli generate --limit 100 [--publish] # synchronous (small runs); private drafts unless --publish
+python -m app.cli enqueue --limit 1000             # queue a batch of private drafts (--publish: live)
 python -m app.cli worker [--once]                  # jobs, event relay, automation tick, stale-call cleanup
 python -m app.cli dispatch-outreach
 python -m app.cli rescore-leads                    # refresh lead scores silently (nightly / after upgrading)

@@ -32,8 +32,9 @@ def test_default_playbook_is_valid():
     ([{"key": "a", "channel": "email", "when": "not_opened", "ref": "zzz", "subject": "s", "body": "x"}], "ref"),
     ([{"key": "a", "channel": "email", "when": "enrolled", "body": "x"}], "subject"),
     ([{"key": "a", "channel": "call_task", "when": "enrolled"}], "title"),
-    ([{"key": "a", "channel": "sms", "when": "enrolled", "body": "x"},
-      {"key": "a", "channel": "sms", "when": "enrolled", "body": "x"}], "unique"),
+    ([{"key": "a", "channel": "sms", "when": "enrolled", "body": "x. Reply STOP to opt out"},
+      {"key": "a", "channel": "sms", "when": "enrolled", "body": "x. Reply STOP to opt out"}], "unique"),
+    ([{"key": "a", "channel": "sms", "when": "enrolled", "body": "Claim it: {{ claim_url }}"}], "opt out"),
 ])
 def test_invalid_steps_are_rejected(steps, message):
     with pytest.raises(PlaybookError, match=message):
@@ -77,3 +78,23 @@ def test_quiet_hours_wrap_midnight_in_manila_time():
     assert not in_quiet_hours(manila(8), 20, 8) and not in_quiet_hours(manila(19), 20, 8)
     assert in_quiet_hours(manila(13), 12, 14) and not in_quiet_hours(manila(14), 12, 14)
     assert not in_quiet_hours(manila(3), 0, 0)  # start == end: no quiet hours
+
+
+@pytest.mark.parametrize(("field", "text", "problem"), [
+    ("body", "Hi {{ business_name }", "template error"),             # broken syntax
+    ("subject", "Hi {{ business_name | nosuchfilter }}", "template error"),
+    ("body", "Claim it: {{ claim_ur }}", "unknown variable claim_ur"),  # a typo would send an email with no link
+    ("body", "{{ business_name.__class__.__mro__ }}", "template error"),  # the sandbox refuses it
+    ("body", 42, "must be text"),
+])
+def test_a_message_template_that_cannot_render_is_refused(field, text, problem):
+    step = {"key": "intro", "channel": "email", "when": "enrolled", "subject": "Hello", "body": "Hi", field: text}
+    with pytest.raises(PlaybookError, match=f"step intro: {field}: {problem}"):
+        validate_steps([step])
+
+
+def test_a_call_task_title_only_knows_the_business():
+    step = {"key": "call", "channel": "call_task", "when": "enrolled", "title": "Call {{ business_name }}, {{ city }}"}
+    assert validate_steps([step]) == [step]
+    with pytest.raises(PlaybookError, match="unknown variable claim_url"):
+        validate_steps([{**step, "title": "Call about {{ claim_url }}"}])

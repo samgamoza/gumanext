@@ -11,7 +11,6 @@ from sqlalchemy import select
 
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import Business, ClaimLink, OutreachEvent, ProspectActivity, Website
-from app.services import lead_compiler
 from app.services.draft_prep import DraftPrep
 from app.services.outbound_engine import OutboundEngine
 from app.services.prospect_service import ProspectService
@@ -39,7 +38,6 @@ def draft(client, admin_headers, db, settings) -> dict:
     assert created.status_code == 201, created.text
     website = db.get(Website, uuid.UUID(created.json()["id"]))
     assert website.status is WebsiteStatus.BLUEPRINT_READY
-    assert lead_compiler.draft_built(db, website)
     assert DraftPrep(db, settings).prepare(website).ready  # polish review (A7b): outreach-ready
     db.commit()
     return {"business_id": uuid.UUID(business["id"]), "website_id": website.id, "subdomain": website.subdomain}

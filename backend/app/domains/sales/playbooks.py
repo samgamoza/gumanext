@@ -10,9 +10,15 @@ trigger (`when`) has happened and its delay (`hours`) has passed:
 | `clicked_not_claimed` | first click         | no claim started since        | a claim was started        |
 | `claim_abandoned`     | first claim start   | not claimed yet               | —                          |
 | `no_engagement`       | enrollment          | no open, click or claim start | engaged; score too low     |
+| `call_interested`     | the call            | a call ended "interested"     | —                          |
 
-Channels: `email`; `call_task` (creates a task for a person; not a touch); `sms` (skipped until an SMS gateway and
-phone opt-outs exist: decision E2 / step A4). Guardrails (quiet hours, weekly touch cap) defer a step, never skip it.
+Channels: `sms` (a text to a mobile number; skipped when no SMS gateway is configured, or the number is a landline
+or opted out. Texts have no open tracking, so `not_opened` on a text means "no click or claim start");
+`email`; `ai_call` (hands the prospect to the dialer, whose AI agents place the call: skipped when no dialer is
+connected; its optional `script` briefs the agent); `call_task` (creates a task for a person; not a touch).
+A `call_interested` step is something the owner asked for on the call, so it is not held back by quiet hours or
+the weekly cap. Guardrails (quiet hours, weekly touch cap)
+defer a step, never skip it.
 """
 
 from __future__ import annotations
@@ -21,16 +27,25 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-WHEN = ("enrolled", "not_opened", "clicked_not_claimed", "claim_abandoned", "no_engagement")
-CHANNELS = ("email", "sms", "call_task")
+from app.domains.outreach.sequence import MESSAGE_VARIABLES, check_template
+
+TASK_VARIABLES = frozenset({"business_name", "city"})  # what a call task's title is rendered with
+WHEN = ("enrolled", "not_opened", "clicked_not_claimed", "claim_abandoned", "no_engagement", "call_interested")
+CHANNELS = ("email", "sms", "ai_call", "call_task")
 TOUCH_CHANNELS = ("email", "sms")  # what counts toward the weekly cap and quiet hours
 PH_TIME = timezone(timedelta(hours=8))
+# A failed email is retried (`outreach.sequence.EMAIL_RETRY_AFTER`). Until its attempts run out its step is
+# recorded as "retrying", which is not an outcome: steps that refer to it wait.
 
 # The default onboarding playbook. Wording follows owner-triggered publishing: "ready", never "live".
 DEFAULT_PLAYBOOK: dict[str, Any] = {
     "name": "Claim your website",
     "max_days": 21,
     "steps": [
+        # Phone first: most businesses without a website are listed with a mobile number and no email.
+        {"key": "text", "channel": "sms", "when": "enrolled", "hours": 0,
+         "body": ("Hi {{ business_name }}! We made a free website for your business. See it and claim it: "
+                  "{{ claim_url }} Reply STOP to opt out. -Gumazeus")},
         {"key": "intro", "channel": "email", "when": "enrolled", "hours": 0,
          "subject": "Your website is ready, {{ business_name }}",
          "body": ("Hi {{ business_name }},\n\nYour website is ready. We built it from your public business "
@@ -48,8 +63,25 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
          "subject": "Almost done: finish claiming your website",
          "body": ("Hi {{ business_name }},\n\nYou're one step away from owning your website.\n\n"
                   "{{ claim_url }}\n\nIf something didn't work, just reply to this email.\n\nRegards,\nGumazeus")},
+        {"key": "text_again", "channel": "sms", "when": "not_opened", "ref": "text", "hours": 72,
+         "body": ("{{ business_name }}: your free website is still waiting. Claim it here: {{ claim_url }} "
+                  "Reply STOP to opt out. -Gumazeus")},
+        # No reaction to the text or the emails after two days: an AI agent calls (needs a dialer).
+        {"key": "ai_call", "channel": "ai_call", "when": "no_engagement", "hours": 48,
+         "script": ("You are calling {{ business_name }} in {{ city }} for Gumazeus. We made them a free website "
+                    "from their public listing. Ask for the owner, say it is ready and free to claim, and offer "
+                    "to send the link by text or email. If they give an email address, record it. If they ask "
+                    "not to be called, mark do not call.")},
         {"key": "call", "channel": "call_task", "when": "no_engagement", "hours": 72, "min_score": 70,
          "title": "Call {{ business_name }} about their free website"},
+        # They said yes on the call: send the link at once, by text and (if they gave an address) by email.
+        {"key": "call_text", "channel": "sms", "when": "call_interested", "hours": 0,
+         "body": ("Hi {{ business_name }}! As promised on our call, here is your free website: {{ claim_url }} "
+                  "Reply STOP to opt out. -Gumazeus")},
+        {"key": "call_email", "channel": "email", "when": "call_interested", "hours": 0,
+         "subject": "{{ business_name }}: the link to your free website",
+         "body": ("Hi {{ business_name }},\n\nThank you for taking our call. Here is your website, ready to "
+                  "claim for free:\n\n{{ claim_url }}\n\nRegards,\nGumazeus")},
     ],
 }
 
@@ -72,12 +104,25 @@ def validate_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise PlaybookError(f"step {key}: hours must be a non-negative number")
         if when == "not_opened" and step.get("ref") not in keys:
             raise PlaybookError(f"step {key}: not_opened needs ref to an earlier step")
+        if channel == "sms" and "stop" not in str(step.get("body") or "").lower():
+            raise PlaybookError(f"step {key}: a text must say how to opt out (for example: Reply STOP to opt out)")
         if channel in ("email", "sms") and not step.get("body"):
             raise PlaybookError(f"step {key}: a message step needs a body")
         if channel == "email" and not step.get("subject"):
             raise PlaybookError(f"step {key}: an email step needs a subject")
         if channel == "call_task" and not step.get("title"):
             raise PlaybookError(f"step {key}: a call task needs a title")
+        # A template that cannot render would fail for every prospect at send time: refuse it here instead.
+        fields = {"call_task": (("title", TASK_VARIABLES),), "sms": (("body", MESSAGE_VARIABLES),),
+                  "ai_call": (("script", TASK_VARIABLES),)}.get(
+            channel, (("subject", MESSAGE_VARIABLES), ("body", MESSAGE_VARIABLES)))
+        for field, allowed in fields:
+            if step.get(field) is None:
+                continue
+            try:
+                check_template(step[field], allowed)
+            except ValueError as exc:
+                raise PlaybookError(f"step {key}: {field}: {exc}") from exc
         keys.add(key)
     return steps
 
@@ -88,12 +133,13 @@ class Facts:
 
     now: datetime
     enrolled_at: datetime
-    done: dict[str, dict[str, Any]]  # step key -> {"status": "sent"|"skipped", "at": iso, ...}
+    done: dict[str, dict[str, Any]]  # step key -> {"status": "sent"|"skipped"|"failed"|"retrying", "at": iso, ...}
     opened_refs: frozenset[str]  # keys of sent email steps whose message was opened
     first_click_at: datetime | None
     first_claim_start_at: datetime | None
-    engaged: bool  # any open, click or claim start since enrollment
+    engaged: bool  # any open, click, claim start or interested call since enrollment
     score: int | None
+    interested_call_at: datetime | None = None  # the first call since enrollment that ended "interested"
 
 
 @dataclass(frozen=True)
@@ -112,7 +158,7 @@ def decide(step: dict[str, Any], facts: Facts) -> Decision:
         return Decision("fire") if due(facts.enrolled_at) else Decision("wait")
     if when == "not_opened":
         ref = facts.done.get(step["ref"])
-        if ref is None:
+        if ref is None or ref.get("status") == "retrying":
             return Decision("wait")
         if ref.get("status") != "sent":
             return Decision("skip", f"{step['ref']} was not sent")
@@ -126,6 +172,8 @@ def decide(step: dict[str, Any], facts: Facts) -> Decision:
         if not due(facts.first_click_at):
             return Decision("wait")
         return Decision("skip", "claim started") if facts.first_claim_start_at else Decision("fire")
+    if when == "call_interested":
+        return Decision("fire") if due(facts.interested_call_at) else Decision("wait")
     if when == "claim_abandoned":
         return Decision("fire") if due(facts.first_claim_start_at) else Decision("wait")
     # no_engagement

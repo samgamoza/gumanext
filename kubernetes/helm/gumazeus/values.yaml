@@ -19,6 +19,15 @@ config:
   smtpHost: postfix.guma-system.svc.cluster.local
   smtpPort: "25"
   emailFrom: "Gumazeus <hello@gumazeus.io>"
+  smsBackend: console           # console (texts are only logged; playbook text steps are skipped) | http
+  smsGatewayUrl: ""
+  smsSenderId: ""
+  dialerProvider: none          # none | vicidial | gumadial (AI call agents for playbook ai_call steps)
+  vicidialApiUrl: ""
+  vicidialUser: ""
+  vicidialListId: "999"
+  vicidialCampaignId: ""
+  gumadialBaseUrl: ""
   aiEnabled: false
   llmBaseUrl: http://vllm.guma-ai.svc.cluster.local:8000/v1
   llmPrimaryModel: Qwen/Qwen2.5-14B-Instruct
@@ -31,6 +40,11 @@ config:
   stalwartUrl: http://stalwart:8080
   stalwartUsername: admin
   mailClientHost: mail.gumazeus.io
+  # Site pipeline: build private drafts as businesses are discovered, and email owners their claim link
+  autoCompileEnabled: false
+  autoCompileDailyLimit: 50
+  outboundEngineEnabled: false
+  outboundDailyEnrollmentLimit: 100
   imageBackend: procedural       # procedural | http (FLUX/SDXL behind /images/generations)
   imageApiUrl: http://image-gen.guma-ai.svc.cluster.local:8000/v1
   imageModel: black-forest-labs/FLUX.1-schnell
@@ -45,6 +59,11 @@ secrets:
   s3SecretKey: ""
   smtpUser: ""
   smtpPassword: ""
+  smsGatewayToken: ""
+  smsInboundToken: ""
+  dialerInboundToken: ""
+  vicidialPass: ""
+  gumadialToken: ""
   voiceGatewayToken: ""   # Phase 4 telephony gateway shared secret; empty disables /api/v1/voice/*
   stalwartSecret: ""      # Phase 5 mail server admin secret (printed once by mail-bootstrap)
   firstAdminEmail: admin@gumazeus.io
@@ -92,7 +111,7 @@ sitesStorage:
 jobs:
   migrate: { enabled: true }
   outreachDispatch: { enabled: true, schedule: "*/15 * * * *" }
-  factoryBatch: { enabled: true, schedule: "0 2 * * *", limit: 1000 }   # enqueues; workers build (1000+/day)
+  factoryBatch: { enabled: true, schedule: "0 2 * * *", limit: 1000 }   # enqueues private drafts; workers build (1000+/day)
 
 postgres:
   enabled: true                 # set false to use an external cluster (e.g. CloudNativePG) via externalDatabaseUrl

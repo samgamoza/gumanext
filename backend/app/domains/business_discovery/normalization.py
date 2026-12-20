@@ -51,6 +51,16 @@ def normalize_phone(phone: str | None, default_country_code: str = "63") -> str 
     return digits if 8 <= len(digits) <= 15 else None
 
 
+def is_mobile(phone: str | None, default_country_code: str = "63") -> bool:
+    """Can this normalized number receive a text? Philippine mobiles are 639XXXXXXXXX; landlines are not.
+    Numbers of other countries are not judged here."""
+    if not phone or not phone.isdigit():
+        return False
+    if default_country_code == "63" and phone.startswith("63"):
+        return len(phone) == 12 and phone[2] == "9"
+    return True
+
+
 def normalize_email(email: str | None) -> str | None:
     if not email:
         return None

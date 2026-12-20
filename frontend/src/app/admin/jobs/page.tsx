@@ -42,12 +42,12 @@ export default function JobsPage() {
     <>
       <PageHeader
         title="Factory jobs"
-        description="Website generation runs on factory workers. Queue a batch of the top-scoring candidates."
+        description="Website generation runs on factory workers. Queue private drafts for the top-scoring candidates; a site goes live when its owner claims it."
         actions={
           <Button busy={busy === "batch"} onClick={() => run("batch", async () => {
-            const r = await api<{ enqueued: number; skipped: number }>("/websites/generate-batch", { body: { limit: 100, publish: true } });
-            return `Queued ${r.enqueued} sites (${r.skipped} already queued).`;
-          })}>Queue factory batch</Button>
+            const r = await api<{ enqueued: number; skipped: number }>("/websites/generate-batch", { body: { limit: 100 } });
+            return `Queued ${r.enqueued} private drafts (${r.skipped} already queued).`;
+          })}>Queue private drafts</Button>
         }
       />
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}

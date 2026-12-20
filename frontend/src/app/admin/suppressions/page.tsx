@@ -15,7 +15,8 @@ const REASONS = [
   { value: "legal", label: "Legal / regulator request" },
 ];
 
-const EMPTY = { kind: "email" as "email" | "domain", value: "", reason: "requested", note: "" };
+type Kind = "email" | "domain" | "phone";
+const EMPTY = { kind: "email" as Kind, value: "", reason: "requested", note: "" };
 
 interface CheckResult { email: string; suppressed: boolean; matched_kind: string | null; matched_value: string | null }
 
@@ -79,13 +80,14 @@ export default function SuppressionsPage() {
           <Card title="Add an entry">
             <form onSubmit={add} className="grid items-start gap-4 sm:grid-cols-2">
               <Field label="Type">
-                <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "email" | "domain" })}>
+                <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })}>
                   <option value="email">One email address</option>
                   <option value="domain">A whole domain</option>
+                  <option value="phone">One phone number (texts)</option>
                 </Select>
               </Field>
-              <Field label={form.kind === "domain" ? "Domain" : "Email"} hint={form.kind === "domain" ? "e.g. acme.ph — blocks exactly this domain, not its subdomains." : undefined}>
-                <Input required value={form.value} placeholder={form.kind === "domain" ? "acme.ph" : "owner@acme.ph"}
+              <Field label={form.kind === "domain" ? "Domain" : form.kind === "phone" ? "Phone number" : "Email"} hint={form.kind === "domain" ? "e.g. acme.ph — blocks exactly this domain, not its subdomains." : form.kind === "phone" ? "No more texts to this number." : undefined}>
+                <Input required value={form.value} placeholder={form.kind === "domain" ? "acme.ph" : form.kind === "phone" ? "0917 123 4567" : "owner@acme.ph"}
                   onChange={(e) => setForm({ ...form, value: e.target.value })} />
               </Field>
               <Field label="Reason">

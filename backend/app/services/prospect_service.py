@@ -46,6 +46,7 @@ from app.services.suppression_service import SuppressionService
 
 OUTREACH_ACTIVITY = {
     OutreachEventType.EMAIL_SENT: (ActivityType.EMAIL_SENT, "sent"),
+    OutreachEventType.SMS_SENT: (ActivityType.SMS_SENT, "sent"),
     OutreachEventType.EMAIL_OPENED: (ActivityType.EMAIL_OPENED, "opened"),  # first open per message only
     OutreachEventType.LINK_CLICKED: (ActivityType.LINK_CLICKED, "clicked"),  # first click per message only
     OutreachEventType.UNSUBSCRIBED: (ActivityType.UNSUBSCRIBED, "unsubscribed"),
@@ -165,19 +166,21 @@ class ProspectService:
         suppressed contacts don't count; a primary with no provenance record counts as LISTED."""
         best = {ContactKind.EMAIL: ChannelQuality.NONE, ContactKind.PHONE: ChannelQuality.NONE}
         known: set[tuple[ContactKind, str]] = set()
+        suppressions = SuppressionService(self.db)
         for contact in self.db.scalars(select(BusinessContact).where(
                 BusinessContact.business_id == business.id,
                 BusinessContact.kind.in_([ContactKind.EMAIL, ContactKind.PHONE]))):
             known.add((contact.kind, contact.value))
             if (contact.policy_decision is not PolicyDecision.ALLOW
-                    or contact.verification_status is VerificationStatus.INVALID):
+                    or contact.verification_status is VerificationStatus.INVALID
+                    or (contact.kind is ContactKind.PHONE and suppressions.is_phone_suppressed(contact.value))):
                 continue
             best[contact.kind] = max(best[contact.kind], _quality(contact))
-        suppressions = SuppressionService(self.db)
         if business.email and (ContactKind.EMAIL, business.email) not in known \
                 and not suppressions.is_suppressed(business.email):
             best[ContactKind.EMAIL] = max(best[ContactKind.EMAIL], ChannelQuality.LISTED)
-        if business.phone and (ContactKind.PHONE, business.phone) not in known:
+        if business.phone and (ContactKind.PHONE, business.phone) not in known \
+                and not suppressions.is_phone_suppressed(business.phone):
             best[ContactKind.PHONE] = max(best[ContactKind.PHONE], ChannelQuality.LISTED)
         return best[ContactKind.EMAIL], best[ContactKind.PHONE]
 
@@ -208,11 +211,14 @@ class ProspectService:
         Only existing prospects are touched. Returns the business ids that were noted."""
         from app.services.suppression_scrub import matches  # local: suppression_scrub imports this module
 
+        phone = entry.kind.value == "phone"
         by_contact = select(BusinessContact.business_id).where(
-            BusinessContact.kind == ContactKind.EMAIL, matches(BusinessContact.value, entry.kind, entry.value))
+            BusinessContact.kind == (ContactKind.PHONE if phone else ContactKind.EMAIL),
+            matches(BusinessContact.value, entry.kind, entry.value))
         business_ids = self.db.scalars(
             select(Prospect.business_id).join(Business, Business.id == Prospect.business_id).where(
-                or_(matches(Business.email, entry.kind, entry.value), Business.id.in_(by_contact)))
+                or_(matches(Business.phone if phone else Business.email, entry.kind, entry.value),
+                    Business.id.in_(by_contact)))
         ).all()
         blocks_all = entry.reason in BLOCKS_ALL_CHANNELS
         noted = []

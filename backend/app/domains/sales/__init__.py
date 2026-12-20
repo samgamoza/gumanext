@@ -33,6 +33,7 @@ class ActivityType(StrEnum):
     DRAFT_READY = "draft_ready"  # a private, quality-checked draft site exists: the prospect enters the pipeline
     SITE_PUBLISHED = "site_published"
     EMAIL_SENT = "email_sent"
+    SMS_SENT = "sms_sent"
     EMAIL_OPENED = "email_opened"
     LINK_CLICKED = "link_clicked"
     UNSUBSCRIBED = "unsubscribed"
@@ -63,6 +64,7 @@ AUTO_STAGE: dict[ActivityType, ProspectStage] = {
     ActivityType.DRAFT_READY: ProspectStage.NEW,
     ActivityType.SITE_PUBLISHED: ProspectStage.NEW,
     ActivityType.EMAIL_SENT: ProspectStage.CONTACTED,
+    ActivityType.SMS_SENT: ProspectStage.CONTACTED,
     ActivityType.EMAIL_OPENED: ProspectStage.ENGAGED,
     ActivityType.LINK_CLICKED: ProspectStage.ENGAGED,
     ActivityType.CLAIM_STARTED: ProspectStage.CONVERSATION,

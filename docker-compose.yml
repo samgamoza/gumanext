@@ -36,6 +36,11 @@ x-api-env: &api-env
   STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
   MAIL_CLIENT_HOST: ${MAIL_CLIENT_HOST:-mail.gumazeus.test}
   IMAGE_BACKEND: ${IMAGE_BACKEND:-procedural}
+  # Site pipeline (docs/OUTBOUND_ENGINE_PLAN.md): both off until you want drafts built and owners emailed unattended
+  AUTO_COMPILE_ENABLED: ${AUTO_COMPILE_ENABLED:-false}
+  AUTO_COMPILE_DAILY_LIMIT: ${AUTO_COMPILE_DAILY_LIMIT:-50}
+  OUTBOUND_ENGINE_ENABLED: ${OUTBOUND_ENGINE_ENABLED:-false}
+  OUTBOUND_DAILY_ENROLLMENT_LIMIT: ${OUTBOUND_DAILY_ENROLLMENT_LIMIT:-100}
   LOG_JSON: "false"
 
 services:
@@ -90,7 +95,8 @@ services:
     build: { context: ., dockerfile: backend/Dockerfile }
     image: gumazeus/api:dev
     environment: *api-env
-    # Migrate, seed plans/templates/admin + fictional demo businesses, then run one factory batch.
+    # Migrate, seed plans/templates/admin + fictional demo businesses, then publish them (demo only:
+    # real batches build private drafts that go live when their owner claims them).
     command: ["sh", "-c", "alembic upgrade head && python -m app.cli seed --demo && python -m app.cli generate --limit 20 --publish"]
     volumes:
       - sites:/srv/generated-sites

@@ -1,6 +1,45 @@
 # Outreach × GumaDial bridge — development plan
 
-Status: **parked** (2026-11-26). GumaDial isn't ready; work resumes once it is.
+Status: **Gumazeus side built** (2026-12-20); the GumaDial side (G0–G4) is still open.
+
+## Built on 2026-12-20: the AI call layer
+
+Playbooks have an `ai_call` channel. When its step fires, the prospect is handed to the dialer chosen with
+`DIALER_PROVIDER`; the dialer's AI agents (or people) place the call, and the result comes back and drives what
+happens next. Code: `app/services/dialers.py` (adapters), `app/services/dialer_outcomes.py` (what a result does),
+`OutreachService.push_call`, and the `ai_call` / `call_interested` rules in `app/domains/sales/playbooks.py`.
+
+| Dialer | Leads go out | Results come back |
+|---|---|---|
+| `vicidial` (usable now) | Non-Agent API `add_lead` into `VICIDIAL_LIST_ID`, with `vendor_lead_code` = our lead code, `dnc_check=Y`, `duplicate_check=DUPLIST` | The campaign's **Dispo Call URL** calls `GET /public/dialer/vicidial` |
+| `gumadial` (when its API ships) | `POST /v1/integration/contact-batches` (§4) | Pulled from `GET /v1/integration/outcomes` once a minute (`sync_dialer` job) |
+| anything else (an AI calling service) | not built: needs its own adapter | `POST /public/dialer/outcomes` with header `X-Dialer-Token` |
+
+**VICIdial setup.** Create an API user (level 8+, API access, may modify leads and lists), a list, and a campaign
+that dials it with your AI agent attached (as remote agents, or by routing answered calls to the AI's in-group).
+Set the campaign's Dispo Call URL to:
+
+```text
+https://<api host>/api/v1/public/dialer/vicidial?token=<DIALER_INBOUND_TOKEN>&vendor_lead_code=--A--vendor_lead_code--B--&dispo=--A--dispo--B--&phone_number=--A--phone_number--B--&lead_id=--A--lead_id--B--&call_id=--A--call_id--B--&call_notes=--A--call_notes--B--&callback_datetime=--A--callback_datetime--B--&email=--A--email--B--
+```
+
+Stock statuses are mapped (SALE/XFER interested, NI/DEC not interested, N/NA/B/DROP no answer, A/AA/AM/AL
+voicemail, DC wrong number, DNC do not call, CALLBK callback); add your campaign's own with `VICIDIAL_STATUS_MAP`.
+An unmapped status is logged as a call with no further effect. For the AI agent to hand us an email address, have
+it store it in the lead's `email` field before the call is dispositioned.
+
+**What a result does** (`dialer_outcomes.py`): interested → stage "conversation", an email they gave is stored
+as `user_supplied`, and the playbook's `call_interested` steps send the claim link by text and email at once
+(not held by quiet hours or the weekly cap); not interested → lost with a 90-day cooldown; callback → a task;
+wrong number → the stored phone contact is marked invalid; do not call → the number joins the do-not-contact
+list, which closes the prospect on every channel (decision D2). Every phone opt-out recorded in Gumazeus,
+including a STOP reply to a text, is forwarded to the dialer's do-not-call list by the scrub job.
+
+**Not verified:** nothing here has run against a real VICIdial or GumaDial server. The VICIdial adapter follows
+the published Non-Agent API and Call URL documents; what `add_lead` answers for a number on VICIdial's DNC list
+is not documented (we treat any error mentioning DNC as "suppressed"). The GumaDial adapter follows §4 below and
+must be re-checked against GumaDial's real API. Calls are paced by the dialer: they neither count toward nor are
+held by Gumazeus's weekly message cap.
 
 ## Resume here
 

@@ -95,15 +95,34 @@ class JobQueue:
         self.db.commit()
         return job
 
-    def recover_stale(self) -> int:
-        """Requeue jobs whose worker died mid-run (lock older than STALE_LOCK_AFTER)."""
-        result = self.db.execute(
+    def heartbeat(self, job_id: uuid.UUID, worker_id: str) -> None:
+        """Refresh the lock of a job this worker is still running, so a long job is not taken for a dead one."""
+        self.db.execute(
             update(FactoryJob)
-            .where(FactoryJob.status == JobStatus.RUNNING, FactoryJob.locked_at < _now() - STALE_LOCK_AFTER)
-            .values(status=JobStatus.QUEUED, locked_at=None, locked_by=None, run_after=_now())
+            .where(FactoryJob.id == job_id, FactoryJob.status == JobStatus.RUNNING,
+                   FactoryJob.locked_by == worker_id)
+            .values(locked_at=_now())
         )
         self.db.commit()
-        return result.rowcount or 0
+
+    def recover_stale(self) -> int:
+        """Requeue jobs whose worker died mid-run: no heartbeat for STALE_LOCK_AFTER. A job that has used up its
+        attempts fails instead, so one that kills its worker every time cannot loop forever."""
+        now = _now()
+        stale = (FactoryJob.status == JobStatus.RUNNING, FactoryJob.locked_at < now - STALE_LOCK_AFTER)
+        failed = self.db.execute(
+            update(FactoryJob)
+            .where(*stale, FactoryJob.attempts >= FactoryJob.max_attempts)
+            .values(status=JobStatus.FAILED, locked_at=None, locked_by=None, finished_at=now,
+                    last_error="Worker stopped responding while running this job (no attempts left)")
+        )
+        requeued = self.db.execute(
+            update(FactoryJob)
+            .where(*stale)
+            .values(status=JobStatus.QUEUED, locked_at=None, locked_by=None, run_after=now)
+        )
+        self.db.commit()
+        return (failed.rowcount or 0) + (requeued.rowcount or 0)
 
     def get(self, job_id: uuid.UUID) -> FactoryJob | None:
         return self.db.get(FactoryJob, job_id)

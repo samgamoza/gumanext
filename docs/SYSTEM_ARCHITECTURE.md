@@ -87,12 +87,31 @@ Image Assignment → SEO → Quality Validation → Build*) in `workflows/websit
    `_releases/<sub>/v<n>/` then atomically swaps the live `<sub>/` directory (local) or prefix (S3).
    Keeps 3 releases for rollback. Wildcard DNS + wildcard TLS mean no per-site DNS call.
 
-The nightly `factory-batch` CronJob runs steps 2–8 for the top N candidates
-(`python -m app.cli generate --limit 1000 --publish`, sized to the "1000+ sites/day" goal).
+### 4.1 One path for every site (`services/site_pipeline.py`)
+
+Steps 2–7 always end in a **private draft**; step 8 happens when the owner claims it (owner-triggered publishing,
+`OUTBOUND_ENGINE_PLAN.md` §1.1). `SitePipeline` is the only code that queues or builds a new site:
+
+```text
+lead compiler (discovery) ─┐
+nightly batch / admin / CLI├▶ enqueue ─▶ build ─▶ quality gate ─┬▶ found by us:      prospect + polish ─▶ outreach ─┐
+owner's own request ───────┘                                    ├▶ owner's request:  private link by email ────────┼▶ claim ─▶ LIVE
+                                                                └▶ fails the gate:   held; re-enters once fixed     ┘
+```
+
+* Publishing an unclaimed site takes an explicit `publish=True` (demo data, or a staff decision).
+* `draft_ready()` runs again after every regeneration or content edit, so a fixed draft moves on by itself. Sites
+  that were ever live never re-enter: staff took those down on purpose.
+* An owner's request returns at once; the worker builds it ahead of batches and emails the link. Requested sites are
+  never enrolled in outreach.
+
+The nightly `factory-batch` CronJob queues the top N candidates (`python -m app.cli enqueue --limit 1000`, sized to
+the "1000+ sites/day" goal).
 
 ## 5. Claim-first conversion
 
 ```text
+private draft ──email link──▶ /start/<token> ─┐
 published site ──claim banner──▶ /claim/<sub> ──▶ POST /claims ──(risk score)──▶ email link | SMS OTP
       ▲                                                                         │
       └── republished without banner ◀── ownership transfer ◀── auto (risk < 60) ┴─ manual review (staff)

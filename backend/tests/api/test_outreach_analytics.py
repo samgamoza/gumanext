@@ -76,3 +76,27 @@ def test_plans_public_and_health(client):
     assert [p["code"] for p in plans] == ["free", "professional", "business", "ai", "voice_ai"]
     assert client.get("/api/v1/health/ready").json()["database"] == "ok"
     assert client.get("/metrics").status_code == 200
+
+
+def test_a_failed_campaign_email_is_retried_up_to_three_times(client, admin_headers, published_site, db, settings,
+                                                              monkeypatch):
+    def mail_server_down(message):
+        raise ConnectionError("mail server down")
+
+    result = client.post("/api/v1/outreach/campaign", json={"name": "retry"}, headers=admin_headers).json()
+    service, start = OutreachService(db, settings), datetime.now(UTC)
+
+    def dispatch(minutes: float):
+        return service.dispatch_due(now=start + timedelta(minutes=minutes))
+
+    with monkeypatch.context() as broken:
+        broken.setattr(providers.email, "send", mail_server_down)
+        assert dispatch(0).failed == 1
+        assert (dispatch(5).sent, dispatch(5).failed) == (0, 0)  # waiting for its retry time
+    assert dispatch(20).sent == 1  # the mail server is back: the same message goes out
+    stats = client.get(f"/api/v1/outreach/campaigns/{result['campaign_id']}/stats", headers=admin_headers).json()
+    assert stats["outreach_sent"] == 1
+
+    monkeypatch.setattr(providers.email, "send", mail_server_down)  # the Day 3 step never gets through
+    day3 = 3 * 24 * 60 + 1
+    assert [dispatch(day3 + m).failed for m in (0, 20, 200, 2000)] == [1, 1, 1, 0]

@@ -6,8 +6,10 @@ Every message carries an unsubscribe link (communications compliance).
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
+from jinja2 import TemplateError, meta
 from jinja2.sandbox import SandboxedEnvironment
 
 _FOOTER = (
@@ -69,6 +71,25 @@ def render_message(subject: str, body: str, variables: dict[str, Any]) -> tuple[
     rendered_subject = _env.from_string(subject).render(**variables).strip()
     rendered_body = _env.from_string(body + _FOOTER).render(**variables)
     return rendered_subject, rendered_body
+
+
+# An email that failed to send is tried again after each of these waits; after the last one it stays failed.
+EMAIL_RETRY_AFTER = (timedelta(minutes=15), timedelta(hours=2))
+MESSAGE_VARIABLES = frozenset({"business_name", "city", "website_url", "claim_url", "unsubscribe_url"})
+
+
+def check_template(text: str, allowed: frozenset[str] = MESSAGE_VARIABLES) -> None:
+    """Raise ValueError unless `text` is a template that will render at send time: valid syntax, only the
+    variables a message is given (a misspelt one would silently render as nothing), and a clean trial render."""
+    if not isinstance(text, str):
+        raise ValueError("must be text")
+    try:
+        unknown = sorted(meta.find_undeclared_variables(_env.parse(text)) - allowed)
+        if unknown:
+            raise ValueError(f"unknown variable {', '.join(unknown)} (available: {', '.join(sorted(allowed))})")
+        _env.from_string(text).render(**dict.fromkeys(allowed, "sample"))
+    except TemplateError as exc:
+        raise ValueError(f"template error: {exc}") from exc
 
 
 def validate_sequence(sequence: list[dict[str, Any]]) -> list[dict[str, Any]]:

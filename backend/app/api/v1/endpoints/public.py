@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
+import contextlib
+import hmac
 import json
+from datetime import UTC, datetime
 from datetime import date as date_type
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Form, Query, Request, Response, status
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
-from pydantic import ValidationError
+from fastapi import APIRouter, Form, Header, Query, Request, Response, status
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from pydantic import BaseModel, Field, ValidationError
 
 from app.api.deps import AppSettings, DbSession, actor_for, client_ip
-from app.core.exceptions import NotFoundError, ValidationFailedError
+from app.core.exceptions import AuthenticationError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import get_rate_limiter
 from app.domains.business_discovery.normalization import normalize_email
 from app.domains.claims.enums import ClaimStatus
+from app.domains.dialer import CallOutcome, DialerEvent
+from app.domains.sales.playbooks import PH_TIME
 from app.domains.website_factory.enums import WebsiteStatus
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.analytics import PublicSiteInfo, SiteEventIn
@@ -28,8 +33,11 @@ from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
 from app.services.claim_assistant_service import ClaimAssistantService
 from app.services.claim_link_service import ClaimLinkService
+from app.services.dialer_outcomes import DialerOutcomes
+from app.services.dialers import vicidial_outcome
 from app.services.draft_prep import DraftPrep
 from app.services.outreach_service import OutreachService
+from app.services.providers import providers
 from app.services.site_request_service import SiteRequestService
 
 router = APIRouter(prefix="/public", tags=["Public"])
@@ -200,6 +208,96 @@ def outreach_unsubscribe(token: str, db: DbSession, settings: AppSettings) -> HT
     ok = OutreachService(db, settings).unsubscribe(token)
     text = "You have been unsubscribed and will not receive further emails." if ok else "Link not recognized."
     return HTMLResponse(f"<!doctype html><title>Gumazeus</title><p style='font-family:sans-serif'>{text}</p>")
+
+
+STOP_WORDS = frozenset({"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "OPTOUT"})
+
+
+class InboundSms(BaseModel):
+    sender: str = Field(alias="from", max_length=32)
+    text: str = Field(default="", max_length=2000)
+
+
+@router.post("/outreach/sms/inbound", summary="A reply to one of our texts, forwarded by the SMS gateway")
+def outreach_sms_inbound(body: InboundSms, db: DbSession, settings: AppSettings,
+                         token: Annotated[str | None, Header(alias="X-Sms-Gateway-Token")] = None) -> dict:
+    """STOP (or UNSUBSCRIBE, CANCEL, END, QUIT) opts the number out of every further text. Other replies are
+    acknowledged and ignored."""
+    if not settings.sms_inbound_token:
+        raise NotFoundError("Not found")
+    if not token or not hmac.compare_digest(token, settings.sms_inbound_token):
+        raise AuthenticationError("Invalid SMS gateway token")
+    words = body.text.strip().upper().split()
+    opted_out = bool(words) and words[0].strip(".!") in STOP_WORDS \
+        and OutreachService(db, settings).sms_opt_out(body.sender)
+    return {"opted_out": opted_out}
+
+
+# --- Call results from a dialer (AI call agents) -----------------------------------------------
+class CallResult(BaseModel):
+    """One finished call, from any dialer or AI calling service. Identify the business by `lead_code` (what
+    we gave the dialer), `external_ref` ("gz:business:<id>") or, failing those, `phone`."""
+
+    event_id: str = Field(min_length=1, max_length=120)  # the same id twice is applied once
+    outcome: CallOutcome
+    lead_code: str | None = Field(default=None, max_length=64)
+    external_ref: str | None = Field(default=None, max_length=64)
+    phone: str | None = Field(default=None, max_length=32)
+    notes: str | None = Field(default=None, max_length=4000)
+    captured_email: str | None = Field(default=None, max_length=320)
+    owner_name: str | None = Field(default=None, max_length=200)
+    callback_at: datetime | None = None
+    occurred_at: datetime | None = None
+
+
+def _dialer_token(settings: AppSettings, presented: str | None) -> None:
+    if not settings.dialer_inbound_token:
+        raise NotFoundError("Not found")
+    if not presented or not hmac.compare_digest(presented, settings.dialer_inbound_token):
+        raise AuthenticationError("Invalid dialer token")
+
+
+@router.post("/dialer/outcomes", summary="A dialer or AI call agent reports how a call ended")
+def dialer_outcome(body: CallResult, db: DbSession, settings: AppSettings,
+                   token: Annotated[str | None, Header(alias="X-Dialer-Token")] = None) -> dict:
+    _dialer_token(settings, token)
+    result = DialerOutcomes(db, settings).apply(DialerEvent(
+        id=f"{providers.dialer.name}:{body.event_id}", kind="disposition.recorded", external_ref=body.external_ref,
+        lead_code=body.lead_code, occurred_at=body.occurred_at or datetime.now(UTC), outcome=body.outcome,
+        notes=body.notes, captured_email=body.captured_email, owner_name=body.owner_name,
+        callback_at=body.callback_at, phone_e164=body.phone))
+    db.commit()
+    return {"result": result}
+
+
+@router.get("/dialer/vicidial", response_class=PlainTextResponse, include_in_schema=False)
+def vicidial_dispo(db: DbSession, settings: AppSettings,
+                   token: str = Query(default="", max_length=200),
+                   dispo: str = Query(default="", max_length=20),
+                   vendor_lead_code: str = Query(default="", max_length=64),
+                   phone_number: str = Query(default="", max_length=32),
+                   lead_id: str = Query(default="", max_length=32),
+                   call_id: str = Query(default="", max_length=64),
+                   call_notes: str = Query(default="", max_length=4000),
+                   callback_datetime: str = Query(default="", max_length=32),
+                   email: str = Query(default="", max_length=320)) -> str:
+    """VICIdial's Dispo Call URL lands here (a GET with the campaign's `--A--field--B--` values filled in). A
+    status we don't know is logged as a call with no further effect."""
+    _dialer_token(settings, token)
+    callback = None
+    with contextlib.suppress(ValueError):
+        callback = datetime.fromisoformat(callback_datetime.replace("+", " ").strip()) if callback_datetime else None
+    if callback is not None and callback.tzinfo is None:
+        callback = callback.replace(tzinfo=PH_TIME)  # VICIdial reports the agent's local time
+    status = dispo.strip().upper()
+    result = DialerOutcomes(db, settings).apply(DialerEvent(
+        id=f"vicidial:{call_id or lead_id or vendor_lead_code}:{status}", kind="disposition.recorded",
+        external_ref=None, lead_code=vendor_lead_code or None, occurred_at=datetime.now(UTC),
+        outcome=vicidial_outcome(status, settings.vicidial_status_map),
+        notes=f"[{status}] {call_notes}".strip(), captured_email=email or None, callback_at=callback,
+        phone_e164=f"{settings.default_country_code}{phone_number}" if phone_number else None))
+    db.commit()
+    return result
 
 
 # --- Phase 3: booking + chat (called by the widgets on generated sites) -----------------------

@@ -133,8 +133,8 @@ export default function BusinessesPage() {
   // Generation can take a while with AI enabled, so it runs on the factory workers, not in this request.
   const generate = (b: Business) =>
     run(b.id, async () => {
-      const r = await api<{ enqueued: number }>("/websites/generate-batch", { body: { business_ids: [b.id], publish: true } });
-      return r.enqueued ? `Queued ${b.name}. Track it under Factory jobs.` : `${b.name} is already queued.`;
+      const r = await api<{ enqueued: number }>("/websites/generate-batch", { body: { business_ids: [b.id] } });
+      return r.enqueued ? `Queued a private draft for ${b.name}. Track it under Factory jobs.` : `${b.name} is already queued.`;
     });
 
   return (
@@ -208,7 +208,7 @@ export default function BusinessesPage() {
                       {open === b.id ? "Hide contacts" : "Contacts"}
                     </Button>
                     {b.generate_candidate && ["scored", "profiled", "discovered"].includes(b.status) && (
-                      <Button size="sm" variant="secondary" busy={busy === b.id} onClick={() => generate(b)}>Generate &amp; publish</Button>
+                      <Button size="sm" variant="secondary" busy={busy === b.id} onClick={() => generate(b)}>Build private draft</Button>
                     )}
                   </div>
                 </Td>

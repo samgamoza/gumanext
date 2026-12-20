@@ -101,6 +101,14 @@ def _playbook_read(db, playbook: Playbook) -> PlaybookRead:
                         steps=playbook.steps, enrollments=by_status, step_stats=list(stats.values()))
 
 
+@router.get("/dialer", summary="Which dialer places AI calls, and whether it answers")
+def dialer_status(_: StaffReader) -> dict:
+    from app.services.providers import providers
+
+    health = providers.dialer.health()
+    return {"provider": health.provider, "connected": health.connected, "detail": health.detail}
+
+
 @router.get("/playbooks", response_model=list[PlaybookRead])
 def playbooks(_: StaffReader, db: DbSession, settings: AppSettings) -> list[PlaybookRead]:
     OutboundEngine(db, settings).ensure_default_playbook()

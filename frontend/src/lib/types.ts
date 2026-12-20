@@ -108,7 +108,7 @@ export interface EnrichmentTierInfo {
 
 export interface Suppression {
   id: string;
-  kind: "email" | "domain";
+  kind: "email" | "domain" | "phone";
   value: string;
   reason: string;
   note: string | null;
