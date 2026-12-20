@@ -2,7 +2,7 @@
 
 ## Objective
 
-Provide a scalable data foundation for GumaWeb.
+Provide a scalable data foundation for Gumazeus.
 
 ---
 

@@ -24,7 +24,7 @@ from app.domains.website_factory.images import (
 from app.models import Business, MediaAsset
 from app.services.providers import providers
 
-logger = logging.getLogger("gumaweb.assets")
+logger = logging.getLogger("gumazeus.assets")
 
 LIBRARY_PREFIX = "_assets/library"
 UPLOAD_PREFIX = "_assets/business"

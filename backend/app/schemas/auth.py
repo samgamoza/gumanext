@@ -10,7 +10,7 @@ from app.schemas.common import ORMModel
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(min_length=3, max_length=320)  # an email address, or the mobile number of an SMS-only account
     password: str = Field(min_length=1, max_length=200)
 
 
@@ -32,7 +32,7 @@ class ChangePasswordRequest(BaseModel):
 
 class UserRead(ORMModel):
     id: uuid.UUID
-    email: str
+    email: str | None
     full_name: str | None
     phone: str | None
     role: UserRole

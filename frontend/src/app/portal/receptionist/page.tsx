@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, Empty, Field, Input } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { Call, VoiceSettings } from "@/lib/types";
+import { BRAND } from "@/lib/brand";
 
 const OUTCOME_TONE: Record<string, "green" | "blue" | "amber" | "gray"> = {
   booked: "green", message: "amber", answered: "blue", transferred: "blue", abandoned: "gray",
@@ -32,7 +33,7 @@ function SettingsCard() {
       </label>
     }>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Receptionist phone number" hint="The number your telephony provider routes to GumaWeb.">
+        <Field label="Receptionist phone number" hint={`The number your telephony provider routes to ${BRAND}.`}>
           <Input value={s.phone_number ?? ""} onChange={(e) => setS({ ...s, phone_number: e.target.value })} placeholder="0917 555 0000" />
         </Field>
         <Field label="Transfer calls to" hint="When a caller asks for a person.">

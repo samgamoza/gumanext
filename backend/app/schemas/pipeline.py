@@ -52,6 +52,7 @@ class PlaybookStepStats(BaseModel):
     sent: int = 0
     skipped: int = 0
     failed: int = 0
+    retrying: int = 0  # failed sends that will be tried again
 
 
 class PlaybookRead(BaseModel):
@@ -77,3 +78,47 @@ class TaskRead(ORMModel):
     due_at: datetime
     assignee_user_id: uuid.UUID | None
     done_at: datetime | None
+    business_id: uuid.UUID | None = None
+    business_name: str | None = None
+    phone: str | None = None
+
+
+class DialerStatus(BaseModel):
+    provider: str
+    connected: bool
+    detail: str
+
+
+class OutboundStatus(BaseModel):
+    """Whether each part of unattended outreach is switched on and able to work."""
+
+    engine_enabled: bool
+    auto_compile_enabled: bool
+    email_backend: str
+    sms_backend: str
+    sms_ready: bool  # a gateway is configured: text steps are sent, not skipped
+    sms_replies_ready: bool  # STOP replies can reach us
+    dialer: DialerStatus
+    call_results_ready: bool  # the dialer can report how calls ended
+    daily_enrollment_limit: int
+    max_touches_per_week: int
+    quiet_hours_start: int
+    quiet_hours_end: int
+    last_run_at: datetime | None
+    last_run_status: str | None
+    last_run_result: dict[str, Any] | None
+
+
+class DraftRow(BaseModel):
+    """A private draft's outreach readiness (A7b)."""
+
+    website_id: uuid.UUID
+    business_id: uuid.UUID
+    business_name: str
+    subdomain: str
+    ready: bool
+    approved: bool
+    issues: list[str]
+    reviewed_at: datetime | None
+    images: dict[str, str]
+    capture_error: str | None

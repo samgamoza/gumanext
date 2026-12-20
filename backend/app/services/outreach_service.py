@@ -6,17 +6,22 @@ import contextlib
 import html
 import secrets
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.enums import BusinessStatus
+from app.domains.business_discovery.normalization import is_mobile, normalize_phone
+from app.domains.dialer import DialerContact, PushStatus, external_ref, to_e164
 from app.domains.outreach.enums import CampaignStatus, MessageStatus, OutreachChannel, OutreachEventType
-from app.domains.outreach.sequence import DEFAULT_SEQUENCE, render_message, validate_sequence
+from app.domains.outreach.sequence import DEFAULT_SEQUENCE, EMAIL_RETRY_AFTER, render_message, validate_sequence
 from app.domains.outreach.suppression import SuppressionKind, SuppressionReason
+from app.domains.sales import ActivityType
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import (
     Business,
@@ -28,7 +33,7 @@ from app.models import (
 from app.repositories.repositories import OutreachRepository
 from app.schemas.outreach import CampaignCreate, CampaignStats, DispatchResult, LaunchResult
 from app.services.notifications import EmailMessage
-from app.services.prospect_service import ProspectService
+from app.services.prospect_service import ProspectService, outreach_external_id
 from app.services.providers import providers
 from app.services.support import SYSTEM, Actor, EventType, audit, record_event
 from app.services.suppression_service import SuppressionService, not_suppressed
@@ -95,6 +100,7 @@ class OutreachService:
             for step in campaign.sequence:
                 token = secrets.token_urlsafe(24)
                 variables = {
+                    "brand": BRAND,
                     "business_name": business.name,
                     "city": business.city or "your area",
                     "website_url": self._api(f"/public/outreach/click/{token}"),
@@ -140,52 +146,89 @@ class OutreachService:
                 sent += 1
             else:
                 failed += 1
+                if message.attempts <= len(EMAIL_RETRY_AFTER):  # tried again on a later run; else it stays failed
+                    message.status = MessageStatus.SCHEDULED
+                    message.scheduled_at = now + EMAIL_RETRY_AFTER[message.attempts - 1]
         self._complete_finished_campaigns()
         self.db.commit()
         return DispatchResult(sent=sent, skipped=skipped, failed=failed)
 
-    def _deliver(self, message: OutreachMessage, now: datetime) -> bool:
-        """Send one email with its open pixel; record it. Returns False (message marked failed) on error."""
+    def _deliver(self, message: OutreachMessage, now: datetime, showcase: dict[str, str] | None = None) -> bool:
+        """Send one message (an email with its open pixel, or a text); record it. Returns False (message marked
+        failed) on error.
+
+        `showcase` (a private draft, A7b): `claim_url`, `business_name` and any preview image URLs; the HTML part
+        then leads with the picture of their site and a button. The plain-text part is always the full message."""
+        sms = message.channel is OutreachChannel.SMS
         try:
-            pixel = self._api(f"/public/outreach/open/{message.tracking_token}.gif")
-            providers.email.send(EmailMessage(
-                to=message.recipient, subject=message.subject or "", text=message.body,
-                html=f"<div style=\"white-space:pre-wrap;font-family:sans-serif\">{html.escape(message.body)}"
-                     f"</div><img src=\"{pixel}\" width=\"1\" height=\"1\" alt=\"\">",
-            ))
+            if sms:
+                providers.sms.send(message.recipient, message.body)
+            else:
+                pixel = self._api(f"/public/outreach/open/{message.tracking_token}.gif")
+                text_html = (f"<div style=\"white-space:pre-wrap;font-family:sans-serif\">"
+                             f"{html.escape(message.body)}</div>")
+                body_html = _showcase_html(message.subject or "", text_html, showcase) if showcase else text_html
+                providers.email.send(EmailMessage(
+                    to=message.recipient, subject=message.subject or "", text=message.body,
+                    html=f"{body_html}<img src=\"{pixel}\" width=\"1\" height=\"1\" alt=\"\">",
+                ))
         except Exception as exc:
             message.status = MessageStatus.FAILED
             message.error = str(exc)[:1000]
+            message.attempts = (message.attempts or 0) + 1
             return False
         message.status = MessageStatus.SENT
         message.sent_at = now
-        self._event(message, OutreachEventType.EMAIL_SENT)
+        message.error = None
+        self._event(message, OutreachEventType.SMS_SENT if sms else OutreachEventType.EMAIL_SENT)
         record_event(self.db, EventType.OUTREACH_SENT, "outreach_message", message.id)
         return True
 
-    def send_now(self, campaign: OutreachCampaign, business: Business, website: Website, *, step: int,
-                 subject: str, body: str, now: datetime | None = None) -> OutreachMessage | None:
-        """Send one email immediately (outbound engine playbooks). Doesn't commit.
+    def sms_recipient(self, business: Business) -> str | None:
+        """The number a text may go to: a mobile that has not opted out. None otherwise."""
+        phone = business.phone
+        if not is_mobile(phone, self.settings.default_country_code) or self.suppressions.is_phone_suppressed(phone):
+            return None
+        return phone
 
-        Returns None when there is no address or it is suppressed (checked again here, at send time); otherwise
-        the message, whose status says whether delivery worked."""
-        if not business.email or self.suppressions.is_suppressed(business.email) or website.is_claimed:
+    def send_now(self, campaign: OutreachCampaign, business: Business, website: Website, *, step: int,
+                 body: str, subject: str = "", channel: OutreachChannel = OutreachChannel.EMAIL,
+                 now: datetime | None = None) -> OutreachMessage | None:
+        """Send one email or text immediately (outbound engine playbooks). Doesn't commit.
+
+        Returns None when there is no address or number, or it is suppressed (checked again here, at send
+        time); otherwise the message, whose status says whether delivery worked."""
+        sms = channel is OutreachChannel.SMS
+        if sms:
+            recipient = self.sms_recipient(business)
+        else:
+            recipient = business.email if not self.suppressions.is_suppressed(business.email) else None
+        if not recipient or website.is_claimed:
             return None
         now = now or datetime.now(UTC)
-        token = secrets.token_urlsafe(24)
-        message = OutreachMessage(campaign_id=campaign.id, business_id=business.id, website_id=website.id,
-                                  channel=OutreachChannel.EMAIL, step=step, recipient=business.email, subject="",
-                                  body="", tracking_token=token, status=MessageStatus.SCHEDULED, scheduled_at=now)
-        self.db.add(message)
+        # A retry reuses the message that failed: one message per campaign, business and step.
+        message = self.db.scalar(select(OutreachMessage).where(
+            OutreachMessage.campaign_id == campaign.id, OutreachMessage.business_id == business.id,
+            OutreachMessage.step == step, OutreachMessage.status == MessageStatus.FAILED))
+        if message is None:
+            message = OutreachMessage(campaign_id=campaign.id, business_id=business.id, website_id=website.id,
+                                      channel=channel, step=step, subject="", body="",
+                                      tracking_token=secrets.token_urlsafe(24))
+            self.db.add(message)
+        message.recipient, message.status, message.scheduled_at, message.error = (
+            recipient, MessageStatus.SCHEDULED, now, None)
+        token = message.tracking_token
         self.db.flush()
-        if website.status == WebsiteStatus.PUBLISHED:
-            claim_url = self._api(f"/public/outreach/click/{token}")  # click-tracked; lands on the live site
-        else:  # a private draft: a fresh private claim link (A7); opening it records the click
-            from app.services.claim_link_service import ClaimLinkService  # local: it imports the claim service
+        showcase = None
+        claim_url = self._claim_url(message, website, now)
+        if website.status != WebsiteStatus.PUBLISHED and not sms:
+            from app.services.draft_prep import DraftPrep  # local: it imports this module's neighbours
 
-            links = ClaimLinkService(self.db, self.settings, now=now)
-            claim_url = links.start_url(links.issue(website, message_id=message.id)[1])
+            prep = DraftPrep(self.db, self.settings)
+            showcase = {"claim_url": claim_url, "business_name": business.name,
+                        **prep.image_urls(prep.for_website(website.id))}
         variables = {
+            "brand": BRAND,
             "business_name": business.name,
             "city": business.city or "your area",
             "website_url": claim_url,
@@ -193,7 +236,73 @@ class OutreachService:
             "unsubscribe_url": self._api(f"/public/outreach/unsubscribe/{token}"),
         }
         message.subject, message.body = render_message(subject, body, variables)
-        self._deliver(message, now)
+        self._deliver(message, now, showcase)
+        return message
+
+    def _claim_url(self, message: OutreachMessage, website: Website, now: datetime) -> str:
+        if website.status == WebsiteStatus.PUBLISHED:  # click-tracked; lands on the live site
+            return self._api(f"/public/outreach/click/{message.tracking_token}")
+        # A private draft: a fresh private claim link (A7); opening it records the click.
+        from app.services.claim_link_service import ClaimLinkService  # local: it imports the claim service
+
+        links = ClaimLinkService(self.db, self.settings, now=now)
+        return links.start_url(links.issue(website, message_id=message.id)[1])
+
+    def call_recipient(self, business: Business) -> str | None:
+        """The number a dialer may be given, in E.164: any phone that is not on the do-not-contact list."""
+        if self.suppressions.is_phone_suppressed(business.phone):
+            return None
+        return to_e164(business.phone)
+
+    def push_call(self, campaign: OutreachCampaign, business: Business, website: Website, *, step: int,
+                  script: str = "", score: int | None = None, reasons: list[Any] | None = None,
+                  now: datetime | None = None) -> OutreachMessage | None:
+        """Hand one business to the dialer for a call by its AI (or human) agents. Doesn't commit.
+
+        The dialer decides whether and when the call happens. Returns None when there is no usable number;
+        otherwise the message: sent (queued at the dialer), skipped (the dialer refused the number: its own
+        do-not-call list, or an invalid number) or failed (the dialer could not be reached: retried)."""
+        phone = self.call_recipient(business)
+        if not phone or website.is_claimed:
+            return None
+        now = now or datetime.now(UTC)
+        message = self.db.scalar(select(OutreachMessage).where(
+            OutreachMessage.campaign_id == campaign.id, OutreachMessage.business_id == business.id,
+            OutreachMessage.step == step, OutreachMessage.status == MessageStatus.FAILED))
+        if message is None:
+            # The token doubles as the dialer's lead code, which VICIdial limits to 20 characters.
+            message = OutreachMessage(campaign_id=campaign.id, business_id=business.id, website_id=website.id,
+                                      channel=OutreachChannel.VOICE, step=step, subject="", body="",
+                                      tracking_token=f"c{secrets.token_urlsafe(14)}"[:20])
+            self.db.add(message)
+        message.recipient, message.status, message.scheduled_at, message.error = (
+            phone.lstrip("+"), MessageStatus.SCHEDULED, now, None)
+        self.db.flush()
+        claim_url = self._claim_url(message, website, now)
+        message.body = render_message("", script, {"brand": BRAND, "business_name": business.name,
+                                                   "city": business.city or "your area"})[1]
+        contact = DialerContact(
+            external_ref=external_ref(business.id), company_name=business.name, lead_code=message.tracking_token,
+            phone_e164=phone, score=score,
+            dossier={"claimUrl": claim_url, "city": business.city, "industry": business.industry,
+                     "script": message.body, "reasons": list(reasons or [])})
+        try:
+            status = providers.dialer.push_batch(f"gz:call:{message.id}:{message.attempts or 0}", campaign.name,
+                                                 [contact])[0].status
+        except Exception as exc:
+            message.status = MessageStatus.FAILED
+            message.error = str(exc)[:1000]
+            message.attempts = (message.attempts or 0) + 1
+            return message
+        if status in (PushStatus.SUPPRESSED, PushStatus.INVALID):
+            message.status, message.error = MessageStatus.SKIPPED, f"dialer: {status.value}"
+            return message
+        message.status, message.sent_at = MessageStatus.SENT, now
+        record_event(self.db, EventType.OUTREACH_SENT, "outreach_message", message.id)
+        ProspectService(self.db).record(
+            business.id, ActivityType.NOTE, external_id=outreach_external_id(message.id, "call_queued"),
+            occurred_at=now, create=False,
+            data={"text": f"Queued for an AI call ({providers.dialer.name})", "lead_code": message.tracking_token})
         return message
 
     def _complete_finished_campaigns(self) -> None:
@@ -233,11 +342,31 @@ class OutreachService:
         message = self.repo.message_by_token(token)
         if message is None:
             return False
+        self._opt_out(message)
+        self.db.commit()
+        return True
+
+    def sms_opt_out(self, phone: str) -> bool:
+        """A STOP reply: no more texts to this number. True when it was a number we know how to read."""
+        number = normalize_phone(phone, self.settings.default_country_code)
+        if number is None:
+            return False
+        message = self.db.scalar(select(OutreachMessage).where(
+            OutreachMessage.channel == OutreachChannel.SMS, OutreachMessage.recipient == number)
+            .order_by(OutreachMessage.scheduled_at.desc()).limit(1))
+        if message is not None:
+            self._opt_out(message)
+        else:  # never texted by a playbook (a claim code, say): still honoured
+            self.suppressions.add(SuppressionKind.PHONE, number, SuppressionReason.UNSUBSCRIBED, SYSTEM, commit=False)
+        self.db.commit()
+        return True
+
+    def _opt_out(self, message: OutreachMessage) -> None:
+        kind = SuppressionKind.PHONE if message.channel is OutreachChannel.SMS else SuppressionKind.EMAIL
         # Always record the address itself, even if its domain is already suppressed: removing a domain
         # suppression later must not silently re-subscribe someone who unsubscribed personally.
         with contextlib.suppress(ValidationFailedError):  # not a valid address: the messages are still skipped
-            self.suppressions.add(SuppressionKind.EMAIL, message.recipient, SuppressionReason.UNSUBSCRIBED, SYSTEM,
-                                  commit=False)
+            self.suppressions.add(kind, message.recipient, SuppressionReason.UNSUBSCRIBED, SYSTEM, commit=False)
         self.db.execute(
             update(OutreachMessage)
             .where(OutreachMessage.recipient == message.recipient,
@@ -245,8 +374,6 @@ class OutreachService:
             .values(status=MessageStatus.SKIPPED, error="unsubscribed")
         )
         self._event(message, OutreachEventType.UNSUBSCRIBED)
-        self.db.commit()
-        return True
 
     def stats(self, campaign: OutreachCampaign) -> CampaignStats:
         counts = dict(self.db.execute(
@@ -265,3 +392,26 @@ class OutreachService:
             conversions=counts.get(OutreachEventType.CLAIM_COMPLETED, 0),
             unsubscribes=counts.get(OutreachEventType.UNSUBSCRIBED, 0),
         )
+
+
+def _showcase_html(subject: str, text_html: str, showcase: dict[str, str]) -> str:
+    """The HTML part for a private draft: headline, the preview of their site (linked), the message, a button.
+    Works with images blocked: the headline, alt text and button carry it."""
+    url = html.escape(showcase["claim_url"], quote=True)
+    name = html.escape(showcase.get("business_name", ""))
+    pictures = ""
+    if showcase.get("desktop"):
+        phone = (f'<td width="120" valign="bottom" style="padding-left:12px"><a href="{url}"><img '
+                 f'src="{html.escape(showcase["phone"], quote=True)}" width="120" alt="Your website on a phone" '
+                 'style="display:block;width:120px;border:1px solid #e7e5e4;border-radius:12px"></a></td>'
+                 if showcase.get("phone") else "")
+        pictures = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0"><tr>'
+                    f'<td valign="bottom"><a href="{url}"><img src="{html.escape(showcase["desktop"], quote=True)}" '
+                    f'width="440" alt="Preview of the {name} website" style="display:block;width:100%;'
+                    f'max-width:440px;border:1px solid #e7e5e4;border-radius:8px"></a></td>{phone}</tr></table>')
+    button = (f'<p style="margin:20px 0"><a href="{url}" style="display:inline-block;background:#0f766e;color:#fff;'
+              'padding:12px 20px;border-radius:8px;text-decoration:none;font-family:sans-serif;font-weight:600">'
+              'See and claim your website</a></p>')
+    return (f'<div style="max-width:600px;font-family:sans-serif;color:#1c1917">'
+            f'<h1 style="font-size:20px;margin:0 0 4px">{html.escape(subject)}</h1>{pictures}{button}'
+            f'{text_html}</div>')

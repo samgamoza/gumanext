@@ -1,7 +1,7 @@
 # Outbound onboarding engine — development plan
 
-Status: **in progress** (2026-11-26). C1, A1, A2 and A7a (private claim link + publish at claim) built; the rest
-planned. Revised on 2026-11-26: AI agent layer
+Status: **in progress** (2026-12-16). C1, A1, A2 and A7 (A7a private claim link + publish at claim, A7b polish
+review + preview images, A7c claim assistant) built; the rest planned. Revised on 2026-11-26: AI agent layer
 added, and **owner-triggered publishing** adopted (§1.1).
 Replaces the earlier "sales CRM" plan, which centred on screens where people move prospects by hand. The founder's
 direction: an **automated** engine, with people stepping in only where they lift conversion.
@@ -39,6 +39,8 @@ Nothing is published for a business until its owner claims it.
   plus a modest image size (spam filters). Photos from Google listings can't be reused (terms): drafts use category
   stock photos until the owner uploads their own.
 * Sites published under the earlier flow keep the existing claim path.
+* Every way of making a site follows this since 2026-12-20 (`services/site_pipeline.py`): batches and the admin used
+  to publish unclaimed sites, and now build private drafts too.
 
 ## 2. What already exists
 
@@ -46,7 +48,7 @@ Nothing is published for a business until its owner claims it.
 |---|---|---|
 | Discover + enrich | Discovery campaigns (OSM, Google, fixture), enrichment waterfall, contact provenance, suppression | — |
 | Score | `score_business`: no website, no domain, social presence, phone/email, industry value → `score`, `generate_candidate` | Ignores contact *quality* (verified vs guessed), reviews/ratings, engagement |
-| Generate + publish | Factory jobs; **started by hand** (`enqueue` CLI / admin batch) | Not automatic after discovery |
+| Generate | One pipeline for every entry point: private drafts, published at claim | — |
 | Outbound | Email only, a fixed Day 0/3/7/14 sequence, enrolled by hand per campaign | No branching on behaviour, no SMS (console only), no calls, no claim-abandon recovery |
 | Pipeline record | **C1 (built):** a prospect per draft-ready or published business, automatic stage + timeline | — |
 | Upsell | Plans and verticals exist (Professional, Business, AI, Voice AI, custom domain, business email, presence kit) | No outreach to owners after the claim |
@@ -112,7 +114,24 @@ As built:
   * a prospect queued in a manual campaign isn't enrolled.
 * Emails go out as outreach messages of the playbook's own campaign, so tracking, unsubscribe, the timeline and
   stage moves all work unchanged.
-* SMS steps are skipped (`sms_unavailable`) until a gateway and phone opt-outs exist (E2 / A4).
+* **Phone first (built 2026-12-20).** Discovery finds a phone number for most businesses without a website and
+  almost never an email, so the default playbook texts first (`text`, then `text_again` after 72h with no click),
+  with the emails alongside for prospects that have an address.
+  * Texts go through `SMS_BACKEND=http`: each one is POSTed to `SMS_GATEWAY_URL` as
+    `{"to": "+639…", "message": "…", "sender": "…"}` with `Authorization: Bearer SMS_GATEWAY_TOKEN`; any 2xx means
+    accepted. With `SMS_BACKEND=console` text steps are skipped (`sms_unavailable`).
+  * Only mobile numbers are texted (`639XXXXXXXXX`); a landline skips the step (`no mobile number`).
+  * Opt-out: every text template must say how (saving a playbook refuses one that does not mention STOP). The
+    gateway forwards replies to `POST /public/outreach/sms/inbound` (`{"from", "text"}`, header
+    `X-Sms-Gateway-Token: SMS_INBOUND_TOKEN`); STOP, UNSUBSCRIBE, CANCEL, END or QUIT adds the number to the
+    do-not-contact list (kind `phone`), which staff can also do by hand. Emails to that business continue.
+  * Texts count toward the weekly touch cap and respect quiet hours; a failed text is retried like an email.
+  * A playbook that already exists in the database keeps its steps: add the text steps with
+    `PATCH /pipeline/playbooks/{id}`.
+* **AI call agents (built 2026-12-20).** An `ai_call` step hands the prospect to a dialer (`DIALER_PROVIDER`:
+  `vicidial` now, `gumadial` when its API ships), whose AI agents place the call. The result comes back and the
+  `call_interested` steps send the claim link at once. Details and VICIdial setup:
+  `docs/OUTREACH_DIALER_BRIDGE_PLAN.md`.
 * Drafts are enrolled too since A7a: their emails carry a private claim link instead of a public URL.
 * API: `GET /pipeline/playbooks` (with per-step sent/skipped/failed), `PATCH /pipeline/playbooks/{id}` (admin),
   `GET /pipeline/tasks`.
@@ -149,10 +168,46 @@ Planned (original design):
   site **publishes at claim**. Anyone else, such as someone the email was forwarded to, gets +40 risk and goes to
   manual review; approval then publishes. Drafts can't be claimed through the public `/claim/<subdomain>` page.
 
+**A7b — built:** polish review, preview images, the email that shows them.
+* Each draft that enters the pipeline gets a `prepare_draft` job (`draft_previews`, migration 0015). The engine only
+  emails drafts the job found **outreach-ready**, a stricter bar than "publishable":
+  * every quality check passes;
+  * copy is clean: no spam terms or invented claims anywhere, and model-written sections meet the readability bar
+    (template copy is the baseline that bar is measured against);
+  * a hero image, at least two services, and a phone or email on the site.
+* Drafts that fall short are held: `GET /pipeline/drafts?held=true` lists them with their issues. An admin fixes the
+  content and re-runs (`POST /pipeline/drafts/{id}/prepare`), or approves despite the review (`…/approve`,
+  audited; approval survives re-runs).
+* Preview images: `PREVIEW_CAPTURE_BACKEND=playwright` renders the draft from local files in headless Chromium
+  (other hosts blocked except web fonts) and takes a desktop (1200×750) and a phone (390×780) JPEG, about 45 KB and
+  30 KB. They are stored in object storage and served from `/public/previews/<token>/desktop|phone`. The token is
+  unrelated to the claim link, and the images are `noindex`. A failed capture never holds a draft back. The default
+  (`none`) sends no picture. The worker image gets Chromium with `--build-arg WITH_PREVIEWS=true`.
+* Emails to drafts get an HTML part: headline, the desktop and phone pictures linked to the claim link, a "See and
+  claim your website" button, then the message. Alt text and the button carry it when images are blocked; the
+  plain-text part is the full message. Emails to live sites are unchanged.
+
+**A7c — built:** claim assistant beside the draft (`POST /public/start/{token}/assistant`).
+* Reuses the site chatbot's agent (BM25 retrieval; with `AI_ENABLED` the local LLM phrases the answer under the same
+  grounding checks) with a sales persona. Its only facts: `domains/claims/assistant.py` (cost, the catch, who we
+  are, where the data came from, privacy, doing nothing, unsubscribing, how claiming works, editing, own domain,
+  "are you an AI?"), the active plans from the `plans` table (prices are quoted from there, never by the model),
+  and the draft's name, place and services. Titles carry Tagalog/Taglish wording so retrieval finds them. The
+  facts promise only what the page (`claim-trust.tsx`) and the platform already do.
+* It says it is an AI in its greeting and whenever asked. A question it can't ground gets an honest "I don't
+  know" pointing to **Talk to a person**; it never guesses.
+* Asking for a person (in words such as "talk to someone", "makausap ng tao", or the button) creates one
+  `ProspectTask` for the prospect's owner and records `handoff_requested`; contact details the owner typed are
+  noted on the activity for the team, never applied to the business (verification relies on the contacts on
+  record). The first question of each conversation records `assistant_chat` (stage: engaged). Both activities have
+  `source=ai` (migration 0016), so A6 can report AI's share.
+* Conversations are `chat_conversations` rows with `channel=claim`: they never show in the owner's chat inbox, and
+  their session can't be reused on the published site's chat. 40 turns per conversation, 60 requests per hour per
+  IP. Closed once the site is claimed; `CLAIM_ASSISTANT_ENABLED=false` turns it off.
+
 Still to come:
-* **A7b:** polish pass before outreach, preview images (headless browser, desktop + phone) in the email, HTML email
-  with a text fallback.
-* **A7c:** claim assistant (below).
+* Claim assistant: answers in Tagalog with AI off are the English facts; the A3 copywriter can add translations.
+* AI rewrite of held or generic copy before review (with the A3 copywriter).
 * Hours and logo/photo upload on the form.
 
 Planned (original design):
@@ -201,7 +256,31 @@ outcome codes:
 Phone suppression is added here. When GumaDial is ready, its outcomes arrive through the same function
 (`source=dialer`); see the parked `OUTREACH_DIALER_BRIDGE_PLAN.md`.
 
-### A8 — payment gateway (prerequisite for closing upsells)
+### A8 — payment gateway (prerequisite for closing upsells) — **PayMongo built 2026-12-20; Stripe open**
+**Built:** `PAYMENT_PROVIDER=paymongo` (`services/payment_gateways.py`, `BillingService` in
+`services/customer_service.py`, table `payments`, migration 0020).
+* A paid plan is **prepaid 30 days at a time**. GCash, Maya and QR Ph cannot be charged automatically, so every
+  period is one PayMongo Checkout Session: `POST /customer/billing/checkout` opens it, and the plan starts (or its
+  period is extended) when PayMongo confirms the payment. No plan change without a paid checkout
+  (`POST /customer/subscription` answers 402 for a paid plan); moving to Free needs no payment.
+* Confirmation arrives two ways, both idempotent: the webhook `POST /public/payments/paymongo/webhook`
+  (event `checkout_session.payment.paid`, signature header `Paymongo-Signature` checked against
+  `PAYMONGO_WEBHOOK_SECRET`), and `POST /customer/billing/payments/{id}/confirm` when the owner returns to the
+  portal, which asks PayMongo directly. The amount and currency must match what was asked.
+* Renewals (worker, about once a minute): the next period's checkout link is emailed
+  `BILLING_RENEWAL_NOTICE_DAYS` before the period ends; unpaid at the end the subscription is `past_due` and the
+  owner is told; unpaid `BILLING_GRACE_DAYS` later it moves to Free (the site stays online).
+* Setup: put the secret key in `PAYMONGO_SECRET_KEY`, register a webhook for `checkout_session.payment.paid`
+  pointing at `https://<api host>/api/v1/public/payments/paymongo/webhook` (PayMongo requires HTTPS and a domain
+  name), and put its `whsk_…` secret in `PAYMONGO_WEBHOOK_SECRET`. Test with `sk_test_…` keys first.
+* Not verified against PayMongo: only the documented request and event shapes were used. PayMongo's docs show
+  the checkout endpoint under both `/v1` and `/v2` (`PAYMONGO_API_URL` defaults to `/v1`), and do not state that
+  the signature is hex-encoded (assumed from their samples).
+* Not built: Stripe for international customers and per-currency prices; switching between paid plans is charged
+  in full with no credit for unused days; refunds are done in PayMongo's dashboard and are not read back; staff
+  have no payments screen.
+
+**Original plan:**
 Billing today uses `ManualPaymentProvider`: a plan change involves no real payment. Add two gateways behind the
 existing payment-provider interface (decision E6):
 * **PayMongo** for PH clients (GCash, Maya, cards, billed in PHP);
@@ -237,7 +316,7 @@ Manual stage moves, notes and assignment live here as overrides, not as the main
 | C1 pipeline record | — | done |
 | A1 lead compiler + priority score | C1 | done |
 | A2 campaign engine + guardrails | A1 | done |
-| A7 onboarding funnel (polish, preview images, private claim link, form, verify + publish) + claim assistant | A2 | 4–5 days |
+| A7 onboarding funnel (polish, preview images, private claim link, form, verify + publish) + claim assistant | A2 | done |
 | A6 cockpit + measurement | A2 (grows with each step) | 3 days |
 | A3 AI agent layer (copywriter, conversation, recovery, optimizer) | A2, A6 | 4–5 days |
 | A8 payment gateway | — (can start any time once E6 is chosen) | 3 days |
@@ -260,7 +339,7 @@ it should be.
 | # | Question | Recommendation |
 |---|---|---|
 | E1 | Auto-compile volume | Start with a daily cap of 50 new sites, raised as conversion data comes in. |
-| E2 | SMS gateway for PH | Pick a local gateway (cost per SMS, sender-ID registration). SMS steps are skipped until one is configured. |
+| E2 | SMS gateway for PH | The adapter is generic HTTP (built). Still to pick: the gateway itself (cost per SMS, sender-ID registration, rules on unsolicited texts). SMS steps are skipped until one is configured. |
 | E3 | Frequency cap and quiet hours | At most 3 touches per prospect per week across channels; no sends 20:00–08:00 Asia/Manila. |
 | E4 | Who works the human queue | At least one operator; the queue is sized by the priority threshold. |
 | E5 | AI outbound calls | After human calls are working and measured; needs its own legal check and AI disclosure. |

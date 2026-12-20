@@ -134,6 +134,12 @@ class ChatConversation(UUIDPrimaryKeyMixin, Base):
 
     business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
     session_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    # site: a visitor on a published site (the owner's inbox). claim: the owner talking to the claim assistant on
+    # their private claim link (A7c), which is our sales conversation and never shows in the owner's inbox.
+    channel: Mapped[str] = mapped_column(String(16), default="site", server_default="site")
+    claim_link_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("claim_links.id", ondelete="CASCADE"),
+                                                            index=True)
+    handoff_requested_at: Mapped[datetime | None]
     contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="SET NULL"))
     message_count: Mapped[int] = mapped_column(Integer, default=0)
     lead_captured: Mapped[bool] = mapped_column(Boolean, default=False)

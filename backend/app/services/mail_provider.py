@@ -14,15 +14,15 @@ from typing import Any, Protocol
 
 import httpx
 
-from app.core.exceptions import ConflictError, GumaWebError
+from app.core.exceptions import ConflictError, GumazeusError
 
 
-class MailProviderError(GumaWebError):
+class MailProviderError(GumazeusError):
     status_code = 502
     code = "mail_server_error"
 
 
-class EmailUnavailable(GumaWebError):
+class EmailUnavailable(GumazeusError):
     status_code = 503
     code = "business_email_unavailable"
 
@@ -102,7 +102,7 @@ class StalwartMailProvider:
         ids = self._call("x:Domain/query", {"filter": {"name": domain}}).get("ids") or []
         if ids:
             return ids[0]
-        return self._create("x:Domain/set", {"name": domain, "description": "GumaWeb customer domain"})
+        return self._create("x:Domain/set", {"name": domain, "description": "Gumazeus customer domain"})
 
     def zone(self, domain_ref: str) -> str:
         found = self._call("x:Domain/get", {"ids": [domain_ref], "properties": ["dnsZoneFile"]}).get("list") or []

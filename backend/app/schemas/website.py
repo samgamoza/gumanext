@@ -83,7 +83,7 @@ class GenerateBatchRequest(BaseModel):
 
     business_ids: list[uuid.UUID] | None = Field(None, max_length=5000)
     limit: int = Field(100, ge=1, le=5000)
-    publish: bool = True
+    publish: bool = False  # private drafts: a site goes live when its owner claims it
     priority: int = Field(100, ge=0, le=1000)
 
 

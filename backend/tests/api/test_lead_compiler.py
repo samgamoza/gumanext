@@ -13,6 +13,7 @@ from app.models import Business, FactoryJob, OutreachMessage, Prospect, Prospect
 from app.services import lead_compiler
 from app.services.contact_service import ContactService
 from app.services.prospect_service import ProspectService
+from app.services.site_pipeline import SitePipeline
 from app.workers.factory_worker import FactoryWorker
 
 PIPELINE = "/api/v1/pipeline"
@@ -89,10 +90,11 @@ def test_a_draft_that_fails_the_quality_gate_stays_out_of_the_pipeline(client, a
                     quality_report={"publishable": False, "issues": ["missing hero image"]})
     db.add(draft)
     db.flush()
-    assert lead_compiler.draft_built(db, draft) is False
+    pipeline = SitePipeline(db, auto_compile)
+    assert pipeline.draft_ready(draft) is False
     assert ProspectService(db).for_business(business.id) is None
     draft.quality_report = {"publishable": True}
-    assert lead_compiler.draft_built(db, draft) is True
+    assert pipeline.draft_ready(draft) is True
     assert ProspectService(db).for_business(business.id).stage.value == "new"
 
 

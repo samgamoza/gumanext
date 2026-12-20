@@ -1,6 +1,6 @@
 """Publishing: Build Website → Upload Artifacts → Generate Metadata → Publish.
 
-DNS: production uses a wildcard record (*.gumaweb.io) + wildcard TLS, so no
+DNS: production uses a wildcard record (*.gumazeus.io) + wildcard TLS, so no
 per-site DNS call is needed; custom domains (Professional plan) are a Phase 2
 step handled by cert-manager.
 """
@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.exceptions import GumaWebError, ValidationFailedError
+from app.core.exceptions import GumazeusError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.enums import BusinessStatus
 from app.domains.business_discovery.lifecycle import advance
@@ -31,10 +31,10 @@ from app.services.prospect_service import ProspectService
 from app.services.providers import providers
 from app.services.support import Actor, EventType, audit, record_event
 
-logger = logging.getLogger("gumaweb.publishing")
+logger = logging.getLogger("gumazeus.publishing")
 
 
-class PublishFailedError(GumaWebError):
+class PublishFailedError(GumazeusError):
     status_code = 502
     code = "publish_failed"
 

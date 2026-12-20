@@ -40,7 +40,7 @@ from app.services.enrichment_service import EnrichmentService
 from app.services.job_queue import JobQueue
 from app.services.support import SYSTEM, Actor, audit
 
-logger = logging.getLogger("gumaweb.campaigns")
+logger = logging.getLogger("gumazeus.campaigns")
 
 SINGLE_FLIGHT_KEY = "discovery-campaign"  # one campaign run at a time, system-wide
 MAX_WARNINGS = 50

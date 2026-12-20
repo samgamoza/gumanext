@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, Empty } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { Automation, AutomationRun, Preset } from "@/lib/types";
+import { BRAND } from "@/lib/brand";
 
 const TRIGGER_LABEL: Record<string, string> = {
   lead_captured: "When a new lead comes in",
@@ -58,7 +59,7 @@ function Automations() {
 
   return (
     <>
-      <PageHeader title="Automations" description="Let GumaWeb follow up for you: thank new leads, send reminders, and flag hot leads." />
+      <PageHeader title="Automations" description={`Let ${BRAND} follow up for you: thank new leads, send reminders, and flag hot leads.`} />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       <div className="grid gap-6">
         <Card title="Recommended">

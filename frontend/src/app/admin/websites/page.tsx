@@ -1,15 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
-import { Alert, Badge, Button, Card, Empty, ScoreBar, Table, Td } from "@/components/ui";
+import { Alert, Badge, Button, Card, Empty, ScoreBar, Table, Td, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { Page, WebsiteSummary } from "@/lib/types";
+import { DraftsTab } from "./drafts";
+
+const TABS = ["Sites", "Drafts before outreach"] as const;
 
 export default function WebsitesPage() {
   const [data, setData] = useState<Page<WebsiteSummary> | null>(null);
   const [notice, setNotice] = useState<{ tone: "red" | "green"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Sites");
 
   const load = useCallback(() => {
     api<Page<WebsiteSummary>>("/websites?page_size=100").then(setData);
@@ -33,6 +38,15 @@ export default function WebsitesPage() {
   return (
     <>
       <PageHeader title="Websites" description="Generated sites, their quality gate, and publication state." />
+      <div className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line" role="tablist">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx(
+            "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium",
+            tab === t ? "border-brand-600 text-ink" : "border-transparent text-stone-500 hover:text-ink",
+          )}>{t}</button>
+        ))}
+      </div>
+      {tab === "Drafts before outreach" ? <DraftsTab /> : <>
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
       <Card>
         {data && data.items.length === 0 ? (
@@ -42,7 +56,8 @@ export default function WebsitesPage() {
             {data?.items.map((w) => (
               <tr key={w.id}>
                 <Td>
-                  <div className="font-medium">{w.business_name}</div>
+                  <Link href={`/admin/websites/${w.id}`} className="font-medium underline decoration-stone-300 underline-offset-2 hover:decoration-ink">{w.business_name}</Link>
+                  <br />
                   {w.url ? (
                     <a href={w.url} target="_blank" rel="noopener" className="text-xs text-brand-700 underline">{w.subdomain}</a>
                   ) : <span className="text-xs text-stone-500">{w.subdomain}</span>}
@@ -71,6 +86,7 @@ export default function WebsitesPage() {
           </Table>
         )}
       </Card>
+      </>}
     </>
   );
 }

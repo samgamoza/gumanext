@@ -12,8 +12,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
-from app.core.exceptions import ConflictError, GumaWebError, NotFoundError, ValidationFailedError
+from app.core.exceptions import ConflictError, GumazeusError, NotFoundError, ValidationFailedError
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.presence.domains import (
     is_verified,
@@ -29,10 +30,10 @@ from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.support import Actor
 
-logger = logging.getLogger("gumaweb.domains")
+logger = logging.getLogger("gumazeus.domains")
 
 
-class DnsUnavailable(GumaWebError):
+class DnsUnavailable(GumazeusError):
     status_code = 503
     code = "dns_unavailable"
 
@@ -69,7 +70,7 @@ class DomainService:
             stale = (existing.status != DomainStatus.VERIFIED and _aware(existing.created_at) <
                      datetime.now(UTC) - timedelta(days=self.settings.domain_pending_days))
             if not stale:
-                raise ConflictError("That domain is already connected to another GumaWeb account")
+                raise ConflictError(f"That domain is already connected to another {BRAND} account")
             self.db.delete(existing)  # an abandoned, never-verified claim on the name
             self.db.flush()
         row = CustomDomain(business_id=business_id, domain=domain, verification_token=secrets.token_hex(16))
@@ -205,6 +206,6 @@ class DomainService:
             providers.email.send(EmailMessage(
                 to=business.email, subject=f"{row.domain} is no longer connected to your website",
                 text=(f"We could no longer find the verification record for {row.domain}, so your website is "
-                      f"back on its GumaWeb address. Add the record again and re-verify the domain in your "
+                      f"back on its gumazeus.io address. Add the record again and re-verify the domain in your "
                       f"portal to reconnect it."),
             ))

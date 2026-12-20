@@ -22,7 +22,7 @@ High friction.
 
 ---
 
-## GumaWeb Model
+## Gumazeus Model
 
 ```text
 Directory Record
@@ -54,7 +54,7 @@ Includes:
 
 Example:
 
-https://acme.gumaweb.io
+https://acme.gumazeus.io
 
 ---
 

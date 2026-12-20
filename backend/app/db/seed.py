@@ -18,7 +18,7 @@ from app.services.business_service import BusinessService
 from app.services.support import SYSTEM
 from app.services.template_service import TemplateService
 
-logger = logging.getLogger("gumaweb.seed")
+logger = logging.getLogger("gumazeus.seed")
 
 DEMO_BUSINESSES = [
     {"name": "ABC Construction", "city": "San Fernando", "province": "Pampanga", "phone": "0917 555 0101",

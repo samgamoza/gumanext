@@ -1,10 +1,10 @@
-# GumaWeb
+# Gumazeus
 
 ## Executive Summary
 
-GumaWeb is an Autonomous Website Factory designed to identify businesses without a modern web presence, generate production-ready websites automatically, publish them under Guma-controlled infrastructure, and convert those websites into customer acquisition assets through a claim-first business model.
+Gumazeus is an Autonomous Website Factory designed to identify businesses without a modern web presence, generate production-ready websites automatically, publish them under Guma-controlled infrastructure, and convert those websites into customer acquisition assets through a claim-first business model.
 
-Unlike traditional website builders that require businesses to initiate website creation, GumaWeb creates websites first and acquires customers second.
+Unlike traditional website builders that require businesses to initiate website creation, Gumazeus creates websites first and acquires customers second.
 
 Core Proposition:
 
@@ -37,7 +37,7 @@ Establish Guma OS as the AI operating layer.
 
 ## Long-Term Vision
 
-Transform GumaWeb into:
+Transform Gumazeus into:
 
 - Website Factory
 - Digital Presence Factory

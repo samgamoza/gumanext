@@ -15,7 +15,7 @@ from app.core.exceptions import ValidationFailedError
 from app.core.net import is_never_allowed, is_private_address
 from app.core.net import resolve_addresses as _addresses  # module-level name: tests monkeypatch it
 
-API_KEY_PREFIX = "gw_live_"
+API_KEY_PREFIX = "gz_live_"
 
 
 class WebhookEvent(StrEnum):
@@ -42,7 +42,7 @@ def endpoint_secret(server_key: str, endpoint_id: str, version: int) -> str:
 
 
 def sign(secret: str, body: bytes, timestamp: int | None = None) -> str:
-    """`GumaWeb-Signature: t=<unix>,v1=<hex hmac-sha256 of "<t>.<body>">` (replay-resistant via timestamp)."""
+    """`Gumazeus-Signature: t=<unix>,v1=<hex hmac-sha256 of "<t>.<body>">` (replay-resistant via timestamp)."""
     ts = timestamp or int(time.time())
     mac = hmac.new(secret.encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
     return f"t={ts},v1={mac}"

@@ -35,7 +35,7 @@ Resolver = Callable[[str], list[IPAddress] | None]
 DEFAULT_TIMEOUT_SECONDS = 6.0
 DEFAULT_MAX_BYTES = 2_000_000  # a business "about"/"contact" page has no legitimate reason to exceed this
 DEFAULT_MAX_REDIRECTS = 5
-DEFAULT_USER_AGENT = "GumaWebBot/1.0 (+https://gumaweb.io/bot)"
+DEFAULT_USER_AGENT = "GumazeusBot/1.0 (+https://gumazeus.io/bot)"
 
 _AWS_IPV6_METADATA = ipaddress.ip_address("fd00:ec2::254")
 

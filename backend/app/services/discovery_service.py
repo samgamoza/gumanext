@@ -46,7 +46,7 @@ from app.services.enrichment_service import EnrichmentService
 from app.services.job_queue import JobQueue
 from app.services.support import SYSTEM, Actor
 
-logger = logging.getLogger("gumaweb.discovery")
+logger = logging.getLogger("gumazeus.discovery")
 
 # Tests replace this to route provider traffic through httpx.MockTransport.
 http_client_factory: Callable[[], httpx.Client] = lambda: httpx.Client(timeout=40.0)  # noqa: E731

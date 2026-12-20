@@ -20,6 +20,8 @@ class JobKind(StrEnum):
     RUN_CAMPAIGN = "run_campaign"  # Guma OS port step 5
     SCRUB_SUPPRESSION = "scrub_suppression"  # Guma OS port step 6
     RUN_OUTBOUND = "run_outbound"  # outbound engine A2: one playbook engine pass
+    SYNC_DIALER = "sync_dialer"  # pull call results from a dialer that offers a feed (GumaDial)
+    PREPARE_DRAFT = "prepare_draft"  # A7b: polish review + preview images before a draft is emailed
 
 
 class JobStatus(StrEnum):
@@ -33,7 +35,8 @@ ACTIVE_JOB_STATUSES = (JobStatus.QUEUED, JobStatus.RUNNING)
 
 BASE_BACKOFF_SECONDS = 30
 MAX_BACKOFF_SECONDS = 3600
-STALE_LOCK_AFTER = timedelta(minutes=15)
+STALE_LOCK_AFTER = timedelta(minutes=15)  # without a heartbeat: the worker is taken for dead
+HEARTBEAT_SECONDS = 60  # how often a worker refreshes the lock of the job it is running
 
 
 def retry_delay(attempts: int) -> timedelta:

@@ -17,7 +17,7 @@ _SPAM_TERMS = (
     "world-class", "world class", "best in town", "lowest price",
 )
 
-# Claims we cannot know from a directory record: GumaWeb never states them on an owner's behalf.
+# Claims we cannot know from a directory record: Gumazeus never states them on an owner's behalf.
 _FABRICATION_PATTERNS = {
     "years_in_business": re.compile(r"\b(since\s+(19|20)\d{2}|\d+\+?\s+years?\s+(of\s+)?(experience|in business|serving))", re.I),
     "awards": re.compile(r"\b(award[- ]winning|awarded|certified|accredited|licensed|iso\s?\d{3,5})\b", re.I),

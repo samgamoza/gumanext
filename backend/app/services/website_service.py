@@ -13,14 +13,13 @@ from app.core.exceptions import ConflictError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
 from app.domains.customers.content_policy import referenced_assets, validate_section_update
 from app.domains.website_factory.enums import ContentSource, WebsiteStatus
-from app.domains.website_factory.jobs import JobKind
 from app.domains.website_factory.quality import REQUIRED_FIELDS
 from app.models import Business, Deployment, Website
 from app.repositories.repositories import BusinessRepository, WebsiteRepository
 from app.schemas.website import BatchResult, GenerateBatchRequest, GenerateWebsiteRequest, RegenerateWebsiteRequest
 from app.services.asset_service import AssetService
-from app.services.job_queue import JobQueue
 from app.services.publishing_service import PublishingService
+from app.services.site_pipeline import SitePipeline
 from app.services.support import Actor, audit
 from app.workflows.website_generation import WebsiteGenerationWorkflow
 
@@ -33,15 +32,15 @@ class WebsiteService:
         self.businesses = BusinessRepository(db)
         self.workflow = WebsiteGenerationWorkflow(db, settings)
         self.publishing = PublishingService(db, settings)
+        self.pipeline = SitePipeline(db, settings)
 
     def generate(self, req: GenerateWebsiteRequest, actor: Actor) -> Website:
         business = self.businesses.get_or_404(req.business_id)
         if self.websites.by_business(business.id):
             raise ConflictError("Website already exists for this business; use regenerate")
-        website = self.workflow.run(business, template_slug=req.template_slug)
+        website = self.pipeline.build(business, template_slug=req.template_slug, publish=req.publish, strict=True,
+                                      actor=actor).website
         audit(self.db, actor, AuditAction.WEBSITE_GENERATED, "website", website.id)
-        if req.publish:
-            self.publishing.publish(website, actor)
         self.db.commit()
         return website
 
@@ -50,6 +49,8 @@ class WebsiteService:
         audit(self.db, actor, AuditAction.WEBSITE_GENERATED, "website", website.id, {"regenerate": True})
         if req.publish or website.status == WebsiteStatus.PUBLISHED:
             self.publishing.publish(website, actor)
+        else:
+            self.pipeline.draft_ready(website)  # a held draft that now passes the gate moves on
         self.db.commit()
         return website
 
@@ -95,26 +96,16 @@ class WebsiteService:
         ChatbotService(self.db, self.settings).refresh_if_enabled(website.business)
         if republish and website.status == WebsiteStatus.PUBLISHED:
             self.publishing.publish(website, actor)
+        self.pipeline.draft_ready(website)  # no-op for live and claimed sites
         self.db.commit()
         return website
 
     def enqueue_batch(self, req: GenerateBatchRequest) -> BatchResult:
-        """Factory batch: queue generation jobs; workers do the (possibly AI-heavy) work."""
-        if req.business_ids:
-            ids = list(dict.fromkeys(req.business_ids))
-        else:
-            has_site = select(Website.business_id)
-            ids = list(self.db.scalars(
-                select(Business.id)
-                .where(Business.generate_candidate.is_(True), Business.id.not_in(has_site))
-                .order_by(Business.score.desc().nulls_last())
-                .limit(req.limit)
-            ))
-        queue = JobQueue(self.db)
+        """Factory batch: queue builds for the workers. They make private drafts unless `publish` is asked for."""
+        ids = list(dict.fromkeys(req.business_ids)) if req.business_ids else self.pipeline.candidates(req.limit)
         enqueued = 0
         for business_id in ids:
-            job = queue.enqueue(JobKind.GENERATE_WEBSITE, {"business_id": str(business_id), "publish": req.publish},
-                                dedupe_key=f"generate:{business_id}", priority=req.priority)
+            job = self.pipeline.enqueue(business_id, source="batch", publish=req.publish, priority=req.priority)
             enqueued += job is not None
         self.db.commit()
         return BatchResult(enqueued=enqueued, skipped=len(ids) - enqueued)

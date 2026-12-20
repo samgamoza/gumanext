@@ -16,7 +16,7 @@ def _facts(**kw) -> PresenceFacts:
     base = dict(
         name="Bella Vista Dental Clinic", industry="dental", industry_label="Dental Clinic", city="Malolos",
         province="Bulacan", address="123 Paseo del Congreso", postal_code="3000", phone="639171234567",
-        email="hello@bellavista.ph", website_url="https://bella-vista.gumaweb.io/",
+        email="hello@bellavista.ph", website_url="https://bella-vista.gumazeus.io/",
         tagline="Gentle care for the whole family",
         about="We have cared for families in Malolos with gentle, modern dentistry. Call 0917 123 4567 or visit "
               "www.bellavista.ph for the best promo!",

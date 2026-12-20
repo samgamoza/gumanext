@@ -29,7 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.exceptions import GumaWebError, NotFoundError
+from app.core.exceptions import GumazeusError, NotFoundError
 from app.core.security import generate_url_token, hash_token
 from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.normalization import normalize_phone, normalize_url
@@ -62,7 +62,7 @@ def _renamed(value: Any, old: str, new: str) -> Any:
     return value
 
 
-class LinkExpiredError(GumaWebError):
+class LinkExpiredError(GumazeusError):
     status_code = 410
     code = "link_expired"
 

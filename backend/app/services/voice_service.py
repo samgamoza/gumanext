@@ -42,7 +42,7 @@ from app.services.job_queue import JobQueue
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 
-logger = logging.getLogger("gumaweb.voice")
+logger = logging.getLogger("gumazeus.voice")
 
 
 class _Ports:

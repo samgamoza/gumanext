@@ -35,7 +35,7 @@ class Claim(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
 
     claimant_name: Mapped[str] = mapped_column(String(200))
-    claimant_email: Mapped[str] = mapped_column(String(320), index=True)
+    claimant_email: Mapped[str | None] = mapped_column(String(320), index=True)  # null: an SMS-only claim
     claimant_phone: Mapped[str | None] = mapped_column(String(32))
     method: Mapped[VerificationMethod] = mapped_column(enum_type(VerificationMethod))
     status: Mapped[ClaimStatus] = mapped_column(

@@ -1,17 +1,20 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Logo } from "@/components/logo";
-import { Alert, Button, Card, Field, Input, Textarea } from "@/components/ui";
-import { ApiError, api, tokens } from "@/lib/api";
-import type { StartDetails, StartInfo, TokenPair } from "@/lib/types";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ClaimAssistant } from "@/components/claim-assistant";
+import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
+import { display } from "@/components/landing-font";
+import { WhyThisSite } from "@/components/claim-trust";
+import { BrandLogo } from "@/components/logo";
+import { Bone, LoadProblem, Loading } from "@/components/public-states";
+import { Alert, Button, Field, Input, Textarea, cx } from "@/components/ui";
+import { ApiError, api, problemMessage } from "@/lib/api";
+import type { StartDetails, StartInfo } from "@/lib/types";
 
 // Private claim link (owner-triggered publishing): the owner sees their private draft, confirms their details,
 // and claims it. Verifying with the email or phone we have on record publishes the site at once.
-
-type Method = "email" | "sms";
-interface Started { claim_id: string; status: string; method: Method; message: string }
 
 interface DetailsForm { name: string; description: string; address: string; facebook: string; services: string; phone: string; email: string }
 
@@ -22,148 +25,230 @@ function toForm(d: StartDetails): DetailsForm {
   };
 }
 
-function message(err: unknown) {
-  return err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
+/** Only the fields the owner changed, shaped for the PATCH body. */
+function changedFields(details: DetailsForm, saved: DetailsForm): Record<string, unknown> {
+  const changed: Record<string, unknown> = {};
+  for (const key of Object.keys(details) as (keyof DetailsForm)[]) {
+    if (details[key] === saved[key]) continue;
+    changed[key] = key === "services"
+      ? details.services.split(",").map((s) => s.trim()).filter(Boolean)
+      : details[key] || null;
+  }
+  return changed;
+}
+
+const TIMEOUT = 15_000;
+
+interface LoadFailure { title: string; message: string; retry: boolean }
+
+function loadFailure(err: unknown): LoadFailure {
+  if (err instanceof ApiError && err.status === 410) {
+    return { title: "This link has expired", message: "Private links work for a few weeks. Your website is still saved: ask for a new link below, or reply to the text or email we sent you.", retry: false };
+  }
+  if (err instanceof ApiError && err.status === 404) {
+    return { title: "We couldn't find this link", message: "Part of the link may be missing. Open it again from the text or email we sent you.", retry: false };
+  }
+  return { title: "We couldn't open your website", message: problemMessage(err), retry: true };
 }
 
 export default function StartPage() {
   const { token } = useParams<{ token: string }>();
-  const router = useRouter();
   const [info, setInfo] = useState<StartInfo | null>(null);
-  const [loadError, setLoadError] = useState("");
+  const [loadError, setLoadError] = useState<LoadFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [details, setDetails] = useState<DetailsForm | null>(null);
   const [saved, setSaved] = useState<DetailsForm | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
-  const [claimant, setClaimant] = useState({ name: "", email: "", phone: "" });
-  const [method, setMethod] = useState<Method>("email");
-  const [started, setStarted] = useState<Started | null>(null);
-  const [otp, setOtp] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [detailsError, setDetailsError] = useState("");
-  const [busy, setBusy] = useState<"" | "save" | "claim" | "verify">("");
+  const [busy, setBusy] = useState<"" | "save">("");
+  const claimRef = useRef<HTMLDivElement>(null);
+  const [claimInView, setClaimInView] = useState(false);
 
   useEffect(() => {
-    api<StartInfo>(`/public/start/${token}`, { auth: false })
+    setLoadError(null);
+    api<StartInfo>(`/public/start/${token}`, { auth: false, timeoutMs: TIMEOUT })
       .then((data) => { setInfo(data); setDetails(toForm(data.details)); setSaved(toForm(data.details)); })
-      .catch((err) => setLoadError(
-        err instanceof ApiError && err.status === 410
-          ? "This link has expired. Reply to our email and we'll send you a new one."
-          : "We couldn't open this link. Please check that you copied all of it.",
-      ));
-  }, [token]);
+      .catch((err) => setLoadError(loadFailure(err)));
+  }, [token, attempt]);
+
+  // The mobile claim bar steps aside once the claim form itself is on screen.
+  useEffect(() => {
+    const el = claimRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setClaimInView(entry.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [info]);
+
+  /** Saves pending detail edits, if any. Throws when the save fails. */
+  async function persistDetails(): Promise<void> {
+    if (!details || !saved) return;
+    const changed = changedFields(details, saved);
+    if (!Object.keys(changed).length) return;
+    const data = await api<StartInfo>(`/public/start/${token}/details`, { method: "PATCH", auth: false, body: changed, timeoutMs: TIMEOUT });
+    setInfo(data); setDetails(toForm(data.details)); setSaved(toForm(data.details));
+    setPreviewKey((k) => k + 1);
+  }
 
   async function saveDetails(e: React.FormEvent) {
     e.preventDefault();
     if (!details || !saved) return;
-    const changed: Record<string, unknown> = {};
-    for (const key of Object.keys(details) as (keyof DetailsForm)[]) {
-      if (details[key] === saved[key]) continue;
-      changed[key] = key === "services"
-        ? details.services.split(",").map((s) => s.trim()).filter(Boolean)
-        : details[key] || null;
-    }
-    if (!Object.keys(changed).length) { setNotice("Nothing to update."); return; }
+    if (!Object.keys(changedFields(details, saved)).length) { setNotice(""); setDetailsError("Nothing has changed yet. Edit a field, then save."); return; }
     setBusy("save"); setDetailsError(""); setNotice("");
     try {
-      const data = await api<StartInfo>(`/public/start/${token}/details`, { method: "PATCH", auth: false, body: changed });
-      setInfo(data); setDetails(toForm(data.details)); setSaved(toForm(data.details));
-      setPreviewKey((k) => k + 1);
-      setNotice("Saved. Your preview is updated.");
+      await persistDetails();
+      setNotice("Saved. The preview now shows your changes.");
     } catch (err) {
-      setDetailsError(message(err));
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function claim(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy("claim"); setError("");
-    try {
-      setStarted(await api<Started>(`/public/start/${token}/claim`, {
-        auth: false,
-        body: { claimant_name: claimant.name, claimant_email: claimant.email, claimant_phone: claimant.phone || null, method },
-      }));
-    } catch (err) {
-      setError(message(err));
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function verifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    if (!started) return;
-    setBusy("verify"); setError("");
-    try {
-      const result = await api<{ status: string; message: string; tokens: TokenPair | null }>("/claims/verify", {
-        auth: false, body: { claim_id: started.claim_id, otp, password: password || null },
-      });
-      if (result.tokens) {
-        tokens.set(result.tokens);
-        router.replace("/portal");
-      } else {
-        setStarted({ ...started, status: result.status, message: result.message });
-      }
-    } catch (err) {
-      setError(message(err));
+      setDetailsError(problemMessage(err));
     } finally {
       setBusy("");
     }
   }
 
   if (loadError) {
-    return <div className="mx-auto max-w-xl px-5 py-10"><Logo /><div className="mt-10"><Alert>{loadError}</Alert></div></div>;
+    return (
+      <div className={cx(display.variable, "theme-gz mx-auto max-w-xl px-5 py-10")}>
+        <BrandLogo />
+        <div className="mt-10">
+          <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
+          {!loadError.retry && (
+            <div className="mt-4 flex flex-wrap gap-x-5 text-base font-medium">
+              <Link href="/get-started" className="inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2">Ask for a new link</Link>
+              <Link href="/#find" className="inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2">Find my website</Link>
+            </div>
+          )}
+        </div>
+      </div>
+    );
   }
-  if (!info || !details) {
-    return <div className="mx-auto max-w-xl px-5 py-10"><Logo /><p className="mt-10 text-stone-500">Loading your website…</p></div>;
+  if (!info || !details || !saved) {
+    return (
+      <div className="theme-gz mx-auto max-w-7xl px-5 pt-6">
+        <BrandLogo />
+        <Loading label="Opening your website…">
+          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+            <div className="grid content-start gap-5">
+              <Bone className="h-10 w-4/5 max-w-xl" />
+              <Bone className="h-5 w-40" />
+              <Bone className="h-12 w-full" />
+              <Bone className="h-[44svh] w-full rounded-xl lg:h-[calc(100dvh-16rem)]" />
+            </div>
+            <Bone className="hidden h-96 rounded-xl lg:block" />
+          </div>
+        </Loading>
+      </div>
+    );
   }
 
   const place = [info.city, info.province].filter(Boolean).join(", ");
   const set = (key: keyof DetailsForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setDetails({ ...details, [key]: e.target.value });
+  const claimed = info.status === "claimed";
+  const unsaved = Object.keys(changedFields(details, saved)).length > 0;
+  const showClaimBar = !claimed && !claimInView;
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-6">
+    <div className={cx(display.variable, "theme-gz mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10")}>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <Logo />
-        <span className="text-xs text-stone-500">Private preview: only people with this link can see it.</span>
+        <BrandLogo />
+        <span className="inline-flex items-center gap-1.5 text-xs text-stone-600">
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
+            <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+          Private preview. Only people with this link can see it.
+        </span>
       </header>
 
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">
-        {info.status === "claimed" ? `${info.business_name} is claimed` : `Your website is ready, ${info.business_name}`}
-      </h1>
-      {place && <p className="mt-1 text-stone-600">{place}</p>}
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+        <div className="grid content-start gap-5">
+          <div>
+            <h1 className="text-balance font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+              {claimed ? `${info.business_name} is claimed` : `Your website is ready, ${info.business_name}`}
+            </h1>
+            {place && <p className="mt-1.5 text-stone-600">{place}</p>}
+            {!claimed && (
+              <p className="mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-stone-700">
+                We made this for you. Take a look, fix anything we got wrong, and claim it when you&apos;re happy.
+              </p>
+            )}
+          </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="overflow-hidden rounded-xl border border-line bg-white">
-          <iframe
-            key={previewKey}
-            src={info.preview_url}
-            title={`Preview of the ${info.business_name} website`}
-            className="h-[70vh] w-full lg:h-[calc(100vh-11rem)]"
-            sandbox="allow-same-origin allow-scripts"
-            referrerPolicy="no-referrer"
-          />
+          {!claimed && <WhyThisSite expiresAt={info.expires_at} />}
+
+          <div className="overflow-hidden rounded-xl border border-line bg-white">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 text-sm text-stone-600">
+              <span className="truncate">Preview of your website</span>
+              <a href={info.preview_url} target="_blank" rel="noopener noreferrer"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-sm font-medium text-brand-700 hover:underline">
+                Open full size
+                <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
+                  <path d="M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.5 3.5 7.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </a>
+            </div>
+            <iframe
+              key={previewKey}
+              src={info.preview_url}
+              title={`Preview of the ${info.business_name} website`}
+              className="block h-[44svh] w-full lg:h-[calc(100dvh-16rem)] lg:min-h-[32rem]"
+              sandbox="allow-same-origin allow-scripts"
+              referrerPolicy="no-referrer"
+            />
+          </div>
         </div>
 
-        <div className="grid content-start gap-6">
-          {info.status === "claimed" ? (
+        <div className="grid content-start gap-5 lg:sticky lg:top-6">
+          {claimed ? (
             <Alert tone="green">This website has been claimed and is live. The owner can sign in to manage it.</Alert>
           ) : (
             <>
-              <Card title="1. Check your details">
-                <form onSubmit={saveDetails} className="grid gap-3">
+              <div ref={claimRef} id="claim" className="scroll-mt-6">
+                {info.pending_claim && (
+                  <div className="mb-4">
+                    <Alert tone="amber">
+                      A claim for this business was already started. If that was you, carry on below: sending a new
+                      code or link replaces the old one. If it wasn&apos;t you, ask our assistant for a person.
+                    </Alert>
+                  </div>
+                )}
+                <ClaimForm
+                  storageKey={`gw-claim:${token}`}
+                  methods={info.masked_phone ? ["sms", "email"] : ["email", "sms"]}
+                  maskedEmail={info.masked_email}
+                  maskedPhone={info.masked_phone}
+                  willPublish
+                  beforeStart={async () => {
+                    // Edits the owner made but didn't save go out with the claim instead of being dropped.
+                    try { await persistDetails(); }
+                    catch (err) { throw new Error(`We couldn't save your changes to the details: ${problemMessage(err)}`); }
+                  }}
+                  start={(body) => api<ClaimStarted>(`/public/start/${token}/claim`, { auth: false, timeoutMs: TIMEOUT, body })}
+                  note={unsaved ? <p className="text-sm text-stone-600">Your changes to the details below will be saved when you continue.</p> : undefined}
+                />
+              </div>
+
+              <ClaimAssistant token={token} />
+
+              <details className="group rounded-xl border border-line bg-white">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3.5 [&::-webkit-details-marker]:hidden">
+                  <span>
+                    <span className="block text-sm font-semibold">Fix your details</span>
+                    <span className="block text-xs text-stone-600">Name, services, address, phone and more</span>
+                  </span>
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-stone-500 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
+                    <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </summary>
+                <form onSubmit={saveDetails} className="grid gap-3 border-t border-line p-5">
                   <Field label="Business name"><Input required minLength={2} value={details.name} onChange={set("name")} /></Field>
                   <Field label="Services" hint="Separate with commas."><Input value={details.services} onChange={set("services")} /></Field>
                   <Field label="About your business"><Textarea rows={3} maxLength={2000} value={details.description} onChange={set("description")} /></Field>
-                  <Field label="Address"><Input value={details.address} onChange={set("address")} /></Field>
-                  <Field label="Phone" hint={info.masked_phone ? `On record: ${info.masked_phone}. Leave blank to keep it.` : undefined}>
+                  <Field label="Address"><Input autoComplete="street-address" value={details.address} onChange={set("address")} /></Field>
+                  <Field label="Phone" hint={info.masked_phone ? `We have ${info.masked_phone}. Fill this in only to use a different number.` : undefined}>
                     <Input type="tel" value={details.phone} onChange={set("phone")} />
                   </Field>
-                  <Field label="Email" hint={info.masked_email ? `On record: ${info.masked_email}. Leave blank to keep it.` : undefined}>
+                  <Field label="Email" hint={info.masked_email ? `We have ${info.masked_email}. Fill this in only to use a different address.` : undefined}>
                     <Input type="email" value={details.email} onChange={set("email")} />
                   </Field>
                   <Field label="Facebook page"><Input value={details.facebook} onChange={set("facebook")} /></Field>
@@ -171,58 +256,23 @@ export default function StartPage() {
                   <Alert>{detailsError}</Alert>
                   <Button type="submit" variant="secondary" busy={busy === "save"}>Save and update preview</Button>
                 </form>
-              </Card>
-
-              <Card title="2. Claim your website">
-                {info.pending_claim && !started && (
-                  <div className="mb-4"><Alert tone="amber">A claim for this business is already in progress. Check your email or phone.</Alert></div>
-                )}
-                {!started ? (
-                  <form onSubmit={claim} className="grid gap-3">
-                    <Field label="Your name">
-                      <Input required minLength={2} value={claimant.name} onChange={(e) => setClaimant({ ...claimant, name: e.target.value })} />
-                    </Field>
-                    <Field label="Your email" hint={info.masked_email ? `Use ${info.masked_email} (the email we wrote to) and your site goes live right away.` : undefined}>
-                      <Input type="email" required value={claimant.email} onChange={(e) => setClaimant({ ...claimant, email: e.target.value })} />
-                    </Field>
-                    <fieldset className="grid gap-2 text-sm">
-                      <legend className="mb-1.5 font-medium">Confirm it&apos;s you by</legend>
-                      {([["email", "Email link"], ["sms", `SMS code${info.masked_phone ? ` to the number ending ${info.masked_phone.slice(-4)}` : ""}`]] as [Method, string][]).map(([value, label]) => (
-                        <label key={value} className="flex items-center gap-2">
-                          <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} className="accent-brand-600" />
-                          {label}
-                        </label>
-                      ))}
-                    </fieldset>
-                    {method === "sms" && (
-                      <Field label="Mobile number">
-                        <Input type="tel" required value={claimant.phone} onChange={(e) => setClaimant({ ...claimant, phone: e.target.value })} />
-                      </Field>
-                    )}
-                    <Alert>{error}</Alert>
-                    <Button type="submit" busy={busy === "claim"}>Claim my website</Button>
-                    <p className="text-xs text-stone-500">Free. Your website goes live when you claim it, and you can change anything afterwards.</p>
-                  </form>
-                ) : started.method === "sms" && started.status === "pending_verification" ? (
-                  <form onSubmit={verifyOtp} className="grid gap-3">
-                    <p className="text-sm text-stone-600">{started.message}</p>
-                    <Field label="6-digit code">
-                      <Input inputMode="numeric" pattern="\d{6}" required value={otp} onChange={(e) => setOtp(e.target.value)} />
-                    </Field>
-                    <Field label="Create a password" hint="At least 10 characters. Leave blank if you already have an account.">
-                      <Input type="password" minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                    </Field>
-                    <Alert>{error}</Alert>
-                    <Button type="submit" busy={busy === "verify"}>Verify and publish</Button>
-                  </form>
-                ) : (
-                  <Alert tone="green">{started.message}</Alert>
-                )}
-              </Card>
+              </details>
             </>
           )}
         </div>
       </div>
+
+      {/* Always mounted, so it slides away when the claim form comes into view and back when it leaves,
+          instead of blinking. It leaves faster than it arrives. */}
+      {!claimed && (
+        <div inert={!showClaimBar} aria-hidden={!showClaimBar}
+          className={cx("fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-transform ease-(--ease-out-expo) lg:hidden",
+            showClaimBar ? "translate-y-0 duration-300" : "translate-y-full duration-200")}>
+          <a href="#claim" className="gw-press flex h-12 w-full items-center justify-center rounded-xl bg-mango-400 text-base font-semibold text-night-950 hover:bg-mango-300">
+            Claim my website, free
+          </a>
+        </div>
+      )}
     </div>
   );
 }

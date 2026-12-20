@@ -32,7 +32,7 @@ class PresenceKit(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 
 class CustomDomain(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """An owner's own domain, proven by a TXT record at _gumaweb.<domain>. Used for the website and email."""
+    """An owner's own domain, proven by a TXT record at _gumazeus.<domain>. Used for the website and email."""
 
     __tablename__ = "custom_domains"
 

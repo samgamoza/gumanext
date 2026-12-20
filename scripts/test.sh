@@ -8,7 +8,7 @@ PY=".venv/bin/python"; [ -x "$PY" ] || PY=".venv/Scripts/python"
 echo "==> ruff";   "$PY" -m ruff check app tests
 echo "==> pytest (SQLite)"; env -u TEST_DATABASE_URL "$PY" -m pytest -q -o addopts=""
 if [ -n "${TEST_DATABASE_URL:-}" ]; then
-  # e.g. TEST_DATABASE_URL=postgresql+psycopg://gumaweb:gumaweb@localhost:5432/gumaweb_test (disposable DB)
+  # e.g. TEST_DATABASE_URL=postgresql+psycopg://gumazeus:gumazeus@localhost:5432/gumazeus_test (disposable DB)
   echo "==> pytest (PostgreSQL)"; "$PY" -m pytest -q -o addopts=""
 fi
 

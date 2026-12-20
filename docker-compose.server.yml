@@ -1,0 +1,10 @@
+# Overlay for an always-on dev/test server (e.g. a Proxmox VM): services come back after a reboot.
+# Enabled by scripts/proxmox-dev-setup.sh via COMPOSE_FILE in .env, so plain `docker compose ...` picks it up.
+services:
+  postgres: { restart: unless-stopped }
+  redis: { restart: unless-stopped }
+  mailpit: { restart: unless-stopped }
+  api: { restart: unless-stopped }
+  worker: { restart: unless-stopped }
+  portal: { restart: unless-stopped }
+  sites: { restart: unless-stopped }

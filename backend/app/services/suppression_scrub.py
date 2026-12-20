@@ -50,6 +50,8 @@ class ScrubResult:
 
 def matches(column: Any, kind: SuppressionKind, value: str) -> ColumnElement[bool]:
     """SQL: this email column is the suppressed address, or is at the suppressed domain."""
+    if kind is SuppressionKind.PHONE:
+        return column == value  # phones are stored normalized
     email = func.lower(column)
     if kind is SuppressionKind.EMAIL:
         return email == value
@@ -65,14 +67,24 @@ def scrub(db: Session, settings: Settings, kind: SuppressionKind, value: str) ->
         result.skipped = "suppression_removed"
         return result
 
-    reason = (ReasonCode.SUPPRESSED_EMAIL if kind is SuppressionKind.EMAIL else ReasonCode.SUPPRESSED_DOMAIN).value
-    result.contacts_blocked = db.execute(
-        update(BusinessContact)
-        .where(BusinessContact.kind == ContactKind.EMAIL, matches(BusinessContact.value, kind, value),
-               BusinessContact.policy_decision != PolicyDecision.BLOCKED)
-        .values(policy_decision=PolicyDecision.BLOCKED, reason_code=reason)
-        .execution_options(synchronize_session=False)
-    ).rowcount or 0
+    phone = kind is SuppressionKind.PHONE
+    if phone:  # the dialer keeps its own do-not-call list: it must learn this too (a failure retries the job)
+        from app.domains.dialer import to_e164
+        from app.services.providers import providers
+
+        number = to_e164(value)
+        if number:
+            providers.dialer.push_suppressions([number], entry.reason)
+    if not phone:  # a suppressed phone is checked when channels are judged and at send time; contacts stay as is
+        reason = (ReasonCode.SUPPRESSED_EMAIL if kind is SuppressionKind.EMAIL
+                  else ReasonCode.SUPPRESSED_DOMAIN).value
+        result.contacts_blocked = db.execute(
+            update(BusinessContact)
+            .where(BusinessContact.kind == ContactKind.EMAIL, matches(BusinessContact.value, kind, value),
+                   BusinessContact.policy_decision != PolicyDecision.BLOCKED)
+            .values(policy_decision=PolicyDecision.BLOCKED, reason_code=reason)
+            .execution_options(synchronize_session=False)
+        ).rowcount or 0
 
     result.messages_skipped = db.execute(
         update(OutreachMessage)
@@ -82,7 +94,8 @@ def scrub(db: Session, settings: Settings, kind: SuppressionKind, value: str) ->
     ).rowcount or 0
 
     result.businesses_now_skipped_by_outreach = db.scalar(
-        select(func.count()).select_from(Business).where(matches(Business.email, kind, value))) or 0
+        select(func.count()).select_from(Business).where(
+            matches(Business.phone if phone else Business.email, kind, value))) or 0
     result.prospects_noted = len(ProspectService(db).record_suppression(entry))
 
     audit(db, SYSTEM, AuditAction.SUPPRESSION_SCRUBBED, "outreach_suppression", f"{kind.value}:{value}",

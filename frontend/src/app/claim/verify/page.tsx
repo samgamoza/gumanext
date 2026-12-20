@@ -1,19 +1,57 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
-import { Logo } from "@/components/logo";
-import { Alert, Button, Card, Field, Input } from "@/components/ui";
-import { ApiError, api, tokens } from "@/lib/api";
+import { Suspense, useEffect, useState } from "react";
+import { display } from "@/components/landing-font";
+import { BrandLogo } from "@/components/logo";
+import { Bone, Loading } from "@/components/public-states";
+import { Alert, Card, cx } from "@/components/ui";
+import { ApiError, api, problemMessage, tokens } from "@/lib/api";
 import type { TokenPair } from "@/lib/types";
+import { BRAND } from "@/lib/brand";
+
+// Where the emailed link lands. Before asking for anything it says which business this is and what tapping the
+// button will do: on a private draft, that tap puts the website online.
+
+interface Info {
+  business_name: string; address: string; claimant_name: string;
+  needs_password: boolean; will_publish: boolean; needs_review: boolean;
+}
+
+const action = "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:opacity-60";
+const link = "font-medium text-brand-700 underline underline-offset-2";
+
+function LinkProblem({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <h1 className="font-display text-2xl font-bold tracking-[-0.015em]">{title}</h1>
+      <div className="mt-2 grid gap-3 text-base leading-relaxed text-stone-700">{children}</div>
+    </Card>
+  );
+}
 
 function VerifyForm() {
   const token = useSearchParams().get("token");
   const router = useRouter();
+  const [info, setInfo] = useState<Info | null>(null);
+  const [problem, setProblem] = useState<"" | "used" | "other">("");
+  const [problemText, setProblemText] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    api<Info>(`/claims/verify-info?token=${encodeURIComponent(token)}`, { auth: false, timeoutMs: 15_000 })
+      .then(setInfo)
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 404) setProblem("used");
+        else { setProblem("other"); setProblemText(problemMessage(err)); }
+      });
+  }, [token]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,8 +59,7 @@ function VerifyForm() {
     setError("");
     try {
       const result = await api<{ status: string; message: string; tokens: TokenPair | null }>("/claims/verify", {
-        auth: false,
-        body: { token, password: password || null },
+        auth: false, timeoutMs: 15_000, body: { token, password: password || null },
       });
       if (result.tokens) {
         tokens.set(result.tokens);
@@ -31,24 +68,90 @@ function VerifyForm() {
       }
       setDone(result.message);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong");
+      if (err instanceof ApiError && err.status === 404) setProblem("used");
+      else setError(problemMessage(err));
     } finally {
       setBusy(false);
     }
   }
 
-  if (!token) return <Alert>This verification link is incomplete. Please use the link from your email.</Alert>;
-  if (done) return <Alert tone="green">{done}</Alert>;
+  if (!token) {
+    return (
+      <LinkProblem title="This link is incomplete">
+        <p>Open it again from the email we sent you, or copy the whole link into your browser.</p>
+      </LinkProblem>
+    );
+  }
+  if (problem === "used") {
+    return (
+      <LinkProblem title="This link has already been used">
+        <p>Each link works once. If you have already claimed your website, sign in to manage it.</p>
+        <p className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link href="/login" className={link}>Sign in</Link>
+          <Link href="/#find" className={link}>Find my website and start again</Link>
+        </p>
+      </LinkProblem>
+    );
+  }
+  if (problem === "other") {
+    return (
+      <LinkProblem title="We couldn't open this link">
+        <p>{problemText}</p>
+        <p><button type="button" className={link} onClick={() => window.location.reload()}>Try again</button></p>
+      </LinkProblem>
+    );
+  }
+  if (done) {
+    return (
+      <LinkProblem title="Thank you. We're checking your claim.">
+        <p>{done}</p>
+      </LinkProblem>
+    );
+  }
+  if (!info) {
+    return (
+      <Loading label="Checking your link…">
+        <div className="grid gap-3"><Bone className="h-9 w-4/5" /><Bone className="h-5 w-2/3" /><Bone className="mt-3 h-40 w-full rounded-xl" /></div>
+      </Loading>
+    );
+  }
 
+  const button = info.needs_review ? "Confirm my claim" : info.will_publish ? "Publish my website" : "Claim my website";
   return (
-    <Card title="Confirm ownership">
-      <form onSubmit={onSubmit} className="grid gap-4">
-        <p className="text-sm text-stone-600">Create a password to manage your website. If you already have a GumaWeb account, leave it blank.</p>
-        <Field label="Password" hint="At least 10 characters.">
-          <Input type="password" minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
-        <Alert>{error}</Alert>
-        <Button type="submit" busy={busy}>Verify and continue</Button>
+    <Card className="gw-enter">
+      <form onSubmit={onSubmit} className="grid gap-5">
+        <div>
+          <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-balance">
+            {info.will_publish && !info.needs_review ? `Ready to put ${info.business_name} online?` : `Confirm your claim for ${info.business_name}`}
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-stone-700">
+            {info.needs_review
+              ? "Thank you for confirming your email. Our team checks claims like this one before handing the website over, and will email you when that is done."
+              : info.will_publish
+                ? <>Tapping the button puts your website online at <strong className="break-all font-semibold">{info.address}</strong> and makes it yours to manage. You can change anything afterwards.</>
+                : <>Tapping the button makes the website at <strong className="break-all font-semibold">{info.address}</strong> yours to manage.</>}
+          </p>
+        </div>
+        {info.needs_password ? (
+          <div className="grid gap-1.5">
+            <label htmlFor="new-password" className="text-sm font-medium">Choose a password</label>
+            <div className="relative">
+              <input id="new-password" aria-describedby="new-password-hint" type={showPassword ? "text" : "password"} required minLength={10} autoComplete="new-password"
+                value={password} onChange={(e) => setPassword(e.target.value)}
+                className="h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 pr-20 text-base text-ink" />
+              <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}
+                className="gw-press absolute inset-y-0 right-1 my-1 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+            <p id="new-password-hint" className="text-sm text-stone-600">At least 10 characters. You sign in with your email and this password.</p>
+          </div>
+        ) : (
+          <p className="text-sm leading-relaxed text-stone-600">You already have a {BRAND} account with this email, so there is no new password to set.</p>
+        )}
+        {error && <Alert>{error}</Alert>}
+        <button type="submit" className={action} disabled={busy} aria-busy={busy}>{busy ? "One moment…" : button}</button>
+        <p className="text-sm text-stone-600">Not you, or changed your mind? Close this page and nothing happens.</p>
       </form>
     </Card>
   );
@@ -56,12 +159,13 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <div className="mx-auto max-w-md px-5 py-10">
-      <Logo />
-      <h1 className="mb-6 mt-10 text-2xl font-semibold tracking-tight">Verify your claim</h1>
-      <Suspense>
-        <VerifyForm />
-      </Suspense>
+    <div className={cx(display.variable, "theme-gz mx-auto max-w-md px-5 py-10")}>
+      <BrandLogo />
+      <div className="mt-10">
+        <Suspense>
+          <VerifyForm />
+        </Suspense>
+      </div>
     </div>
   );
 }

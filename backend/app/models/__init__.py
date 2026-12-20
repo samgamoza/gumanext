@@ -11,7 +11,7 @@ from app.models.automation import (
 )
 from app.models.business import Business, BusinessContact, BusinessProfile, DiscoveryCampaign, DiscoveryRun
 from app.models.claim import Claim, ClaimLink
-from app.models.customer import Customer, Lead, Plan, Subscription
+from app.models.customer import Customer, Lead, Payment, Plan, Subscription
 from app.models.engagement import (
     Appointment,
     BookingSettings,
@@ -26,12 +26,14 @@ from app.models.factory import AIGeneration, FactoryJob, ProviderUsage
 from app.models.outreach import OutreachCampaign, OutreachEvent, OutreachMessage, OutreachSuppression
 from app.models.platform import AuditLog, DomainEvent, SiteEvent
 from app.models.presence import CustomDomain, Mailbox, MailDomain, PresenceKit
-from app.models.sales import Playbook, PlaybookEnrollment, Prospect, ProspectActivity, ProspectTask
+from app.models.sales import IntegrationCursor, Playbook, PlaybookEnrollment, Prospect, ProspectActivity, ProspectTask
 from app.models.template import Template, TemplateComponent
 from app.models.user import User
-from app.models.website import Deployment, MediaAsset, SeoMetadata, Website, WebsiteContent
+from app.models.website import Deployment, DraftPreview, MediaAsset, SeoMetadata, Website, WebsiteContent
 
 __all__ = [
+    "IntegrationCursor",
+    "Payment",
     "Playbook",
     "PlaybookEnrollment",
     "Prospect",
@@ -67,6 +69,7 @@ __all__ = [
     "ClaimLink",
     "Customer",
     "Deployment",
+    "DraftPreview",
     "DiscoveryCampaign",
     "DiscoveryRun",
     "DomainEvent",

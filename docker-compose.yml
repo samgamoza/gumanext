@@ -1,22 +1,23 @@
-# GumaWeb local stack.   docker compose up --build
+# Gumazeus local stack.   docker compose up --build
 # Host ports are configurable (.env) so the stack can run next to other projects:
-#   Portal  http://localhost:${GW_PORTAL_PORT:-3000}     API docs  http://localhost:${GW_API_PORT:-8000}/docs
-#   Sites   http://localhost:${GW_SITES_PORT:-8080}/<subdomain>/   Mailpit http://localhost:${GW_MAILPIT_PORT:-8025}
-name: gumaweb
+#   Portal  http://${GZ_HOST:-localhost}:${GZ_PORTAL_PORT:-3000}     API docs  http://${GZ_HOST:-localhost}:${GZ_API_PORT:-8000}/docs
+#   Sites   http://${GZ_HOST:-localhost}:${GZ_SITES_PORT:-8080}/<subdomain>/   Mailpit http://${GZ_HOST:-localhost}:${GZ_MAILPIT_PORT:-8025}
+#   On another machine (e.g. a Proxmox VM), set GZ_HOST in .env to the address you browse to it by.
+name: gumazeus
 
 x-api-env: &api-env
   ENVIRONMENT: development
-  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-gumaweb}:${POSTGRES_PASSWORD:-gumaweb}@postgres:5432/${POSTGRES_DB:-gumaweb}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-gumazeus}:${POSTGRES_PASSWORD:-gumazeus}@postgres:5432/${POSTGRES_DB:-gumazeus}
   REDIS_URL: redis://redis:6379/0
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production}
-  CORS_ORIGINS: http://localhost:${GW_PORTAL_PORT:-3000}
-  FRONTEND_URL: http://localhost:${GW_PORTAL_PORT:-3000}
-  API_PUBLIC_URL: http://localhost:${GW_API_PORT:-8000}
-  SITE_URL_TEMPLATE: http://localhost:${GW_SITES_PORT:-8080}/{subdomain}/
+  CORS_ORIGINS: http://${GZ_HOST:-localhost}:${GZ_PORTAL_PORT:-3000}
+  FRONTEND_URL: http://${GZ_HOST:-localhost}:${GZ_PORTAL_PORT:-3000}
+  API_PUBLIC_URL: http://${GZ_HOST:-localhost}:${GZ_API_PORT:-8000}
+  SITE_URL_TEMPLATE: http://${GZ_HOST:-localhost}:${GZ_SITES_PORT:-8080}/{subdomain}/
   EMAIL_BACKEND: smtp
   SMTP_HOST: mailpit
   SMTP_PORT: "1025"
-  FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-admin@gumaweb.io}
+  FIRST_ADMIN_EMAIL: ${FIRST_ADMIN_EMAIL:-admin@gumazeus.io}
   FIRST_ADMIN_PASSWORD: ${FIRST_ADMIN_PASSWORD:-ChangeMe!2026}
   # AI content (Phase 2). `docker compose --profile ai up` starts Ollama; set AI_ENABLED=true in .env.
   AI_ENABLED: ${AI_ENABLED:-false}
@@ -33,30 +34,35 @@ x-api-env: &api-env
   STALWART_USERNAME: ${STALWART_USERNAME:-admin}
   STALWART_SECRET: ${STALWART_SECRET:-}
   STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
-  MAIL_CLIENT_HOST: ${MAIL_CLIENT_HOST:-mail.gumaweb.test}
+  MAIL_CLIENT_HOST: ${MAIL_CLIENT_HOST:-mail.gumazeus.test}
   IMAGE_BACKEND: ${IMAGE_BACKEND:-procedural}
+  # Site pipeline (docs/OUTBOUND_ENGINE_PLAN.md): both off until you want drafts built and owners emailed unattended
+  AUTO_COMPILE_ENABLED: ${AUTO_COMPILE_ENABLED:-false}
+  AUTO_COMPILE_DAILY_LIMIT: ${AUTO_COMPILE_DAILY_LIMIT:-50}
+  OUTBOUND_ENGINE_ENABLED: ${OUTBOUND_ENGINE_ENABLED:-false}
+  OUTBOUND_DAILY_ENROLLMENT_LIMIT: ${OUTBOUND_DAILY_ENROLLMENT_LIMIT:-100}
   LOG_JSON: "false"
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-gumaweb}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gumaweb}
-      POSTGRES_DB: ${POSTGRES_DB:-gumaweb}
-    ports: ["${GW_POSTGRES_PORT:-5432}:5432"]
+      POSTGRES_USER: ${POSTGRES_USER:-gumazeus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gumazeus}
+      POSTGRES_DB: ${POSTGRES_DB:-gumazeus}
+    ports: ["${GZ_POSTGRES_PORT:-5432}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infrastructure/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gumaweb}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gumazeus}"]
       interval: 5s
       retries: 20
 
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--appendonly", "yes"]
-    ports: ["${GW_REDIS_PORT:-6379}:6379"]
+    ports: ["${GZ_REDIS_PORT:-6379}:6379"]
     volumes: [redisdata:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -65,16 +71,16 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.27
-    ports: ["${GW_MAILPIT_PORT:-8025}:8025", "${GW_SMTP_PORT:-1025}:1025"]
+    ports: ["${GZ_MAILPIT_PORT:-8025}:8025", "${GZ_SMTP_PORT:-1025}:1025"]
 
   minio:
     image: minio/minio:RELEASE.2025-09-07T16-13-09Z
     profiles: ["s3"]  # docker compose --profile s3 up   (then STORAGE_BACKEND=s3)
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-gumaweb}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-gumaweb-secret}
-    ports: ["${GW_MINIO_PORT:-9000}:9000", "${GW_MINIO_CONSOLE_PORT:-9001}:9001"]
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-gumazeus}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-gumazeus-secret}
+    ports: ["${GZ_MINIO_PORT:-9000}:9000", "${GZ_MINIO_CONSOLE_PORT:-9001}:9001"]
     volumes: [miniodata:/data]
 
   # Named volumes are initialized root-owned by whichever container mounts them first;
@@ -87,9 +93,10 @@ services:
 
   migrate:
     build: { context: ., dockerfile: backend/Dockerfile }
-    image: gumaweb/api:dev
+    image: gumazeus/api:dev
     environment: *api-env
-    # Migrate, seed plans/templates/admin + fictional demo businesses, then run one factory batch.
+    # Migrate, seed plans/templates/admin + fictional demo businesses, then publish them (demo only:
+    # real batches build private drafts that go live when their owner claims them).
     command: ["sh", "-c", "alembic upgrade head && python -m app.cli seed --demo && python -m app.cli generate --limit 20 --publish"]
     volumes:
       - sites:/srv/generated-sites
@@ -99,10 +106,10 @@ services:
       init-volumes: { condition: service_completed_successfully }
 
   api:
-    image: gumaweb/api:dev
+    image: gumazeus/api:dev
     environment: *api-env
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
-    ports: ["${GW_API_PORT:-8000}:8000"]
+    ports: ["${GZ_API_PORT:-8000}:8000"]
     volumes:
       - ./backend/app:/app/app
       - ./templates:/srv/templates
@@ -114,7 +121,7 @@ services:
 
   # Factory worker: drains the job queue (generate/regenerate/publish) and relays domain events to Redis.
   worker:
-    image: gumaweb/api:dev
+    image: gumazeus/api:dev
     environment: *api-env
     command: ["python", "-m", "app.cli", "worker"]
     healthcheck: { disable: true }  # the image's check probes HTTP :8000; the worker serves none
@@ -130,7 +137,7 @@ services:
   ollama:
     image: ollama/ollama:0.11.10
     profiles: ["ai"]
-    ports: ["${GW_OLLAMA_PORT:-11434}:11434"]
+    ports: ["${GZ_OLLAMA_PORT:-11434}:11434"]
     volumes: [ollama:/root/.ollama]
     healthcheck:
       test: ["CMD", "ollama", "list"]
@@ -150,45 +157,45 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_API_URL: http://localhost:${GW_API_PORT:-8000}
-    ports: ["${GW_PORTAL_PORT:-3000}:3000"]
+        NEXT_PUBLIC_API_URL: http://${GZ_HOST:-localhost}:${GZ_API_PORT:-8000}
+    ports: ["${GZ_PORTAL_PORT:-3000}:3000"]
     depends_on: [api]
 
   sites:
     image: nginx:1.27-alpine
-    ports: ["${GW_SITES_PORT:-8080}:8080"]
+    ports: ["${GZ_SITES_PORT:-8080}:8080"]
     volumes:
       - ./infrastructure/nginx/sites.dev.conf:/etc/nginx/conf.d/default.conf:ro
       - sites:/usr/share/nginx/html:ro
 
   # Custom-domain TLS edge (Phase 5): docker compose --profile domains up
-  # Local test: CADDY_TLS_MODE=internal, then curl -k --resolve yourdomain.ph:${GW_CADDY_HTTPS_PORT}:127.0.0.1 ...
+  # Local test: CADDY_TLS_MODE=internal, then curl -k --resolve yourdomain.ph:${GZ_CADDY_HTTPS_PORT}:127.0.0.1 ...
   caddy:
     image: caddy:2.8-alpine
     profiles: ["domains"]
     environment:
-      GUMAWEB_TLS_ASK_URL: http://api:8000/api/v1/public/domains/tls-check
+      GUMAZEUS_TLS_ASK_URL: http://api:8000/api/v1/public/domains/tls-check
       SITES_UPSTREAM: sites:8080
       CADDY_TLS_MODE: ${CADDY_TLS_MODE:-}
-      ACME_EMAIL: ${ACME_EMAIL:-ops@gumaweb.io}
-    ports: ["${GW_CADDY_HTTP_PORT:-80}:80", "${GW_CADDY_HTTPS_PORT:-443}:443"]
+      ACME_EMAIL: ${ACME_EMAIL:-ops@gumazeus.io}
+    ports: ["${GZ_CADDY_HTTP_PORT:-80}:80", "${GZ_CADDY_HTTPS_PORT:-443}:443"]
     volumes:
       - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
     depends_on: [api, sites]
 
   # Self-hosted mail server for business email (Phase 5). First run: set STALWART_RECOVERY_ADMIN, then
-  # docker compose exec api python -m app.cli mail-bootstrap --hostname mail.gumaweb.test --domain gumaweb.test
+  # docker compose exec api python -m app.cli mail-bootstrap --hostname mail.gumazeus.test --domain gumazeus.test
   stalwart:
     image: stalwartlabs/stalwart:v1
     profiles: ["mail"]
     environment:
       STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
     ports:
-      - "127.0.0.1:${GW_STALWART_ADMIN_PORT:-18080}:8080"  # admin/API: loopback only
-      - "${GW_SMTP_IN_PORT:-2525}:25"
-      - "${GW_SUBMISSIONS_PORT:-4465}:465"
-      - "${GW_IMAPS_PORT:-9993}:993"
+      - "127.0.0.1:${GZ_STALWART_ADMIN_PORT:-18080}:8080"  # admin/API: loopback only
+      - "${GZ_SMTP_IN_PORT:-2525}:25"
+      - "${GZ_SUBMISSIONS_PORT:-4465}:465"
+      - "${GZ_IMAPS_PORT:-9993}:993"
     volumes:
       - stalwart-etc:/etc/stalwart
       - stalwart-data:/var/lib/stalwart

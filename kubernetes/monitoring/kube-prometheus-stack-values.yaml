@@ -4,7 +4,7 @@
 prometheus:
   prometheusSpec:
     retention: 15d
-    # Pick up ServiceMonitors/PrometheusRules from the gumaweb chart (label release=kube-prometheus-stack).
+    # Pick up ServiceMonitors/PrometheusRules from the gumazeus chart (label release=kube-prometheus-stack).
     serviceMonitorSelectorNilUsesHelmValues: false
     ruleSelectorNilUsesHelmValues: false
     storageSpec:

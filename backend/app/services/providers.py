@@ -5,7 +5,7 @@ from __future__ import annotations
 import httpx
 
 from app.core.config import get_settings
-from app.domains.dialer import Dialer, build_dialer
+from app.domains.dialer import Dialer
 from app.domains.publishing.renderer import SiteRenderer
 from app.domains.publishing.storage import LocalSiteStorage, S3SiteStorage, SiteStorage
 from app.services.dns_resolver import DnsResolver, LiveDnsResolver
@@ -14,9 +14,11 @@ from app.services.notifications import (
     ConsoleEmailSender,
     ConsoleSmsSender,
     EmailSender,
+    HttpSmsSender,
     SmsSender,
     SmtpEmailSender,
 )
+from app.services.preview_capture import PreviewCapture, build_capture
 
 
 class Providers:
@@ -29,11 +31,39 @@ class Providers:
         self._dns: DnsResolver | None = None
         self._mail: MailProvider | None = None
         self._dialer: Dialer | None = None
+        self._previews: PreviewCapture | None = None
+        self._payments: object | None = None
+        self._payments_built = False
+
+    @property
+    def payments(self):
+        """The payment gateway, or None when plan changes are manual (PAYMENT_PROVIDER=manual)."""
+        if not self._payments_built:
+            from app.services.payment_gateways import build  # local: it needs httpx and the settings
+
+            self._payments, self._payments_built = build(get_settings()), True
+        return self._payments
+
+    @payments.setter
+    def payments(self, value) -> None:
+        self._payments, self._payments_built = value, True
+
+    @property
+    def previews(self) -> PreviewCapture:
+        if self._previews is None:
+            self._previews = build_capture(get_settings().preview_capture_backend)
+        return self._previews
+
+    @previews.setter
+    def previews(self, value: PreviewCapture) -> None:
+        self._previews = value
 
     @property
     def dialer(self) -> Dialer:
         if self._dialer is None:
-            self._dialer = build_dialer(get_settings().dialer_provider)
+            from app.services.dialers import build  # local: it needs httpx and the settings
+
+            self._dialer = build(get_settings())
         return self._dialer
 
     @dialer.setter
@@ -54,7 +84,8 @@ class Providers:
     @property
     def sms(self) -> SmsSender:
         if self._sms is None:
-            self._sms = ConsoleSmsSender()
+            settings = get_settings()
+            self._sms = HttpSmsSender(settings) if settings.sms_backend == "http" else ConsoleSmsSender()
         return self._sms
 
     @sms.setter

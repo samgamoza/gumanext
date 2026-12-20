@@ -28,13 +28,13 @@ export function Button({
       {...props}
       disabled={props.disabled || busy}
       className={cx(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors active:translate-y-px",
+        "gw-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium",
         size === "sm" ? "h-8 px-3 text-sm" : "h-10 px-4 text-sm",
         VARIANTS[variant],
         className,
       )}
     >
-      {busy && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+      {busy && <span aria-hidden="true" className="size-3.5 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>
   );
@@ -85,7 +85,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 const TONES: Record<string, string> = {
-  green: "bg-brand-50 text-brand-700 ring-brand-100",
+  green: "bg-ok-50 text-ok-700 ring-ok-100",
   amber: "bg-amber-50 text-amber-800 ring-amber-200",
   red: "bg-red-50 text-red-700 ring-red-200",
   blue: "bg-sky-50 text-sky-800 ring-sky-200",
@@ -122,8 +122,8 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 export function Alert({ tone = "red", children }: { tone?: "red" | "green" | "amber"; children: ReactNode }) {
   if (!children) return null;
-  const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-brand-100 bg-brand-50 text-brand-900", amber: "border-amber-200 bg-amber-50 text-amber-900" };
-  return <div role="status" className={cx("rounded-lg border px-3.5 py-2.5 text-sm", styles[tone])}>{children}</div>;
+  const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-ok-100 bg-ok-50 text-ok-900", amber: "border-amber-200 bg-amber-50 text-amber-900" };
+  return <div role="status" className={cx("gw-fade rounded-lg border px-3.5 py-2.5 text-sm", styles[tone])}>{children}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
@@ -153,7 +153,7 @@ export function Td({ children, className }: { children?: ReactNode; className?: 
 
 export function ScoreBar({ value }: { value: number | null }) {
   if (value === null) return <span className="text-stone-400">—</span>;
-  const color = value >= 80 ? "bg-brand-500" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
+  const color = value >= 80 ? "bg-ok-500" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-stone-100">

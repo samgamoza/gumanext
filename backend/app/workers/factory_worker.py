@@ -11,6 +11,7 @@ import logging
 import os
 import signal
 import socket
+import threading
 import time
 import uuid
 from collections.abc import Callable
@@ -21,17 +22,17 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
-from app.core.exceptions import GumaWebError
-from app.domains.website_factory.jobs import JobKind
+from app.core.exceptions import GumazeusError
+from app.domains.website_factory.jobs import HEARTBEAT_SECONDS, JobKind
 from app.models import Business, DomainEvent, FactoryJob, Website
 from app.schemas.website import RegenerateWebsiteRequest
 from app.services.job_queue import JobQueue
 from app.services.publishing_service import PublishingService
+from app.services.site_pipeline import SitePipeline
 from app.services.support import SYSTEM
 from app.services.website_service import WebsiteService
-from app.workflows.website_generation import WebsiteGenerationWorkflow
 
-logger = logging.getLogger("gumaweb.worker")
+logger = logging.getLogger("gumazeus.worker")
 
 Handler = Callable[[Session, Settings, dict[str, Any]], dict[str, Any]]
 
@@ -40,18 +41,12 @@ def _generate(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[
     business = db.get(Business, uuid.UUID(payload["business_id"]))
     if business is None:
         return {"skipped": "business deleted"}
-    website = WebsiteGenerationWorkflow(db, settings).run(business, template_slug=payload.get("template_slug"))
-    published = False
-    if payload.get("publish") and (website.quality_report or {}).get("publishable"):
-        PublishingService(db, settings).publish(website, SYSTEM)
-        published = True
-    result: dict[str, Any] = {"website_id": str(website.id), "quality": website.quality_score, "published": published}
-    if payload.get("source") == "auto_compile":  # a private draft for owner-triggered publishing
-        from app.services import lead_compiler
-
-        result["in_pipeline"] = lead_compiler.draft_built(db, website)
+    built = SitePipeline(db, settings).build(business, template_slug=payload.get("template_slug"),
+                                             publish=payload.get("publish", False),
+                                             owner_name=payload.get("owner_name"))
     db.commit()
-    return result
+    return {"website_id": str(built.website.id), "quality": built.website.quality_score,
+            "published": built.published, "in_pipeline": built.in_pipeline}
 
 
 def _regenerate(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
@@ -141,6 +136,18 @@ def _run_outbound(db: Session, settings: Settings, payload: dict[str, Any]) -> d
     return run_outbound_job(db, settings, payload)
 
 
+def _sync_dialer(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
+    from app.services.dialer_outcomes import run_sync_job
+
+    return run_sync_job(db, settings, payload)
+
+
+def _prepare_draft(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:
+    from app.services.draft_prep import run_prepare_job
+
+    return run_prepare_job(db, settings, payload)
+
+
 HANDLERS: dict[JobKind, Handler] = {
     JobKind.GENERATE_WEBSITE: _generate,
     JobKind.REGENERATE_WEBSITE: _regenerate,
@@ -155,6 +162,8 @@ HANDLERS: dict[JobKind, Handler] = {
     JobKind.RUN_CAMPAIGN: _run_campaign,
     JobKind.SCRUB_SUPPRESSION: _scrub_suppression,
     JobKind.RUN_OUTBOUND: _run_outbound,
+    JobKind.PREPARE_DRAFT: _prepare_draft,
+    JobKind.SYNC_DIALER: _sync_dialer,
 }
 
 
@@ -178,19 +187,36 @@ class FactoryWorker:
                 return False
             job_id = job.id
             started = time.perf_counter()
+            finished = threading.Event()
+            beat = threading.Thread(target=self._heartbeat, args=(job_id, finished), daemon=True,
+                                    name=f"heartbeat-{job_id}")
+            beat.start()
             try:
                 result = HANDLERS[job.kind](db, self.settings, dict(job.payload))
             except Exception as exc:  # noqa: BLE001 - every failure is recorded on the job
+                finished.set()
                 db.rollback()
                 job = db.get(FactoryJob, job_id)
-                level = logging.WARNING if isinstance(exc, GumaWebError) else logging.ERROR
+                level = logging.WARNING if isinstance(exc, GumazeusError) else logging.ERROR
                 logger.log(level, "job %s (%s) failed: %s", job_id, job.kind, exc, exc_info=level == logging.ERROR)
                 queue.fail(job, f"{type(exc).__name__}: {exc}")
                 return True
+            finally:
+                finished.set()
             job = db.get(FactoryJob, job_id)
             result["duration_ms"] = int((time.perf_counter() - started) * 1000)
             queue.complete(job, result)
             return True
+
+    def _heartbeat(self, job_id: uuid.UUID, finished: threading.Event) -> None:
+        """Runs beside a job, on its own session: keeps the job's lock fresh until the job ends, so stale-job
+        recovery only ever takes over jobs whose worker really died."""
+        while not finished.wait(HEARTBEAT_SECONDS):
+            try:
+                with self.session_factory() as db:
+                    JobQueue(db).heartbeat(job_id, self.worker_id)
+            except Exception:  # noqa: BLE001 - a missed beat is retried; it must never stop the job
+                logger.exception("heartbeat for job %s failed", job_id)
 
     def drain(self, max_jobs: int | None = None) -> int:
         processed = 0
@@ -199,7 +225,7 @@ class FactoryWorker:
         return processed
 
     def relay_events(self, batch_size: int = 500) -> int:
-        """Outbox relay: publish unprocessed domain events to the Redis stream `gumaweb:events`."""
+        """Outbox relay: publish unprocessed domain events to the Redis stream `gumazeus:events`."""
         if not self.settings.redis_url:
             return 0
         import redis
@@ -212,7 +238,7 @@ class FactoryWorker:
             ).all()
             for event in events:
                 client.xadd(
-                    "gumaweb:events",
+                    "gumazeus:events",
                     {"id": str(event.id), "type": event.event_type, "aggregate": event.aggregate_type,
                      "aggregate_id": event.aggregate_id, "payload": json.dumps(event.payload, default=str),
                      "occurred_at": event.occurred_at.isoformat()},
@@ -237,6 +263,13 @@ class FactoryWorker:
                 JobQueue(db).enqueue(JobKind.CHECK_DOMAINS, {}, dedupe_key=f"check_domains:{hour}", priority=150)
                 if self.settings.outbound_engine_enabled:  # one playbook pass at a time (single flight)
                     JobQueue(db).enqueue(JobKind.RUN_OUTBOUND, {}, dedupe_key="outbound", priority=120)
+                if self.settings.payment_provider != "manual":  # renewal links, overdue notices, ended plans
+                    from app.services.customer_service import BillingService
+
+                    billing = BillingService(db, self.settings).renewal_tick()
+                    stats.update({f"billing_{k}": v for k, v in billing.items()})
+                if self.settings.dialer_provider == "gumadial":  # the one dialer whose results we pull
+                    JobQueue(db).enqueue(JobKind.SYNC_DIALER, {}, dedupe_key="sync_dialer", priority=120)
                 db.commit()
                 return stats
         except Exception:

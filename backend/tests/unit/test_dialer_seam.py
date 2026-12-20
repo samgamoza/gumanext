@@ -1,4 +1,4 @@
-"""The parked dialer seam: with no dialer connected, Gumaweb behaves as before."""
+"""The parked dialer seam: with no dialer connected, Gumazeus behaves as before."""
 
 from __future__ import annotations
 
@@ -43,5 +43,5 @@ def test_to_e164(stored, expected):
 
 def test_unknown_provider_is_rejected():
     with pytest.raises(ValueError):
-        build_dialer("gumadial")  # not built yet: arrives with its adapter
-    assert external_ref("abc") == "gw:business:abc"
+        build_dialer("gumadial")  # the adapters live in app/services/dialers.py, built from settings
+    assert external_ref("abc") == "gz:business:abc"

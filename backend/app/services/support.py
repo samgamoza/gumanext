@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.domains.audit.actions import AuditAction
 from app.models import AuditLog, DomainEvent, User
 
-logger = logging.getLogger("gumaweb.events")
+logger = logging.getLogger("gumazeus.events")
 
 
 @dataclass(frozen=True)

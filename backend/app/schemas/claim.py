@@ -14,7 +14,7 @@ from app.schemas.common import ORMModel
 class ClaimStart(BaseModel):
     subdomain: str = Field(max_length=63)
     claimant_name: str = Field(min_length=2, max_length=200)
-    claimant_email: EmailStr
+    claimant_email: EmailStr | None = None  # optional when verifying by SMS code
     claimant_phone: str | None = Field(None, max_length=32)
     method: VerificationMethod = VerificationMethod.EMAIL
     evidence: dict[str, Any] = Field(default_factory=dict, description="Registration no., official links, ...")
@@ -25,6 +25,8 @@ class ClaimStart(BaseModel):
     def _phone_for_sms(self) -> ClaimStart:
         if self.method == VerificationMethod.SMS and not self.claimant_phone:
             raise ValueError("claimant_phone is required for SMS verification")
+        if self.method != VerificationMethod.SMS and not self.claimant_email:
+            raise ValueError("claimant_email is required unless you verify by SMS code")
         return self
 
 
@@ -34,6 +36,26 @@ class ClaimStarted(BaseModel):
     method: VerificationMethod
     expires_at: datetime
     message: str
+    sent_to: str | None = None  # the email address, or the last four digits of the mobile number
+    needs_password: bool = True  # False when an account already exists for this email or number
+
+
+class ClaimVerifyInfo(BaseModel):
+    """What an emailed verification link is about to do, shown before the owner confirms."""
+
+    business_name: str
+    address: str  # e.g. my-shop.gumazeus.io
+    claimant_name: str
+    needs_password: bool
+    will_publish: bool  # the site is not public yet and goes public on confirmation
+    needs_review: bool  # our team checks this claim before the owner gets the site
+
+
+class RemovalRequest(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    contact: str = Field(min_length=5, max_length=200, description="A phone number or email we can reply to")
+    reason: str | None = Field(None, max_length=1000)
+    website: str | None = Field(None, description="Honeypot: must be empty")
 
 
 class ClaimVerify(BaseModel):
@@ -62,7 +84,7 @@ class ClaimRead(ORMModel):
     website_id: uuid.UUID | None
     user_id: uuid.UUID | None
     claimant_name: str
-    claimant_email: str
+    claimant_email: str | None
     claimant_phone: str | None
     method: VerificationMethod
     status: ClaimStatus

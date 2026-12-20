@@ -72,7 +72,7 @@ erDiagram
 | Outreach | `outreach_suppressions` | Do-not-contact list: `kind` email or domain, normalized `value`, reason, note, created_by | `uq (kind, value)` |
 | Analytics | `site_events` | Cookieless page views and interactions | `ix (website_id, event_type, occurred_at)` |
 | Audit | `audit_logs` | Who did what, when, from where | `ix action`, `ix (entity_type, entity_id)`, `ix created_at` |
-| Platform | `domain_events` | Transactional outbox (relayed to the Redis stream `gumaweb:events` by workers) | `ix event_type`, `ix processed_at` |
+| Platform | `domain_events` | Transactional outbox (relayed to the Redis stream `gumazeus:events` by workers) | `ix event_type`, `ix processed_at` |
 | Factory (P2) | `factory_jobs` | Durable work queue: kind, payload, status, attempts/backoff, lock owner, result | `ix (status, run_after, priority)`, **partial unique `(dedupe_key) WHERE status IN ('queued','running')`** |
 | CRM (P3) | `contacts` | One person per business: name, email, phone, source, stage, deal value, tags | **partial unique `(business_id, email)` and `(business_id, phone)`**, `ix (business_id, stage)` |
 | CRM (P3) | `contact_activities` | Timeline: form submission, booking, chat, stage change, note/call/email/meeting | `ix contact_id` |
@@ -80,7 +80,7 @@ erDiagram
 | Booking (P3) | `appointments` | Service, start/end (UTC), status, visitor details, hashed manage token | `ix (business_id, starts_at)`, **partial unique `(business_id, starts_at) WHERE status IN ('pending','confirmed')`** |
 | Chatbot (P3) | `chatbot_settings` | Enabled, greeting, hand-off message, lead collection | PK `business_id` |
 | Chatbot (P3) | `knowledge_entries` | Website-derived and owner-written Q&A | `ix business_id` |
-| Chatbot (P3) | `chat_conversations` / `chat_messages` | Sessions (hashed token, lead flag) and messages (strategy, sources, tokens, latency) | `uq session_token_hash`, `ix conversation_id` |
+| Chatbot (P3) | `chat_conversations` / `chat_messages` | Sessions (hashed token, lead flag, `channel` site\|claim, `claim_link_id`, `handoff_requested_at`) and messages (strategy, sources, tokens, latency). `channel=claim` rows are the claim assistant's sales chats (A7c) and never show in the owner's inbox | `uq session_token_hash`, `ix conversation_id`, `ix claim_link_id` |
 | CRM (P4) | `contacts` (+) | `lead_score`, `lead_temperature`, `score_reasons` (explainable lead intelligence) | `ix lead_score` |
 | Automation (P4) | `automation_rules` | Trigger, config, conditions, actions (JSON), enabled, preset key | `ix (business_id, trigger)` |
 | Automation (P4) | `automation_runs` | One row per rule × trigger × subject: status, per-action results | **`uq idempotency_key`** (exactly-once side effects) |

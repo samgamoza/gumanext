@@ -17,17 +17,17 @@ Never deploy application servers unless needed.
 # URL Strategy
 
 ```text
-business-name.gumaweb.io
+business-name.gumazeus.io
 ```
 
 Examples:
 
 ```text
-abc-plumbing.gumaweb.io
+abc-plumbing.gumazeus.io
 
-xyz-construction.gumaweb.io
+xyz-construction.gumazeus.io
 
-smith-dental.gumaweb.io
+smith-dental.gumazeus.io
 ```
 
 ---

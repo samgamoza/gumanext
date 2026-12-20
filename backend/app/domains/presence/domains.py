@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 
 from app.core.exceptions import ValidationFailedError
 
-VERIFY_LABEL = "_gumaweb"
+VERIFY_LABEL = "_gumazeus"
 _LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 # Special-use and internal names that can never be a customer's public domain.
 _RESERVED_TLDS = {"local", "localhost", "test", "example", "invalid", "internal", "lan", "home", "corp", "onion"}
@@ -59,16 +59,16 @@ def normalize_domain(raw: str, *, platform_domain: str) -> str:
 
 
 def verification_record(domain: str, token: str) -> DnsRecord:
-    return DnsRecord("TXT", f"{VERIFY_LABEL}.{domain}", f"gumaweb-verify={token}",
+    return DnsRecord("TXT", f"{VERIFY_LABEL}.{domain}", f"gumazeus-verify={token}",
                      "Proves you own the domain")
 
 
 def is_verified(txt_values: list[str], token: str) -> bool:
-    return f"gumaweb-verify={token}" in {v.strip().strip('"') for v in txt_values}
+    return f"gumazeus-verify={token}" in {v.strip().strip('"') for v in txt_values}
 
 
 def website_records(domain: str, *, cname_target: str, ipv4: str | None) -> list[DnsRecord]:
-    """Point the domain at GumaWeb. The bare domain can't be a CNAME, so it uses an A record."""
+    """Point the domain at Gumazeus. The bare domain can't be a CNAME, so it uses an A record."""
     records = [DnsRecord("CNAME", f"www.{domain}", cname_target, "Serves your website at www")]
     if ipv4:
         records.insert(0, DnsRecord("A", domain, ipv4, "Serves your website at the bare domain"))

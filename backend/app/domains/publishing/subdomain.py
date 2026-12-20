@@ -1,4 +1,4 @@
-"""URL strategy (10-publication-and-hosting): business-name.gumaweb.io"""
+"""URL strategy (10-publication-and-hosting): business-name.gumazeus.io"""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ RESERVED_SUBDOMAINS = frozenset(
     {
         "www", "api", "app", "admin", "portal", "dashboard", "mail", "smtp", "imap", "static", "cdn",
         "assets", "media", "docs", "help", "support", "status", "blog", "grafana", "prometheus", "auth",
-        "login", "claim", "claims", "billing", "gumaweb", "guma", "ns1", "ns2", "ftp", "test", "staging",
+        "login", "claim", "claims", "billing", "gumazeus", "guma", "ns1", "ns2", "ftp", "test", "staging",
         "verify",  # collides with the portal route /claim/verify
     }
 )

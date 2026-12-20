@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.core.exceptions import GumaWebError, NotFoundError, ValidationFailedError
+from app.core.exceptions import GumazeusError, NotFoundError, ValidationFailedError
 from app.domains.integrations.webhooks import (
     WebhookEvent,
     encode_payload,
@@ -26,12 +26,12 @@ from app.models import ApiKey, WebhookDelivery, WebhookEndpoint
 from app.services.job_queue import JobQueue
 from app.services.providers import providers
 
-logger = logging.getLogger("gumaweb.webhooks")
+logger = logging.getLogger("gumazeus.webhooks")
 MAX_KEYS = 10
 MAX_ENDPOINTS = 5
 
 
-class DeliveryFailed(GumaWebError):
+class DeliveryFailed(GumazeusError):
     """Raised inside a webhook job so the job queue retries it with backoff."""
 
     status_code = 502
@@ -127,7 +127,7 @@ class IntegrationService:
         return self.secret(row)
 
     def send_test(self, row: WebhookEndpoint) -> WebhookDelivery:
-        delivery = WebhookDelivery(endpoint_id=row.id, event_type="ping", payload={"message": "Hello from GumaWeb"})
+        delivery = WebhookDelivery(endpoint_id=row.id, event_type="ping", payload={"message": "Hello from Gumazeus"})
         self.db.add(delivery)
         self.db.flush()
         JobQueue(self.db).enqueue(JobKind.DELIVER_WEBHOOK, {"delivery_id": str(delivery.id)}, priority=10,
@@ -159,9 +159,9 @@ class IntegrationService:
                                  require_https=self.settings.environment == "production")
             body = encode_payload(delivery.event_type, delivery.payload, str(delivery.id))
             response = providers.http.post(endpoint.url, content=body, headers={
-                "Content-Type": "application/json", "User-Agent": "GumaWeb-Webhooks/1.0",
-                "GumaWeb-Event": delivery.event_type, "GumaWeb-Delivery": str(delivery.id),
-                "GumaWeb-Signature": sign(self.secret(endpoint), body),
+                "Content-Type": "application/json", "User-Agent": "Gumazeus-Webhooks/1.0",
+                "Gumazeus-Event": delivery.event_type, "Gumazeus-Delivery": str(delivery.id),
+                "Gumazeus-Signature": sign(self.secret(endpoint), body),
             })
             delivery.response_status = response.status_code
             if not 200 <= response.status_code < 300:

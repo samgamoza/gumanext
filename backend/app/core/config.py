@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # --- Application -------------------------------------------------------
-    app_name: str = "GumaWeb"
+    app_name: str = "Gumazeus"  # the staff console and internal identifiers
+    brand_name: str = "GumaNext"  # what owners and the public see (app/core/brand.py)
+    brand_tagline: str = "The Next Step for Every Business"
     environment: Literal["development", "test", "staging", "production"] = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
@@ -27,7 +29,7 @@ class Settings(BaseSettings):
     log_json: bool = False
 
     # --- Persistence -------------------------------------------------------
-    database_url: str = "postgresql+psycopg://gumaweb:gumaweb@localhost:5432/gumaweb"
+    database_url: str = "postgresql+psycopg://gumazeus:gumazeus@localhost:5432/gumazeus"
     database_pool_size: int = 10
     database_echo: bool = False
     redis_url: str | None = None
@@ -42,14 +44,14 @@ class Settings(BaseSettings):
     # --- Public URLs -------------------------------------------------------
     frontend_url: str = "http://localhost:3000"
     api_public_url: str = "http://localhost:8000"
-    # {subdomain} is substituted. Production: https://{subdomain}.gumaweb.io/
+    # {subdomain} is substituted. Production: https://{subdomain}.gumazeus.io/
     site_url_template: str = "http://localhost:8080/{subdomain}/"
-    public_site_domain: str = "gumaweb.io"
+    public_site_domain: str = "gumazeus.io"
 
     # --- Custom domains (Phase 5) ------------------------------------------
     # Owners point www.<domain> here (CNAME) and the bare domain at custom_domain_ipv4 (A record),
     # both reaching the TLS edge (Caddy on-demand certificates, see infrastructure/caddy).
-    custom_domain_cname_target: str = "domains.gumaweb.io"
+    custom_domain_cname_target: str = "domains.gumazeus.io"
     custom_domain_ipv4: str | None = None
     custom_domain_scheme: Literal["https", "http"] = "https"
     max_custom_domains: int = 3
@@ -63,7 +65,7 @@ class Settings(BaseSettings):
     stalwart_url: str = "http://stalwart:8080"
     stalwart_username: str = "admin"
     stalwart_secret: str | None = None
-    mail_client_host: str = "mail.gumaweb.io"  # what owners enter in their mail apps (IMAP/SMTP)
+    mail_client_host: str = "mail.gumazeus.io"  # what owners enter in their mail apps (IMAP/SMTP)
     mailbox_quota_mb: int = 2048
 
     # --- Filesystem / storage ---------------------------------------------
@@ -71,7 +73,7 @@ class Settings(BaseSettings):
     generated_sites_dir: Path = REPO_ROOT / "generated-sites"
     storage_backend: Literal["local", "s3"] = "local"
     s3_endpoint_url: str | None = None
-    s3_bucket: str = "gumaweb-sites"
+    s3_bucket: str = "gumazeus-sites"
     s3_access_key: str | None = None
     s3_secret_key: str | None = None
     s3_region: str = "us-east-1"
@@ -83,8 +85,13 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_password: str | None = None
     smtp_use_tls: bool = False
-    email_from: str = "GumaWeb <hello@gumaweb.io>"
-    sms_backend: Literal["console"] = "console"
+    email_from: str = "Gumazeus <hello@gumazeus.io>"
+    # SMS: "console" only logs (playbook SMS steps are skipped); "http" posts each text to your SMS gateway.
+    sms_backend: Literal["console", "http"] = "console"
+    sms_gateway_url: str | None = None  # receives POST {"to": "+639...", "message": "...", "sender": "..."}
+    sms_gateway_token: str | None = None  # sent as "Authorization: Bearer ..."
+    sms_sender_id: str | None = None
+    sms_inbound_token: str | None = None  # the gateway presents it when it forwards replies (STOP = opt out)
 
     # --- Business rules ----------------------------------------------------
     score_generate_threshold: int = 60
@@ -93,12 +100,14 @@ class Settings(BaseSettings):
     claim_manual_review_threshold: int = 60
     claim_rate_limit_per_hour: int = 5
     claim_link_ttl_days: int = 21  # private claim links in outreach emails (A7); each email issues a fresh one
+    preview_capture_backend: Literal["none", "playwright"] = "none"  # draft preview images for emails (A7b)
+    claim_assistant_enabled: bool = True  # AI chat beside the draft on claim links (A7c); facts-only without AI
     default_country_code: str = "63"  # Philippines
 
     # --- Live discovery (Guma OS port step 3) ------------------------------
     google_maps_api_key: str | None = None  # Places API (New), billing-enabled project
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
-    discovery_user_agent: str = "GumaWebBot/1.0 (+https://gumaweb.io/bot)"
+    discovery_user_agent: str = "GumazeusBot/1.0 (+https://gumazeus.io/bot)"
     discovery_allow_fixture: bool | None = None  # default: on outside production
     discovery_query_delay_seconds: float = 1.5  # pause between campaign queries (Overpass fair use): keep it
 
@@ -113,7 +122,33 @@ class Settings(BaseSettings):
     hunter_cost_micros: int = 0  # your plan's price per request, in millionths (e.g. 49000 = 0.049)
 
     # --- Outbound dialer (parked until GumaDial's Integration API: docs/OUTREACH_DIALER_BRIDGE_PLAN.md) ---
-    dialer_provider: Literal["none"] = "none"  # "gumadial" is added together with its adapter
+    # Payments. "manual": plan changes are free and immediate (no money moves). "paymongo": a paid plan needs a
+    # paid checkout (GCash, Maya, cards), prepaid month by month.
+    payment_provider: Literal["manual", "paymongo"] = "manual"
+    paymongo_secret_key: str | None = None  # sk_test_... or sk_live_...
+    paymongo_webhook_secret: str | None = None  # whsk_..., from the webhook you register with PayMongo
+    paymongo_api_url: str = "https://api.paymongo.com/v1"
+    paymongo_payment_methods: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["gcash", "paymaya", "card"])
+    billing_period_days: int = Field(default=30, ge=1)
+    billing_renewal_notice_days: int = Field(default=5, ge=0)  # the renewal link is emailed this long before
+    billing_grace_days: int = Field(default=5, ge=0)  # unpaid this long after the period ends: back to Free
+
+    # Where AI call agents place calls (playbook `ai_call` steps). "none": those steps are skipped.
+    dialer_provider: Literal["none", "vicidial", "gumadial"] = "none"
+    dialer_inbound_token: str | None = None  # the dialer presents it when it reports a call's result
+    vicidial_api_url: str | None = None  # e.g. https://dialer.example/vicidial/non_agent_api.php
+    vicidial_user: str | None = None  # an API-enabled VICIdial user (level 8+, may modify leads and lists)
+    vicidial_pass: str | None = None
+    vicidial_list_id: str = "999"  # the list the AI agent's campaign dials
+    vicidial_campaign_id: str | None = None
+    vicidial_dnc_campaign_id: str = "SYSTEM_INTERNAL"  # the do-not-call list our opt-outs are added to
+    vicidial_add_to_hopper: bool = True  # dial new leads promptly (the campaign's own calling hours still apply)
+    # Your campaign's own statuses, e.g. {"AIYES": "CONNECTED_INTERESTED"}
+    vicidial_status_map: dict[str, str] = Field(default_factory=dict)
+    gumadial_base_url: str | None = None
+    gumadial_token: str | None = None
+    call_not_interested_cooldown_days: int = Field(default=90, ge=0)
 
     # --- Outbound engine (docs/OUTBOUND_ENGINE_PLAN.md) ---------------------
     auto_compile_enabled: bool = False  # build private draft sites for qualifying discovered businesses, unattended
@@ -158,10 +193,10 @@ class Settings(BaseSettings):
     webhook_disable_after_failures: int = 20
 
     # --- Bootstrap ---------------------------------------------------------
-    first_admin_email: str = "admin@gumaweb.io"
+    first_admin_email: str = "admin@gumazeus.io"
     first_admin_password: str = "ChangeMe!2026"
 
-    @field_validator("cors_origins", mode="before")
+    @field_validator("cors_origins", "paymongo_payment_methods", mode="before")
     @classmethod
     def _split_origins(cls, value: object) -> object:
         if isinstance(value, str):

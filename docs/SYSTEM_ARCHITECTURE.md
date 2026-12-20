@@ -5,15 +5,15 @@
 
 ## 1. Shape of the system
 
-GumaWeb is a **modular monolith**: one FastAPI deployable whose code is split along bounded contexts
+Gumazeus is a **modular monolith**: one FastAPI deployable whose code is split along bounded contexts
 with one-directional dependencies. Each context can be extracted into its own service (doc 18's
 `api / builder / outreach / ...` charts) without rewriting domain logic.
 
 ```text
                          ┌──────────────────────── Kubernetes (guma-core) ─────────────────────────┐
- Business owner ──HTTPS──▶ ingress-nginx ─┬─ app.gumaweb.io ───▶ portal (Next.js 15)               │
-                         │                ├─ api.gumaweb.io ───▶ api (FastAPI, gunicorn/uvicorn)   │
- Site visitor ───HTTPS──▶│                └─ *.gumaweb.io ─────▶ sites (nginx, static files)       │
+ Business owner ──HTTPS──▶ ingress-nginx ─┬─ app.gumazeus.io ───▶ portal (Next.js 15)               │
+                         │                ├─ api.gumazeus.io ───▶ api (FastAPI, gunicorn/uvicorn)   │
+ Site visitor ───HTTPS──▶│                └─ *.gumazeus.io ─────▶ sites (nginx, static files)       │
                          │                                         ▲                              │
                          │  api ──▶ PostgreSQL (+pgvector)          │ RWX volume or MinIO bucket   │
                          │      ──▶ Redis (rate limits, events)     │                              │
@@ -87,12 +87,31 @@ Image Assignment → SEO → Quality Validation → Build*) in `workflows/websit
    `_releases/<sub>/v<n>/` then atomically swaps the live `<sub>/` directory (local) or prefix (S3).
    Keeps 3 releases for rollback. Wildcard DNS + wildcard TLS mean no per-site DNS call.
 
-The nightly `factory-batch` CronJob runs steps 2–8 for the top N candidates
-(`python -m app.cli generate --limit 1000 --publish`, sized to the "1000+ sites/day" goal).
+### 4.1 One path for every site (`services/site_pipeline.py`)
+
+Steps 2–7 always end in a **private draft**; step 8 happens when the owner claims it (owner-triggered publishing,
+`OUTBOUND_ENGINE_PLAN.md` §1.1). `SitePipeline` is the only code that queues or builds a new site:
+
+```text
+lead compiler (discovery) ─┐
+nightly batch / admin / CLI├▶ enqueue ─▶ build ─▶ quality gate ─┬▶ found by us:      prospect + polish ─▶ outreach ─┐
+owner's own request ───────┘                                    ├▶ owner's request:  private link by email ────────┼▶ claim ─▶ LIVE
+                                                                └▶ fails the gate:   held; re-enters once fixed     ┘
+```
+
+* Publishing an unclaimed site takes an explicit `publish=True` (demo data, or a staff decision).
+* `draft_ready()` runs again after every regeneration or content edit, so a fixed draft moves on by itself. Sites
+  that were ever live never re-enter: staff took those down on purpose.
+* An owner's request returns at once; the worker builds it ahead of batches and emails the link. Requested sites are
+  never enrolled in outreach.
+
+The nightly `factory-batch` CronJob queues the top N candidates (`python -m app.cli enqueue --limit 1000`, sized to
+the "1000+ sites/day" goal).
 
 ## 5. Claim-first conversion
 
 ```text
+private draft ──email link──▶ /start/<token> ─┐
 published site ──claim banner──▶ /claim/<sub> ──▶ POST /claims ──(risk score)──▶ email link | SMS OTP
       ▲                                                                         │
       └── republished without banner ◀── ownership transfer ◀── auto (risk < 60) ┴─ manual review (staff)
@@ -131,7 +150,7 @@ management) go to `audit_logs` with actor, role and IP.
 
 **Integrity rule:** generated copy never invents facts. It makes no claims about years in business,
 awards or prices, and it never fabricates testimonials. The testimonial and gallery components
-render nothing until real data exists. Every unclaimed site discloses that GumaWeb created it from
+render nothing until real data exists. Every unclaimed site discloses that Gumazeus created it from
 public information.
 
 ## 8. Key decisions
@@ -180,7 +199,7 @@ business while queued or running. `python -m app.cli worker` runs anywhere (comp
 Each worker loops: claim one due job with `SELECT … FOR UPDATE SKIP LOCKED` → run its handler (`generate_website`,
 `regenerate_website`, `publish_website`) → mark it succeeded, or failed with exponential backoff (30 s × 2^n, capped at
 1 h, up to `max_attempts`). Jobs locked longer than 15 minutes are requeued (crashed worker). The same loop relays
-unprocessed `domain_events` to the Redis stream `gumaweb:events`. Measured on the Docker stack: 7 template-only sites
+unprocessed `domain_events` to the Redis stream `gumazeus:events`. Measured on the Docker stack: 7 template-only sites
 in about 2 s (80–220 ms each).
 
 ### 10.2 AI content pipeline (`agents/content_agent.py`)
@@ -286,7 +305,7 @@ contactability, buying intent in English or Filipino ("how much", "magkano", "ur
 repeat inbound touches, recency (decays after 7 days, penalized after 30), and qualification or deal value. Bands:
 hot ≥ 70, warm ≥ 40, cold, customer (won), closed (lost). Reasons are stored with the score and shown to the owner.
 Crossing into *hot* fires `lead_became_hot`. The CRM list sorts by score. Because recency decays without new touches,
-`gumaweb rescore-leads` refreshes every score without firing alerts. Run it nightly and once after upgrading, so
+`gumazeus rescore-leads` refreshes every score without firing alerts. Run it nightly and once after upgrading, so
 pre-Phase-4 contacts get scored.
 
 ### 12.3 Business automation (`domains/automation/rules.py`, `services/automation_service.py`)
@@ -327,8 +346,8 @@ hang-up never arrives are closed as abandoned after an hour by worker maintenanc
 same engine (`is_test`, no outbound events).
 
 ### 12.5 Integration layer (`domains/integrations/webhooks.py`, `services/integration_service.py`)
-- **API keys** (`gw_live_…`): only the SHA-256 hash is stored, and the key is shown once. A key acts as its owner on the customer API only; staff routes reject the customer role. Keys can be read-only, which blocks non-GET requests. They stop working when the plan loses integrations. Credential, key, webhook and billing changes require a real login session (`human_only`).
-- **Webhooks:** events `lead.captured`, `lead.hot`, `contact.stage_changed`, `appointment.booked`, `appointment.cancelled`, `call.completed` (plus a test `ping`). The body is `{id, type, created, data}`. Headers are `GumaWeb-Event`, `GumaWeb-Delivery` and `GumaWeb-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "t.body")>` (5-minute tolerance). Per-endpoint secrets are derived (`HMAC(server key, endpoint id : version)`), never stored, and rotate by bumping the version.
+- **API keys** (`gz_live_…`): only the SHA-256 hash is stored, and the key is shown once. A key acts as its owner on the customer API only; staff routes reject the customer role. Keys can be read-only, which blocks non-GET requests. They stop working when the plan loses integrations. Credential, key, webhook and billing changes require a real login session (`human_only`).
+- **Webhooks:** events `lead.captured`, `lead.hot`, `contact.stage_changed`, `appointment.booked`, `appointment.cancelled`, `call.completed` (plus a test `ping`). The body is `{id, type, created, data}`. Headers are `Gumazeus-Event`, `Gumazeus-Delivery` and `Gumazeus-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "t.body")>` (5-minute tolerance). Per-endpoint secrets are derived (`HMAC(server key, endpoint id : version)`), never stored, and rotate by bumping the version.
 - **SSRF defence:** http(s) only, no userinfo, every resolved address must be public, HTTPS is required in production, the URL is re-validated at send time against DNS rebinding, and redirects are not followed.
 - **Delivery:** up to 6 attempts with exponential backoff, and the endpoint auto-disables after 20 consecutive failures. Delivery logs are visible in the portal.
 
@@ -375,7 +394,7 @@ Doc 20 Phase 5: generate more than websites. The website, AI assistant and voice
 
 ### 13.2 Custom domains (`domains/presence/domains.py`, `services/domain_service.py`)
 ```text
-owner adds bellavista.ph ─▶ TXT _gumaweb.bellavista.ph = gumaweb-verify=<token> ─▶ verify (dnspython)
+owner adds bellavista.ph ─▶ TXT _gumazeus.bellavista.ph = gumazeus-verify=<token> ─▶ verify (dnspython)
    ─▶ "serve website" ─▶ website.url = https://bellavista.ph/ ─▶ republish (canonical, sitemap)
    ─▶ every publish also writes _d/bellavista.ph/ ─▶ nginx maps Host (bare or www.) to that directory
    ─▶ Caddy on-demand TLS asks GET /public/domains/tls-check?domain=… (200 only if verified and serving)
@@ -402,7 +421,7 @@ owner adds bellavista.ph ─▶ TXT _gumaweb.bellavista.ph = gumaweb-verify=<tok
 - **DNS records.** We show Stalwart's records rather than computing our own. MX, SPF, DKIM and DMARC are marked
   required. "Check DNS" refreshes the records (keys appear and rotate asynchronously) and compares them with
   real DNS.
-- **Passwords** are generated (~96 bits), sent to the mail server and shown to the owner once. GumaWeb never
+- **Passwords** are generated (~96 bits), sent to the mail server and shown to the owner once. Gumazeus never
   stores them.
 - **Limits.** Professional includes 5 mailboxes and Business Plus 20; forwards don't count. `postmaster@` and
   `abuse@` are reserved.

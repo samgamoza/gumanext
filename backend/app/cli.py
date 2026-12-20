@@ -3,8 +3,8 @@
     python -m app.cli seed [--demo]
     python -m app.cli sync-templates
     python -m app.cli create-admin EMAIL PASSWORD
-    python -m app.cli generate [--limit N] [--publish]     # synchronous factory batch (small runs)
-    python -m app.cli enqueue [--limit N] [--no-publish]   # queue a factory batch for the workers
+    python -m app.cli generate [--limit N] [--publish]     # synchronous factory batch: private drafts (small runs)
+    python -m app.cli enqueue [--limit N] [--publish]      # queue a batch of private drafts for the workers
     python -m app.cli worker [--once]                      # factory worker: jobs + event outbox relay
     python -m app.cli dispatch-outreach
     python -m app.cli suppress add|remove|list [VALUE] [--domain] [--reason R] [--note TEXT]
@@ -28,56 +28,48 @@ from app.core.logging import configure_logging
 from app.db.seed import seed_all
 from app.db.session import SessionLocal
 from app.domains.outreach.suppression import SuppressionKind, SuppressionReason
+from app.domains.publishing.enums import DeploymentStatus
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import Business, Website
+from app.models import Business, Deployment, Website
 from app.schemas.website import GenerateBatchRequest
 from app.services.auth_service import AuthService
 from app.services.crm_service import CrmService
 from app.services.outreach_service import OutreachService
 from app.services.prospect_service import ProspectService
 from app.services.publishing_service import PublishingService
+from app.services.site_pipeline import SitePipeline, is_publishable
 from app.services.support import SYSTEM
 from app.services.suppression_service import SuppressionService
 from app.services.template_service import TemplateService
 from app.services.website_service import WebsiteService
 from app.workers.factory_worker import FactoryWorker
-from app.workflows.website_generation import WebsiteGenerationWorkflow
 
-logger = logging.getLogger("gumaweb.cli")
+logger = logging.getLogger("gumazeus.cli")
 
 
 def cmd_generate(limit: int, publish: bool) -> dict[str, int]:
-    """Factory batch: generate (and optionally publish) sites for top-scoring candidates."""
+    """Factory batch in this process: private drafts for the top candidates, or live sites with `publish`."""
     settings = get_settings()
     stats = {"generated": 0, "published": 0, "failed": 0}
     with SessionLocal() as db:
-        has_site = select(Website.business_id)
-        ids = db.scalars(
-            select(Business.id)
-            .where(Business.generate_candidate.is_(True), Business.id.not_in(has_site))
-            .order_by(Business.score.desc())
-            .limit(limit)
-        ).all()
-        for business_id in ids:
+        pipeline = SitePipeline(db, settings)
+        for business_id in pipeline.candidates(limit):
             try:
-                business = db.get(Business, business_id)
-                website = WebsiteGenerationWorkflow(db, settings).run(business)
-                stats["generated"] += 1
-                if publish and (website.quality_report or {}).get("publishable"):
-                    PublishingService(db, settings).publish(website, SYSTEM)
-                    stats["published"] += 1
+                built = pipeline.build(db.get(Business, business_id), publish=publish)
                 db.commit()
+                stats["generated"] += 1
+                stats["published"] += built.published
             except Exception:
                 logger.exception("generation failed for %s", business_id)
                 db.rollback()
                 stats["failed"] += 1
         if publish:
-            # Retry sites generated earlier whose publish failed or was deferred.
-            pending = db.scalars(
-                select(Website).where(Website.status == WebsiteStatus.BLUEPRINT_READY).limit(limit)
-            ).all()
+            # Retry sites whose publishing was asked for and failed. Other drafts are private: never touch them.
+            failed = select(Deployment.website_id).where(Deployment.status == DeploymentStatus.FAILED)
+            pending = db.scalars(select(Website).where(
+                Website.status == WebsiteStatus.BLUEPRINT_READY, Website.id.in_(failed)).limit(limit)).all()
             for website in pending:
-                if not (website.quality_report or {}).get("publishable"):
+                if not is_publishable(website):
                     continue
                 try:
                     PublishingService(db, settings).publish(website, SYSTEM)
@@ -109,7 +101,7 @@ def cmd_suppress(db: Session, args: argparse.Namespace) -> object:
 def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     configure_logging(settings.log_level, settings.log_json)
-    parser = argparse.ArgumentParser(prog="gumaweb")
+    parser = argparse.ArgumentParser(prog="gumazeus")
     sub = parser.add_subparsers(dest="command", required=True)
     seed = sub.add_parser("seed")
     seed.add_argument("--demo", action="store_true", help="also create fictional demo businesses")
@@ -126,11 +118,11 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("rescore-prospects", help="refresh outbound priority scores; engagement decays (nightly)")
     sub.add_parser("outbound-tick", help="run one outbound engine pass now: enroll and send due playbook steps")
     mail = sub.add_parser("mail-bootstrap", help="first-run setup of a fresh Stalwart mail server")
-    mail.add_argument("--hostname", required=True, help="the mail server's public name, e.g. mail.gumaweb.io")
-    mail.add_argument("--domain", required=True, help="the platform's own mail domain, e.g. gumaweb.io")
+    mail.add_argument("--hostname", required=True, help="the mail server's public name, e.g. mail.gumazeus.io")
+    mail.add_argument("--domain", required=True, help="the platform's own mail domain, e.g. gumazeus.io")
     enqueue = sub.add_parser("enqueue")
     enqueue.add_argument("--limit", type=int, default=1000)
-    enqueue.add_argument("--no-publish", action="store_true")
+    enqueue.add_argument("--publish", action="store_true", help="put the sites live without a claim")
     suppress = sub.add_parser("suppress", help="manage the do-not-contact list (email or whole domain)")
     suppress.add_argument("action", choices=["add", "remove", "list", "check"])
     suppress.add_argument("value", nargs="?", help="email address, or a domain with --domain")
@@ -154,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "enqueue":
         with SessionLocal() as db:
             result = WebsiteService(db, settings).enqueue_batch(
-                GenerateBatchRequest(limit=args.limit, publish=not args.no_publish)).model_dump()
+                GenerateBatchRequest(limit=args.limit, publish=args.publish)).model_dump()
     elif args.command == "mail-bootstrap":
         import os
 

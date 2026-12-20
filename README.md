@@ -1,17 +1,17 @@
-# GumaWeb
+# Gumazeus
 
 **Autonomous Website Factory: "We already built your website. Claim it."**
 
-GumaWeb finds local businesses without a website, generates a professional site for each one, publishes
-it at `<business>.gumaweb.io`, invites the owner to claim it for free, and converts claimed sites into
-recurring customers. It is local-first: self-hosted PostgreSQL, Redis, MinIO and SMTP, and local models
+Gumazeus finds local businesses without a website, generates a professional site for each one as a
+private draft, invites the owner to claim it for free, publishes it at `<business>.gumazeus.io` when they do, and
+converts claimed sites into recurring customers. It is local-first: self-hosted PostgreSQL, Redis, MinIO and SMTP, and local models
 (Qwen / DeepSeek via Ollama or vLLM; FLUX/SDXL optional) behind strict quality gates.
 **Status:** Phases 1 (MVP), 2 (Factory Scale), 3 (Platform Expansion: CRM, booking, AI chatbot) and 4 (Automation and integrations:
 lead intelligence, business automation, AI voice receptionist, API keys and signed webhooks) and 5 (Digital
 Presence Factory: presence kit, custom domains, business email on self-hosted Stalwart) are implemented.
 
 ```text
-Directory record → Score → Profile → Template → Content + SEO → QA gate → Publish → Outreach → Claim → Upgrade
+Directory record → Score → Profile → Template → Content + SEO → QA gate → Private draft → Outreach → Claim → Publish → Upgrade
 ```
 
 ## Quick start
@@ -21,11 +21,11 @@ cp .env.example .env
 docker compose up --build
 ```
 
-* Portal: http://localhost:3000. Sign in with `admin@gumaweb.io` / `ChangeMe!2026`.
+* Portal: http://localhost:3000. Sign in with `admin@gumazeus.io` / `ChangeMe!2026`.
 * API docs: http://localhost:8000/docs
 * Generated sites: http://localhost:8080/abc-construction/ (9 demo sites are generated on first start)
 * Captured emails: http://localhost:8025
-* Ports clash with other projects? Set `GW_*_PORT` in `.env`.
+* Ports clash with other projects? Set `GZ_*_PORT` in `.env`.
 * Local AI: `docker compose --profile ai up -d ollama ollama-pull`, then set `AI_ENABLED=true`.
 
 ## Repository

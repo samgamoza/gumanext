@@ -123,7 +123,7 @@ class ChatbotService:
         if session_token:
             conversation = self.db.scalar(select(ChatConversation).where(
                 ChatConversation.session_token_hash == hash_token(session_token),
-                ChatConversation.business_id == business.id))
+                ChatConversation.business_id == business.id, ChatConversation.channel == "site"))
         if conversation is None:
             session_token = generate_url_token()
             visitor = hashlib.sha256(f"{self.settings.jwt_secret_key}|{date.today()}|{ip}".encode()).hexdigest()
@@ -174,11 +174,12 @@ class ChatbotService:
 
     # --- Owner -------------------------------------------------------------------------------
     def conversations(self, business_id: uuid.UUID, limit: int = 100) -> Sequence[ChatConversation]:
-        return self.db.scalars(select(ChatConversation).where(ChatConversation.business_id == business_id)
+        return self.db.scalars(select(ChatConversation).where(ChatConversation.business_id == business_id,
+                                                                ChatConversation.channel == "site")
                                .order_by(ChatConversation.last_message_at.desc()).limit(limit)).all()
 
     def conversation(self, business_id: uuid.UUID, conversation_id: uuid.UUID) -> ChatConversation:
         conv = self.db.get(ChatConversation, conversation_id)
-        if conv is None or conv.business_id != business_id:
+        if conv is None or conv.business_id != business_id or conv.channel != "site":
             raise NotFoundError("Conversation not found")
         return conv

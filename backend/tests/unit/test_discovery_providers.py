@@ -164,12 +164,12 @@ def test_osm_provider_posts_the_query_with_a_user_agent_and_respects_limit():
     elements = [{"type": "node", "id": i, "lat": 10.3, "lon": 123.9, "tags": {"name": f"Bakery {i}"}}
                 for i in range(5)] + [{"type": "node", "id": 99, "tags": {}}]
     client, seen = client_with(overpass_ok(elements))
-    provider = OsmDiscoveryProvider(client, endpoint="https://overpass.test/api", user_agent="GumaWebBot/test")
+    provider = OsmDiscoveryProvider(client, endpoint="https://overpass.test/api", user_agent="GumazeusBot/test")
     found = provider.discover(DiscoveryQuery(category="bakery", city="Cebu City", limit=3))
     assert [b.name for b in found] == ["Bakery 0", "Bakery 1", "Bakery 2"]
     request = seen[0]
     assert request.method == "POST" and str(request.url) == "https://overpass.test/api"
-    assert request.headers["user-agent"] == "GumaWebBot/test"
+    assert request.headers["user-agent"] == "GumazeusBot/test"
     assert '["shop"="bakery"]' in parse_qs(request.content.decode())["data"][0]
 
 

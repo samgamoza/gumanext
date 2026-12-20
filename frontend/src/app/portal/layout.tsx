@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AuthGuard, useUser } from "@/components/auth-guard";
-import { Logo } from "@/components/logo";
+import { BrandLogo } from "@/components/logo";
 import { Button, cx } from "@/components/ui";
 import { logout } from "@/lib/api";
 
@@ -26,7 +26,7 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3.5">
-          <Logo href="/portal" />
+          <BrandLogo href="/portal" />
           <div className="flex items-center gap-3 text-sm text-stone-600">
             <span className="hidden sm:inline">{user.email}</span>
             <Button size="sm" variant="ghost" onClick={logout}>Sign out</Button>
@@ -51,8 +51,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AuthGuard roles={["customer"]}>
-      <Shell>{children}</Shell>
-    </AuthGuard>
+    <div className="theme-gz">
+      <AuthGuard roles={["customer"]}>
+        <Shell>{children}</Shell>
+      </AuthGuard>
+    </div>
   );
 }

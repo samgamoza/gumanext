@@ -33,7 +33,7 @@ from app.domains.website_factory.content_quality import (
 )
 from app.domains.website_factory.enums import ContentSource
 
-logger = logging.getLogger("gumaweb.ai.content")
+logger = logging.getLogger("gumazeus.ai.content")
 
 PROMPT_VERSION = "content-v2"
 AI_SECTIONS = ("hero", "about", "services", "faq", "cta")

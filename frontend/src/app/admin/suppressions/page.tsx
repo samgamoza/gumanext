@@ -15,7 +15,8 @@ const REASONS = [
   { value: "legal", label: "Legal / regulator request" },
 ];
 
-const EMPTY = { kind: "email" as "email" | "domain", value: "", reason: "requested", note: "" };
+type Kind = "email" | "domain" | "phone";
+const EMPTY = { kind: "email" as Kind, value: "", reason: "requested", note: "" };
 
 interface CheckResult { email: string; suppressed: boolean; matched_kind: string | null; matched_value: string | null }
 
@@ -61,7 +62,7 @@ export default function SuppressionsPage() {
   const runCheck = (e: React.FormEvent) => {
     e.preventDefault();
     setChecked(null);
-    api<CheckResult>(`/outreach/suppressions/check?email=${encodeURIComponent(check.trim())}`)
+    api<CheckResult>(`/outreach/suppressions/check?${check.includes("@") ? "email" : "phone"}=${encodeURIComponent(check.trim())}`)
       .then(setChecked)
       .catch((err) => setNotice({ tone: "red", text: err instanceof ApiError ? err.message : "Check failed" }));
   };
@@ -79,13 +80,14 @@ export default function SuppressionsPage() {
           <Card title="Add an entry">
             <form onSubmit={add} className="grid items-start gap-4 sm:grid-cols-2">
               <Field label="Type">
-                <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as "email" | "domain" })}>
+                <Select value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as Kind })}>
                   <option value="email">One email address</option>
                   <option value="domain">A whole domain</option>
+                  <option value="phone">One phone number (texts)</option>
                 </Select>
               </Field>
-              <Field label={form.kind === "domain" ? "Domain" : "Email"} hint={form.kind === "domain" ? "e.g. acme.ph — blocks exactly this domain, not its subdomains." : undefined}>
-                <Input required value={form.value} placeholder={form.kind === "domain" ? "acme.ph" : "owner@acme.ph"}
+              <Field label={form.kind === "domain" ? "Domain" : form.kind === "phone" ? "Phone number" : "Email"} hint={form.kind === "domain" ? "e.g. acme.ph — blocks exactly this domain, not its subdomains." : form.kind === "phone" ? "No more texts to this number." : undefined}>
+                <Input required value={form.value} placeholder={form.kind === "domain" ? "acme.ph" : form.kind === "phone" ? "0917 123 4567" : "owner@acme.ph"}
                   onChange={(e) => setForm({ ...form, value: e.target.value })} />
               </Field>
               <Field label="Reason">
@@ -100,9 +102,9 @@ export default function SuppressionsPage() {
             </form>
           </Card>
         )}
-        <Card title="Is this address blocked?">
+        <Card title="Is this address or number blocked?">
           <form onSubmit={runCheck} className="flex gap-2">
-            <Input required type="email" value={check} placeholder="someone@shop.ph" onChange={(e) => setCheck(e.target.value)} />
+            <Input required aria-label="Email address or phone number" value={check} placeholder="someone@shop.ph or 0917 123 4567" onChange={(e) => setCheck(e.target.value)} />
             <Button type="submit" variant="secondary">Check</Button>
           </form>
           {checked && (

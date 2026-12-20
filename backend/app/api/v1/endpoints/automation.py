@@ -9,7 +9,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, status
 
 from app.api.deps import AppSettings, CustomerUser, DbSession, human_only
-from app.core.exceptions import AuthenticationError, GumaWebError
+from app.core.exceptions import AuthenticationError, GumazeusError
 from app.domains.automation.rules import PRESETS
 from app.domains.billing.entitlements import Feature
 from app.models import (
@@ -232,7 +232,7 @@ def deliveries(user: CustomerUser, db: DbSession, settings: AppSettings) -> list
 
 
 # --- Telephony gateway (server-to-server) ---------------------------------------------------------
-class GatewayDisabled(GumaWebError):
+class GatewayDisabled(GumazeusError):
     status_code = 503
     code = "voice_gateway_disabled"
 

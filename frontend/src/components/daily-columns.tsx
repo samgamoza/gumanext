@@ -7,7 +7,11 @@ import { useState } from "react";
  * (the caller's title names the series), <=24px columns with a 4px rounded data-end, hairline grid,
  * whole-band hover targets with a tooltip, and a table view so values are never chart-only.
  */
-export function DailyColumns({ data, label }: { data: { day: string; value: number }[]; label: string }) {
+export function DailyColumns({ data, label, mark = "brand-600" }: {
+  data: { day: string; value: number }[]; label: string;
+  /** Series hue step. Must pass the dataviz validator on the light surface (brand-600 green, brand-500 violet). */
+  mark?: "brand-600" | "brand-500";
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -59,7 +63,9 @@ export function DailyColumns({ data, label }: { data: { day: string; value: numb
                   {d.value > 0 && (
                     <path
                       d={`M${x},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${colW - 2 * r} q${r},0 ${r},${r} v${h - r} z`}
-                      className={hover === null || hover === i ? "fill-brand-600" : "fill-brand-600/40"}
+                      className={mark === "brand-500"
+                        ? hover === null || hover === i ? "fill-brand-500" : "fill-brand-500/40"
+                        : hover === null || hover === i ? "fill-brand-600" : "fill-brand-600/40"}
                     />
                   )}
                   {/* weekly ticks + both ends; drop a weekly tick that would crowd the end label */}

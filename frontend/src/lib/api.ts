@@ -2,8 +2,8 @@ import type { TokenPair, User } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
-const ACCESS = "gw_access";
-const REFRESH = "gw_refresh";
+const ACCESS = "gz_access";
+const REFRESH = "gz_refresh";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -38,11 +38,35 @@ function describe(detail: unknown): string {
   return "Request failed";
 }
 
+/**
+ * The request never got an answer: the device is offline, the server is unreachable, or it took too long.
+ * Deliberately not an ApiError, so callers that only surface ApiError messages keep their own fallback text.
+ */
+export class NetworkError extends Error {
+  constructor(public kind: "offline" | "timeout", options?: { cause?: unknown }) {
+    super(kind === "timeout" ? "Request timed out" : "Network unavailable");
+    if (options) this.cause = options.cause;
+  }
+}
+
+/** Words for a person, for any error a request can throw. `fallback` covers unexpected failures. */
+export function problemMessage(err: unknown, fallback = "Something went wrong on our side. Please try again in a moment."): string {
+  if (err instanceof NetworkError) {
+    return err.kind === "timeout"
+      ? "This is taking longer than it should. Please try again."
+      : "We're having trouble connecting. Check your internet connection and try again.";
+  }
+  if (err instanceof ApiError && err.status < 500) return err.message;
+  return fallback;
+}
+
 interface RequestOptions {
   method?: string;
   body?: unknown;
   form?: FormData;
   auth?: boolean;
+  /** Abort and throw NetworkError("timeout") after this long. Off unless set (some staff actions run long). */
+  timeoutMs?: number;
 }
 
 async function refreshTokens(): Promise<boolean> {
@@ -63,11 +87,21 @@ export async function api<T>(path: string, opts: RequestOptions = {}, retried = 
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.auth !== false && tokens.access) headers.Authorization = `Bearer ${tokens.access}`;
 
-  const res = await fetch(`${API_URL}/api/v1${path}`, {
-    method: opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET"),
-    headers,
-    body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
-  });
+  const controller = opts.timeoutMs ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), opts.timeoutMs) : null;
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/api/v1${path}`, {
+      method: opts.method ?? (opts.body !== undefined || opts.form ? "POST" : "GET"),
+      headers,
+      body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
+      signal: controller?.signal,
+    });
+  } catch (err) {
+    throw new NetworkError(controller?.signal.aborted ? "timeout" : "offline", { cause: err });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 
   if (res.status === 401 && opts.auth !== false && !retried && (await refreshTokens())) {
     return api<T>(path, opts, true);

@@ -12,28 +12,28 @@ REAL_ZONE = (
     'v1-ed25519-20261122._domainkey.bellavista-demo.ph. IN TXT "v=DKIM1; k=ed25519; h=sha256; '
     'p=vXQaBeTSpa3bZjd1yjbocD+42T6IiOUb+SDKyS7sSw4="\n'
     'bellavista-demo.ph. IN TXT "v=spf1 mx -all"\n'
-    "bellavista-demo.ph. IN MX 10 mail.gumaweb.test.\n"
+    "bellavista-demo.ph. IN MX 10 mail.gumazeus.test.\n"
     '_dmarc.bellavista-demo.ph. IN TXT "v=DMARC1; p=reject; rua=mailto:postmaster@bellavista-demo.ph"\n'
-    "_imaps._tcp.bellavista-demo.ph. IN SRV 0 1 993 mail.gumaweb.test.\n"
-    "mta-sts.bellavista-demo.ph. IN CNAME mail.gumaweb.test.\n"
-    "autoconfig.bellavista-demo.ph. IN CNAME mail.gumaweb.test.\n"
+    "_imaps._tcp.bellavista-demo.ph. IN SRV 0 1 993 mail.gumazeus.test.\n"
+    "mta-sts.bellavista-demo.ph. IN CNAME mail.gumazeus.test.\n"
+    "autoconfig.bellavista-demo.ph. IN CNAME mail.gumazeus.test.\n"
 )
 
 
 def test_parse_real_stalwart_zone():
     records = {(r["type"], r["name"]): r for r in parse_zone(REAL_ZONE)}
     mx = records[("MX", "bellavista-demo.ph")]
-    assert mx["value"] == "mail.gumaweb.test" and mx["priority"] == 10 and mx["required"]
+    assert mx["value"] == "mail.gumazeus.test" and mx["priority"] == 10 and mx["required"]
     dkim = records[("TXT", "v1-ed25519-20261122._domainkey.bellavista-demo.ph")]
     assert dkim["value"].startswith("v=DKIM1; k=ed25519") and '"' not in dkim["value"] and dkim["required"]
     assert records[("TXT", "_dmarc.bellavista-demo.ph")]["required"]
     assert records[("CNAME", "autoconfig.bellavista-demo.ph")]["required"] is False
-    assert records[("SRV", "_imaps._tcp.bellavista-demo.ph")]["value"] == "0 1 993 mail.gumaweb.test"
+    assert records[("SRV", "_imaps._tcp.bellavista-demo.ph")]["value"] == "0 1 993 mail.gumazeus.test"
 
 
 def test_missing_records_compares_published_dns():
     records = parse_zone(REAL_ZONE)
-    published = {("MX", "bellavista-demo.ph"): [(10, "mail.gumaweb.test")],
+    published = {("MX", "bellavista-demo.ph"): [(10, "mail.gumazeus.test")],
                  ("TXT", "bellavista-demo.ph"): ["v=spf1 mx -all", "google-site-verification=x"]}
     missing = missing_records(records, lambda t, n: published.get((t, n), []))
     assert missing == ["TXT v1-ed25519-20261122._domainkey.bellavista-demo.ph", "TXT _dmarc.bellavista-demo.ph"]

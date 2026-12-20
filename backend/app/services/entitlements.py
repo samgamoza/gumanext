@@ -15,7 +15,7 @@ from app.models import BookingSettings, ChatbotSettings, Customer, Plan
 from app.repositories.repositories import CustomerRepository, WebsiteRepository
 from app.services.support import Actor
 
-logger = logging.getLogger("gumaweb.entitlements")
+logger = logging.getLogger("gumazeus.entitlements")
 
 
 def plan_for_business(db: Session, business_id: uuid.UUID) -> tuple[dict[str, Any], str]:

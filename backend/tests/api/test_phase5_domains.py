@@ -29,7 +29,7 @@ def _owner(client, published_site, plan="professional"):
 
 
 def _txt(domain: dict) -> dict:
-    return next(r for r in domain["records"] if r["type"] == "TXT" and r["name"].startswith("_gumaweb."))
+    return next(r for r in domain["records"] if r["type"] == "TXT" and r["name"].startswith("_gumazeus."))
 
 
 @pytest.mark.parametrize("raw,expected", [
@@ -39,19 +39,19 @@ def _txt(domain: dict) -> dict:
     ("tubero-ñino.ph", "xn--tubero-ino-z9a.ph"),
 ])
 def test_domains_are_normalized(raw, expected):
-    assert normalize_domain(raw, platform_domain="gumaweb.io") == expected
+    assert normalize_domain(raw, platform_domain="gumazeus.io") == expected
 
 
-@pytest.mark.parametrize("raw", ["localhost", "10.0.0.1", "shop.local", "x.gumaweb.io", "gumaweb.io",
+@pytest.mark.parametrize("raw", ["localhost", "10.0.0.1", "shop.local", "x.gumazeus.io", "gumazeus.io",
                                  "user@host.ph", "host.ph:8080", "-bad.ph", "nodot", "a..b.ph", "x" * 64 + ".ph"])
 def test_unservable_domains_are_rejected(raw):
     with pytest.raises(ValidationFailedError):
-        normalize_domain(raw, platform_domain="gumaweb.io")
+        normalize_domain(raw, platform_domain="gumazeus.io")
 
 
 def test_verification_record_matching():
-    assert is_verified(['"gumaweb-verify=abc"', "other"], "abc")
-    assert not is_verified(["gumaweb-verify=abcd"], "abc")
+    assert is_verified(['"gumazeus-verify=abc"', "other"], "abc")
+    assert not is_verified(["gumazeus-verify=abcd"], "abc")
 
 
 def test_connect_verify_and_serve_website(client, published_site, settings, db):

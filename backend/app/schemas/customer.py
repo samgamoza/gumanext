@@ -6,8 +6,9 @@ from typing import Any
 
 from pydantic import BaseModel, EmailStr, Field
 
-from app.domains.billing.enums import PlanCode, SubscriptionStatus
+from app.domains.billing.enums import PaymentPurpose, PaymentStatus, PlanCode, SubscriptionStatus
 from app.domains.customers.enums import CustomerStatus
+from app.schemas.analytics import DailyCount
 from app.schemas.common import ORMModel
 
 
@@ -41,6 +42,27 @@ class SubscriptionRead(ORMModel):
 
 class ChangePlanRequest(BaseModel):
     plan: PlanCode
+
+
+class PaymentRead(ORMModel):
+    id: uuid.UUID
+    plan_code: PlanCode
+    purpose: PaymentPurpose
+    status: PaymentStatus
+    amount_cents: int
+    currency: str
+    checkout_url: str | None
+    paid_at: datetime | None
+    created_at: datetime
+
+
+class BillingRead(BaseModel):
+    """What the portal needs to show billing: is online payment on, what is in force, what is waiting to be paid."""
+
+    online_payment: bool  # False: plans are changed directly, with no payment
+    subscription: SubscriptionRead
+    pending_payment: PaymentRead | None
+    payments: list[PaymentRead]  # paid ones, newest first
 
 
 class CustomerProfileUpdate(BaseModel):
@@ -79,6 +101,8 @@ class DashboardStats(BaseModel):
     page_views_30d: int
     leads_30d: int
     phone_clicks_30d: int
+    # One entry per UTC day for the last 30 days, oldest first, zero-filled (the portal's visits chart).
+    page_views_daily: list[DailyCount] = Field(default_factory=list)
 
 
 class SeoSummary(BaseModel):

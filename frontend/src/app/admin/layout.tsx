@@ -14,9 +14,12 @@ const NAV = [
   { href: "/admin/websites", label: "Websites" },
   { href: "/admin/jobs", label: "Factory jobs" },
   { href: "/admin/claims", label: "Claims" },
-  { href: "/admin/outreach", label: "Outreach" },
+  { href: "/admin/pipeline", label: "Pipeline" },
+  { href: "/admin/outreach", label: "Email campaigns" },
   { href: "/admin/suppressions", label: "Do-not-contact" },
   { href: "/admin/templates", label: "Templates" },
+  { href: "/admin/activity", label: "Activity log" },
+  { href: "/admin/users", label: "Users", adminOnly: true },
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -30,7 +33,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <Button size="sm" variant="ghost" onClick={logout} className="md:hidden">Sign out</Button>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:pb-0">
-          {NAV.map((item) => {
+          {NAV.filter((item) => !("adminOnly" in item) || user.role === "admin").map((item) => {
             const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
             return (
               <Link key={item.href} href={item.href} className={cx(

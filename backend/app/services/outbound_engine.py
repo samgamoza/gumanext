@@ -12,8 +12,11 @@ its dedupe key), or on demand from the admin API / CLI. Each pass:
 
 Guardrails: quiet hours and the weekly touch cap defer a message (it goes out on a later pass); at most one message
 per prospect per pass; suppression is checked again at send time; a channel the prospect can't be reached on skips
-its step. Every email is an outreach message of the playbook's campaign, so open/click tracking, unsubscribe,
-the C1 timeline and stage moves all work unchanged.
+its step. `ai_call` steps hand the prospect to the dialer (`DIALER_PROVIDER`), whose AI agents place the call
+within the dialer's own calling hours and pacing; the result comes back through `services/dialer_outcomes.py`.
+Texts need an SMS gateway (`SMS_BACKEND=http`) and a mobile number that has not opted out; without a gateway their
+steps are skipped. Every email, text or call is an outreach message of the playbook's campaign, so tracking,
+unsubscribe, the C1 timeline and stage moves all work unchanged.
 """
 
 from __future__ import annotations
@@ -23,17 +26,20 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
+from app.domains.dialer import CallOutcome
 from app.domains.outreach.enums import CampaignStatus, MessageStatus, OutreachChannel, OutreachEventType
-from app.domains.outreach.sequence import render_message
+from app.domains.outreach.sequence import EMAIL_RETRY_AFTER, render_message
 from app.domains.sales import CLOSED_STAGES, CONVERTED_STAGES, ActivityType
 from app.domains.sales.playbooks import DEFAULT_PLAYBOOK, Facts, decide, in_quiet_hours
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import (
     Business,
+    DraftPreview,
     OutreachCampaign,
     OutreachEvent,
     OutreachMessage,
@@ -49,9 +55,10 @@ from app.services.claim_service import CLAIMABLE_DRAFT_STATES
 from app.services.lead_compiler import day_start
 from app.services.outreach_service import OutreachService
 from app.services.prospect_service import ProspectService
+from app.services.providers import providers
 
-logger = logging.getLogger("gumaweb.outbound")
-TOUCH_TYPES = (ActivityType.EMAIL_SENT,)  # SMS joins with its gateway (A4)
+logger = logging.getLogger("gumazeus.outbound")
+TOUCH_TYPES = (ActivityType.EMAIL_SENT, ActivityType.SMS_SENT)  # calls are paced by the dialer, not this cap
 
 
 def _utc(value: datetime) -> datetime:
@@ -65,7 +72,7 @@ class OutboundEngine:
         self.now = now or datetime.now(UTC)
         self.outreach = OutreachService(db, settings)
         self.stats: dict[str, int] = {"enrolled": 0, "sent": 0, "failed": 0, "skipped": 0, "deferred": 0,
-                                      "tasks": 0, "stopped": 0, "completed": 0}
+                                      "tasks": 0, "stopped": 0, "completed": 0, "errors": 0}
 
     # --- Playbooks ---------------------------------------------------------------------------------
     def ensure_default_playbook(self) -> Playbook:
@@ -88,14 +95,26 @@ class OutboundEngine:
         playbook = self.ensure_default_playbook()
         if playbook.active:
             self.enroll(playbook)
+        self.db.commit()
         active = self.db.execute(
-            select(PlaybookEnrollment, Playbook).join(Playbook, Playbook.id == PlaybookEnrollment.playbook_id)
+            select(PlaybookEnrollment.id, PlaybookEnrollment.playbook_id)
+            .join(Playbook, Playbook.id == PlaybookEnrollment.playbook_id)
             .where(PlaybookEnrollment.status == EnrollmentStatus.ACTIVE, Playbook.active.is_(True))
             .order_by(PlaybookEnrollment.enrolled_at)
         ).all()
-        for enrollment, book in active:
-            self.advance(enrollment, book)
-        self.db.commit()
+        # Each prospect is its own transaction: an email that left is recorded before the next prospect is
+        # touched, so one prospect's error (or a crash mid-pass) can never undo that record and send it again.
+        for enrollment_id, playbook_id in active:
+            try:
+                enrollment = self.db.get(PlaybookEnrollment, enrollment_id)
+                book = self.db.get(Playbook, playbook_id)
+                if enrollment is not None and book is not None:
+                    self.advance(enrollment, book)
+                self.db.commit()
+            except Exception:  # noqa: BLE001 - one prospect must not stop the pass; it is tried again next pass
+                self.db.rollback()
+                self.stats["errors"] += 1
+                logger.exception("outbound: enrollment %s failed", enrollment_id)
         logger.info("outbound tick: %s", self.stats)
         return self.stats
 
@@ -107,9 +126,13 @@ class OutboundEngine:
         if room <= 0:
             return 0
         already = select(PlaybookEnrollment.prospect_id).where(PlaybookEnrollment.playbook_id == playbook.id)
-        # A live unclaimed site (earlier flow) or a private draft, which emails reach by a private claim link.
+        # A live unclaimed site (earlier flow), or a private draft that passed the polish review (A7b), which
+        # emails reach by a private claim link.
+        ready_drafts = select(DraftPreview.website_id).where(DraftPreview.ready.is_(True))
         claimable = select(Website.business_id).where(
-            Website.status.in_([WebsiteStatus.PUBLISHED, *CLAIMABLE_DRAFT_STATES]), Website.is_claimed.is_(False))
+            Website.is_claimed.is_(False),
+            or_(Website.status == WebsiteStatus.PUBLISHED,
+                Website.status.in_(CLAIMABLE_DRAFT_STATES) & Website.id.in_(ready_drafts)))
         manual_queue = exists().where(OutreachMessage.business_id == Prospect.business_id,
                                       OutreachMessage.status == MessageStatus.SCHEDULED)
         stmt = (ProspectService(self.db).ready_query(self.now)
@@ -146,7 +169,8 @@ class OutboundEngine:
         touched = False
         for index, step in enumerate(playbook.steps):
             key = step["key"]
-            if key in done:
+            previous = done.get(key)
+            if previous is not None and not self._retry_due(previous):
                 continue
             decision = decide(step, facts)
             if decision.action == "wait":
@@ -156,23 +180,25 @@ class OutboundEngine:
                 self.stats["skipped"] += 1
                 continue
             channel = step["channel"]
-            if channel == "sms":
-                done[key] = self._outcome("skipped", reason="sms_unavailable")
-                self.stats["skipped"] += 1
-            elif channel == "call_task":
+            if channel == "call_task":
                 done[key] = self._call_task(step, prospect, business)
-            elif "email" not in (prospect.channels or []) or website is None:
-                done[key] = self._outcome("skipped", reason="no email channel")
+            elif reason := self._unreachable(channel, prospect, business, website):
+                done[key] = self._outcome("skipped", reason=reason)
                 self.stats["skipped"] += 1
-            elif quiet or touched or touches >= self.settings.outbound_max_touches_per_week:
+            # Held back by quiet hours and the caps, except what they asked for on a call, and handing a
+            # prospect to the dialer: the dialer has its own calling hours, pacing and retries.
+            elif step["when"] != "call_interested" and channel != "ai_call" and (
+                    quiet or touched or touches >= self.settings.outbound_max_touches_per_week):
                 self.stats["deferred"] += 1  # not recorded: tried again on a later pass
             else:
-                done[key] = self._email(playbook, step, index, business, website)
-                if done[key]["status"] == "sent":
+                done[key] = self._message(playbook, step, index, prospect, business, website, previous)
+                enrollment.steps_done = dict(done)
+                self.db.commit()  # the attempt is on record before anything else can fail
+                if done[key]["status"] == "sent" and channel != "ai_call":
                     touches += 1
                     touched = True
         enrollment.steps_done = done
-        if all(step["key"] in done for step in playbook.steps):
+        if all(done.get(step["key"], {}).get("status") not in (None, "retrying") for step in playbook.steps):
             self._finish(enrollment, EnrollmentStatus.COMPLETED, "all_steps")
 
     # --- Pieces ------------------------------------------------------------------------------------
@@ -192,28 +218,64 @@ class OutboundEngine:
                 OutreachEvent.event_type == OutreachEventType.EMAIL_OPENED))}
             opened = {key for key, mid in message_ids.items() if str(mid) in opened_ids}
         click, claim = firsts.get(ActivityType.LINK_CLICKED), firsts.get(ActivityType.CLAIM_STARTED)
+        calls = self.db.execute(
+            select(ProspectActivity.occurred_at, ProspectActivity.data)
+            .where(ProspectActivity.prospect_id == prospect.id, ProspectActivity.type == ActivityType.CALL,
+                   ProspectActivity.occurred_at >= enrolled_at).order_by(ProspectActivity.occurred_at)).all()
+        interested = next((_utc(at) for at, data in calls
+                           if (data or {}).get("outcome") == CallOutcome.INTERESTED.value), None)
         return Facts(now=self.now, enrolled_at=enrolled_at, done=done, opened_refs=frozenset(opened),
                      first_click_at=_utc(click) if click else None,
                      first_claim_start_at=_utc(claim) if claim else None,
-                     engaged=bool(firsts), score=prospect.score)
+                     engaged=bool(firsts) or interested is not None, score=prospect.score,
+                     interested_call_at=interested)
 
     def _outcome(self, status: str, **extra: Any) -> dict[str, Any]:
         return {"status": status, "at": self.now.isoformat(), **{k: v for k, v in extra.items() if v is not None}}
 
-    def _email(self, playbook: Playbook, step: dict[str, Any], index: int, business: Business,
-               website: Website) -> dict[str, Any]:
+    def _retry_due(self, outcome: dict[str, Any]) -> bool:
+        """A failed email that still has attempts left, and whose wait is over."""
+        return outcome.get("status") == "retrying" and self.now >= _utc(datetime.fromisoformat(outcome["retry_at"]))
+
+    def _unreachable(self, channel: str, prospect: Prospect, business: Business | None,
+                     website: Website | None) -> str | None:
+        """Why this prospect can't get an email or a text at all (the step is skipped), or None."""
+        if business is None or website is None:
+            return f"no {channel} channel"
+        if channel == "email":
+            return None if "email" in (prospect.channels or []) else "no email channel"
+        if channel == "ai_call":
+            if providers.dialer.name == "none":
+                return "dialer_unavailable"
+            return None if self.outreach.call_recipient(business) else "no phone channel"
+        if self.settings.sms_backend == "console":
+            return "sms_unavailable"  # no gateway configured
+        return None if self.outreach.sms_recipient(business) else "no mobile number"
+
+    def _message(self, playbook: Playbook, step: dict[str, Any], index: int, prospect: Prospect,
+                 business: Business, website: Website, previous: dict[str, Any] | None = None) -> dict[str, Any]:
         campaign = self.db.get(OutreachCampaign, playbook.campaign_id) if playbook.campaign_id else None
         if campaign is None:
             self.stats["skipped"] += 1
             return self._outcome("skipped", reason="playbook has no campaign")
-        message = self.outreach.send_now(campaign, business, website, step=index, subject=step["subject"],
-                                         body=step["body"], now=self.now)
-        if message is None:
+        if step["channel"] == "ai_call":
+            message = self.outreach.push_call(campaign, business, website, step=index, now=self.now,
+                                              script=step.get("script", ""), score=prospect.score,
+                                              reasons=prospect.score_reasons)
+        else:
+            message = self.outreach.send_now(campaign, business, website, step=index, body=step["body"],
+                                             subject=step.get("subject", ""),
+                                             channel=OutreachChannel(step["channel"]), now=self.now)
+        if message is None or message.status is MessageStatus.SKIPPED:
             self.stats["skipped"] += 1
-            return self._outcome("skipped", reason="suppressed or claimed")
+            return self._outcome("skipped", reason=(message.error if message else None) or "suppressed or claimed")
         if message.status is MessageStatus.FAILED:
             self.stats["failed"] += 1
-            return self._outcome("failed", message_id=str(message.id), reason=(message.error or "")[:200])
+            attempts = int((previous or {}).get("attempts", 0)) + 1
+            retry_at = (self.now + EMAIL_RETRY_AFTER[attempts - 1]).isoformat() \
+                if attempts <= len(EMAIL_RETRY_AFTER) else None
+            return self._outcome("retrying" if retry_at else "failed", message_id=str(message.id),
+                                 reason=(message.error or "")[:200], attempts=attempts, retry_at=retry_at)
         self.stats["sent"] += 1
         return self._outcome("sent", message_id=str(message.id))
 
@@ -221,7 +283,7 @@ class OutboundEngine:
         if "phone" not in (prospect.channels or []):
             self.stats["skipped"] += 1
             return self._outcome("skipped", reason="no phone channel")
-        title = render_message(step["title"], "", {"business_name": business.name,
+        title = render_message(step["title"], "", {"brand": BRAND, "business_name": business.name,
                                                    "city": business.city or ""})[0][:200]
         task = ProspectTask(prospect_id=prospect.id, title=title, due_at=self.now,
                             assignee_user_id=prospect.owner_user_id)

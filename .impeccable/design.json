@@ -1,0 +1,187 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T00:00:00Z",
+  "title": "Design System: GumaNext",
+  "extensions": {
+    "scope": "Public landing page only (frontend/src/app/page.tsx, the .gw-landing root). The admin dashboard, customer portal and claim pages use an older system in the same globals.css (brand-*, ok-*, coral-*, sand-*, cream-*, cocoa-*, ink, paper, line) and are not part of this world.",
+    "colorMeta": {
+      "night-950": { "role": "neutral", "displayName": "Night Deep", "canonical": "#0c0518", "tonalRamp": ["#0c0518", "#130727", "#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#ddd2ee"] },
+      "night-900": { "role": "neutral", "displayName": "Night Ground", "canonical": "#130727", "tonalRamp": ["#0c0518", "#130727", "#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#ddd2ee"] },
+      "night-800": { "role": "neutral", "displayName": "Night Panel", "canonical": "#1c0c3a", "tonalRamp": ["#0c0518", "#130727", "#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#ddd2ee"] },
+      "night-700": { "role": "neutral", "displayName": "Night Chip", "canonical": "#2a1454", "tonalRamp": ["#0c0518", "#130727", "#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#ddd2ee"] },
+      "night-600": { "role": "neutral", "displayName": "Night Line", "canonical": "#3b2073", "tonalRamp": ["#0c0518", "#130727", "#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#ddd2ee"] },
+      "night-500": { "role": "neutral", "displayName": "Night Muted", "canonical": "#55359a", "tonalRamp": ["#0c0518", "#130727", "#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#ddd2ee"] },
+      "dawn-50": { "role": "neutral", "displayName": "Dawn", "canonical": "#fbf5ec", "tonalRamp": ["#2a2118", "#54463a", "#85735f", "#b5a48e", "#d9cbb6", "#ecdfcc", "#f5ecdd", "#fbf5ec"] },
+      "dawn-200": { "role": "neutral", "displayName": "Dawn Soft", "canonical": "#ddd2ee", "tonalRamp": ["#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#c3b5dd", "#ddd2ee", "#f1ecf8"] },
+      "dawn-300": { "role": "neutral", "displayName": "Dawn Quiet", "canonical": "#c3b5dd", "tonalRamp": ["#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#c3b5dd", "#ddd2ee", "#f1ecf8"] },
+      "dawn-400": { "role": "neutral", "displayName": "Dawn Faint", "canonical": "#a493c6", "tonalRamp": ["#1c0c3a", "#2a1454", "#3b2073", "#55359a", "#a493c6", "#c3b5dd", "#ddd2ee", "#f1ecf8"] },
+      "mango-400": { "role": "primary", "displayName": "Mango", "canonical": "#f1b93b", "tonalRamp": ["#2e2005", "#5c4109", "#8f6610", "#c08c1c", "#f1b93b", "#f7cf6a", "#fbe3a3", "#fdf3d6"] },
+      "mango-300": { "role": "primary", "displayName": "Mango Light", "canonical": "#f7cf6a", "tonalRamp": ["#2e2005", "#5c4109", "#8f6610", "#c08c1c", "#f1b93b", "#f7cf6a", "#fbe3a3", "#fdf3d6"] },
+      "ribbon-coral": { "role": "secondary", "displayName": "Ribbon Coral", "canonical": "#f0785a", "tonalRamp": ["#33110a", "#6b2415", "#a53c25", "#d55a3c", "#f0785a", "#f59f89", "#f9c6b9", "#fdeae5"] },
+      "ribbon-rose": { "role": "secondary", "displayName": "Ribbon Rose", "canonical": "#cf4a66", "tonalRamp": ["#2e0a13", "#5e1626", "#91263f", "#b63a55", "#cf4a66", "#df8094", "#edb5c1", "#f9e5e9"] },
+      "ribbon-violet": { "role": "secondary", "displayName": "Ribbon Violet", "canonical": "#7440e6", "tonalRamp": ["#160a33", "#2c1466", "#4a1fb0", "#5f30cf", "#7440e6", "#9a75ee", "#c4b0f6", "#ebe3fc"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The hero headline only. 2.6rem on phones, 3.75rem from 640px, 4.1rem from 1024px." },
+      "headline": { "displayName": "Headline", "purpose": "One per section. 2.25rem on phones, 3rem from 640px." },
+      "title": { "displayName": "Title", "purpose": "Entry routes, plan names and prices, sample site names." },
+      "body-lead": { "displayName": "Body Lead", "purpose": "The paragraph under a headline; question summaries at weight 600." },
+      "body": { "displayName": "Body", "purpose": "Supporting copy, plan descriptions, answers, footer links." },
+      "label": { "displayName": "Label", "purpose": "Form labels, navigation, chips, footer headings. 0.75rem for captions and sample notes." }
+    },
+    "shadows": [
+      { "name": "capsule", "value": "0 12px 30px -12px rgb(0 0 0 / 0.7)", "purpose": "The sticky navigation capsule." },
+      { "name": "frame", "value": "0 30px 60px -24px rgb(0 0 0 / 0.8)", "purpose": "The browser frame in the hero." },
+      { "name": "phone", "value": "0 24px 48px -16px rgb(0 0 0 / 0.85)", "purpose": "The phone in the hero." },
+      { "name": "dot-halo", "value": "0 0 0 6px rgb(241 185 59 / 0.2)", "purpose": "The glow around the route dot." },
+      { "name": "panel-ring", "value": "inset 0 0 0 1px rgb(255 255 255 / 0.1)", "purpose": "Hairline ring on every night panel, chip and tag." }
+    ],
+    "gradients": [
+      { "name": "hero-glow", "value": "radial-gradient(60% 60% at 70% 35%, rgb(116 64 230 / 0.55), transparent 70%), radial-gradient(45% 45% at 25% 80%, rgb(240 120 90 / 0.35), transparent 70%)", "purpose": "Light behind the hero scene, blurred 40px. The only glow on the page." },
+      { "name": "closing-band", "value": "linear-gradient(120deg, #b63a55 0%, #7a2f9f 45%, #4a1fb0 100%)", "purpose": "Fill of the closing band. Literal stops, darker than the ribbon tokens." },
+      { "name": "ticker-fade", "value": "linear-gradient(to right, transparent, black 8%, black 92%, transparent)", "purpose": "Mask that fades the ticker at both edges." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The one curve for everything that arrives or moves." },
+      { "name": "gw-rise", "value": "0.7s ease-out-expo both; from opacity 0, translateY(0.5rem), blur(3px); 70ms stagger in groups", "purpose": "Entrance of route artifacts." },
+      { "name": "gw-route-dot", "value": "left 0.9s ease-out-expo", "purpose": "The mango dot sliding between route stops; stops advance every 4.2s until tapped." },
+      { "name": "gw-hero-loop", "value": "11s infinite: gw-bubble (message arrives), gw-tap (mango ring), gw-open (clip-path from link preview to full screen)", "purpose": "The hero's one authored moment." },
+      { "name": "gw-ticker", "value": "48s linear infinite, translateX(-50%), paused on hover", "purpose": "The trades ticker." },
+      { "name": "gw-caret", "value": "1.1s steps(1) infinite", "purpose": "Blinking caret in the edit demo." },
+      { "name": "toggle-rotate", "value": "transform 0.3s ease-out-expo, rotate(45deg)", "purpose": "Question plus icon when open." },
+      { "name": "reduced-motion", "value": "all of the above apply only under prefers-reduced-motion: no-preference", "purpose": "Resting state is the message with its link preview." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Mango Button",
+      "kind": "button",
+      "refersTo": "button-mango",
+      "description": "The one primary action on the page.",
+      "html": "<button class=\"ds-btn-mango\">Find my website</button>",
+      "css": ".ds-btn-mango { display: inline-flex; align-items: center; justify-content: center; height: 56px; padding: 0 24px; border: none; border-radius: 12px; background: #f1b93b; color: #0c0518; font: 600 16px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s; } .ds-btn-mango:hover { background: #f7cf6a; } .ds-btn-mango:active { transform: translateY(1px); } .ds-btn-mango:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Night Button",
+      "kind": "button",
+      "refersTo": "button-night",
+      "description": "The action inside the light navigation capsule.",
+      "html": "<div class=\"ds-on-dawn\"><a class=\"ds-btn-night\" href=\"#\">Find my website</a></div>",
+      "css": ".ds-on-dawn { display: inline-block; padding: 8px; border-radius: 16px; background: #fbf5ec; } .ds-btn-night { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #130727; color: #fbf5ec; font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-btn-night:hover { background: #2a1454; } .ds-btn-night:active { background: #2a1454; } .ds-btn-night:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Action",
+      "kind": "button",
+      "refersTo": "button-mango",
+      "description": "Secondary action as mango text; underline on hover.",
+      "html": "<div class=\"ds-night\"><a class=\"ds-text-action\" href=\"#\">Get a free website</a></div>",
+      "css": ".ds-night { padding: 16px; background: #130727; } .ds-text-action { display: inline-flex; align-items: center; min-height: 44px; color: #f1b93b; font: 600 16px/1.5 ui-sans-serif, system-ui, sans-serif; text-decoration: none; text-underline-offset: 4px; } .ds-text-action:hover { text-decoration: underline; } .ds-text-action:active { color: #f7cf6a; } .ds-text-action:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; border-radius: 6px; }"
+    },
+    {
+      "name": "Address Field",
+      "kind": "input",
+      "refersTo": "address-field",
+      "description": "The site lookup: a light field with a fixed address suffix beside the mango button.",
+      "html": "<div class=\"ds-find\"><label class=\"ds-find-label\" for=\"ds-find-input\">Your website address</label><div class=\"ds-find-row\"><div class=\"ds-find-field\"><input id=\"ds-find-input\" class=\"ds-find-input\" placeholder=\"your-business\"><span class=\"ds-find-suffix\">.gumazeus.io</span></div><button class=\"ds-find-btn\">Find my website</button></div></div>",
+      "css": ".ds-find { padding: 20px; background: #130727; font-family: ui-sans-serif, system-ui, sans-serif; } .ds-find-label { display: block; margin-bottom: 8px; color: #ddd2ee; font-size: 14px; font-weight: 500; } .ds-find-row { display: flex; gap: 10px; } .ds-find-field { display: flex; flex: 1; align-items: center; height: 56px; padding: 0 16px; box-sizing: border-box; border: 2px solid transparent; border-radius: 12px; background: #fbf5ec; transition: border-color 0.15s; } .ds-find-field:focus-within { border-color: #f1b93b; } .ds-find-input { flex: 1; min-width: 0; height: 100%; border: none; background: transparent; color: #0c0518; caret-color: #2a1454; font-size: 16px; } .ds-find-input::placeholder { color: #55359a; } .ds-find-input:focus { outline: none; } .ds-find-suffix { color: #3b2073; font-size: 16px; } .ds-find-btn { height: 56px; padding: 0 24px; border: none; border-radius: 12px; background: #f1b93b; color: #0c0518; font: 600 16px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-find-btn:hover { background: #f7cf6a; } .ds-find-btn:active { transform: translateY(1px); } .ds-find-btn:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Dark Input",
+      "kind": "input",
+      "refersTo": "demo-card",
+      "description": "Input on a night panel, as in the edit demo.",
+      "html": "<div class=\"ds-demo\"><label class=\"ds-demo-label\" for=\"ds-demo-input\">Headline on your homepage</label><input id=\"ds-demo-input\" class=\"ds-demo-input\" value=\"Lutong bahay, araw-araw\"></div>",
+      "css": ".ds-demo { padding: 20px; border-radius: 16px; background: #1c0c3a; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); font-family: ui-sans-serif, system-ui, sans-serif; } .ds-demo-label { color: #c3b5dd; font-size: 14px; font-weight: 500; } .ds-demo-input { display: block; width: 100%; height: 48px; margin-top: 8px; padding: 0 14px; box-sizing: border-box; border: none; border-radius: 8px; background: #0c0518; color: #fbf5ec; font-size: 16px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15); } .ds-demo-input:hover { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.15); } .ds-demo-input:focus-visible { outline: none; box-shadow: 0 0 0 2px #f1b93b; }"
+    },
+    {
+      "name": "Navigation Capsule",
+      "kind": "nav",
+      "refersTo": "nav-capsule",
+      "description": "Light floating capsule that carries the wordmark and navigation over the night ground.",
+      "html": "<div class=\"ds-nav-wrap\"><div class=\"ds-nav\"><span class=\"ds-nav-mark\">GumaNext</span><nav class=\"ds-nav-links\"><a class=\"ds-nav-link\" href=\"#\">How it works</a><a class=\"ds-nav-link\" href=\"#\">Samples</a><a class=\"ds-nav-link\" href=\"#\">Sign in</a><a class=\"ds-nav-cta\" href=\"#\">Find my website</a></nav></div></div>",
+      "css": ".ds-nav-wrap { padding: 12px; background: #130727; font-family: ui-sans-serif, system-ui, sans-serif; } .ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #fbf5ec; box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.7); } .ds-nav-mark { color: #0c0518; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; } .ds-nav-links { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; } .ds-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1c0c3a; text-decoration: none; } .ds-nav-link:hover { background: rgb(12 5 24 / 0.05); } .ds-nav-link:active { background: rgb(12 5 24 / 0.05); } .ds-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #130727; color: #fbf5ec; text-decoration: none; } .ds-nav-cta:hover { background: #2a1454; } .ds-nav-cta:active { background: #2a1454; } .ds-nav-link:focus-visible, .ds-nav-cta:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
+    },
+    {
+      "name": "Route",
+      "kind": "custom",
+      "refersTo": "route-panel",
+      "description": "Signature component: four tappable stops on a track, with a mango dot marking the current one.",
+      "html": "<div class=\"ds-route\"><div class=\"ds-route-tabs\"><span class=\"ds-route-track\"></span><span class=\"ds-route-dot\"></span><button class=\"ds-route-tab ds-route-tab-on\"><span class=\"ds-route-stop ds-route-stop-on\"></span>Built</button><button class=\"ds-route-tab\"><span class=\"ds-route-stop\"></span>Shown to you</button><button class=\"ds-route-tab\"><span class=\"ds-route-stop\"></span>Claimed</button><button class=\"ds-route-tab\"><span class=\"ds-route-stop\"></span>Live</button></div><p class=\"ds-route-body\">We put your site together from your public listing.</p></div>",
+      "css": ".ds-route { padding: 32px; border-radius: 24px; background: #1c0c3a; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); font-family: ui-sans-serif, system-ui, sans-serif; } .ds-route-tabs { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); } .ds-route-track { position: absolute; left: 12.5%; right: 12.5%; top: 22px; height: 2px; border-radius: 2px; background: #3b2073; } .ds-route-dot { position: absolute; left: 12.5%; top: 22px; width: 16px; height: 16px; margin: -7px 0 0 -8px; border-radius: 9999px; background: #f1b93b; box-shadow: 0 0 0 6px rgb(241 185 59 / 0.2); transition: left 0.9s cubic-bezier(0.16, 1, 0.3, 1); } .ds-route-tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 44px; padding: 0 4px 4px; border: none; border-radius: 8px; background: none; color: #a493c6; font: 600 14px/1.4 ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-route-tab:hover { color: #ddd2ee; } .ds-route-tab:active { color: #fbf5ec; } .ds-route-tab:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; } .ds-route-tab-on { color: #fbf5ec; } .ds-route-stop { width: 16px; height: 16px; margin-top: 14px; box-sizing: border-box; border: 2px solid #55359a; border-radius: 9999px; background: #1c0c3a; } .ds-route-tab:hover .ds-route-stop { border-color: #c3b5dd; } .ds-route-stop-on, .ds-route-tab:hover .ds-route-stop-on { border-color: #f1b93b; } .ds-route-body { max-width: 28rem; margin: 32px 0 0; padding-top: 32px; border-top: 1px solid rgb(255 255 255 / 0.1); color: #ddd2ee; font-size: 18px; line-height: 1.625; }"
+    },
+    {
+      "name": "Night Chip and Sample Tag",
+      "kind": "chip",
+      "refersTo": "chip-night",
+      "description": "Pills for listing facts, and the tag that marks depicted content as a sample.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\">Carinderia</span><span class=\"ds-chip\">San Fernando, Pampanga</span><span class=\"ds-tag\">Sample</span></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px; background: #1c0c3a; font-family: ui-sans-serif, system-ui, sans-serif; } .ds-chip { padding: 6px 12px; border-radius: 9999px; background: #2a1454; color: #fbf5ec; font-size: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); } .ds-tag { padding: 2px 10px; border-radius: 9999px; background: #2a1454; color: #ddd2ee; font-size: 12px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }"
+    },
+    {
+      "name": "Message Bubble",
+      "kind": "card",
+      "refersTo": "address-field",
+      "description": "The text an owner receives, drawn as a light bubble with one tight corner.",
+      "html": "<div class=\"ds-bubble-wrap\"><div class=\"ds-bubble\">Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it: <span class=\"ds-bubble-link\">gumazeus.io/start/…</span> Reply STOP to opt out.</div></div>",
+      "css": ".ds-bubble-wrap { padding: 16px; background: #1c0c3a; } .ds-bubble { max-width: 24rem; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: #fbf5ec; color: #130727; font: 400 14px/1.625 ui-sans-serif, system-ui, sans-serif; } .ds-bubble-link { color: #7440e6; font-weight: 500; text-decoration: underline; }"
+    },
+    {
+      "name": "Question Row",
+      "kind": "custom",
+      "refersTo": "demo-card",
+      "description": "Ruled disclosure row; the mango plus turns 45 degrees when open.",
+      "html": "<div class=\"ds-faq\"><details class=\"ds-faq-item\"><summary class=\"ds-faq-q\">Is it really free?<svg class=\"ds-faq-icon\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 3v10M3 8h10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"/></svg></summary><p class=\"ds-faq-a\">Claiming your website is free. Paid plans are optional.</p></details></div>",
+      "css": ".ds-faq { padding: 0 20px; background: #0c0518; font-family: ui-sans-serif, system-ui, sans-serif; } .ds-faq-item { border-top: 1px solid rgb(255 255 255 / 0.1); border-bottom: 1px solid rgb(255 255 255 / 0.1); } .ds-faq-q { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 16px 0; box-sizing: border-box; color: #fbf5ec; font-size: 18px; font-weight: 600; list-style: none; cursor: pointer; } .ds-faq-q::-webkit-details-marker { display: none; } .ds-faq-q:hover { color: #fbf5ec; } .ds-faq-q:active { color: #ddd2ee; } .ds-faq-q:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; } .ds-faq-icon { width: 20px; height: 20px; flex-shrink: 0; color: #f1b93b; transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1); } .ds-faq-item[open] .ds-faq-icon { transform: rotate(45deg); } .ds-faq-a { max-width: 36rem; margin: 0; padding-bottom: 20px; color: #ddd2ee; font-size: 16px; line-height: 1.625; }"
+    },
+    {
+      "name": "Closing Band",
+      "kind": "custom",
+      "refersTo": "closing-band",
+      "description": "The ribbon gradient as a rounded band holding the last headline and the lookup.",
+      "html": "<div class=\"ds-band-wrap\"><div class=\"ds-band\"><h2 class=\"ds-band-title\">Is your business already on GumaNext?</h2><p class=\"ds-band-note\">Not yet? <a class=\"ds-band-link\" href=\"#\">Get a free website</a></p></div></div>",
+      "css": ".ds-band-wrap { padding: 20px; background: #130727; } .ds-band { padding: 56px 40px; border-radius: 32px; background: linear-gradient(120deg, #b63a55 0%, #7a2f9f 45%, #4a1fb0 100%); color: #fbf5ec; } .ds-band-title { margin: 0; font: 700 36px/1.02 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.03em; text-wrap: balance; } .ds-band-note { margin: 16px 0 0; color: rgb(255 255 255 / 0.9); font: 400 16px/1.5 ui-sans-serif, system-ui, sans-serif; } .ds-band-link { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: #f1b93b; text-decoration-thickness: 2px; text-underline-offset: 4px; } .ds-band-link:hover { color: #fff; } .ds-band-link:active { color: #f7cf6a; } .ds-band-link:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Route",
+    "overview": "The page is a night street with one lit sign on it. The ground is a deep violet taken from the logo, the type is a warm off-white, and a single mango yellow marks the offer and the action that claims it. The centrepiece is not an illustration of the product: it is the owner's own moment, a text arriving on a phone and its link opening into a real generated site, shown beside that same site in a browser frame.\n\nSequence is carried by a route line with four stops, the way a jeepney route is read: a thin track, ringed stops, and one mango dot that moves along it. Everything the page claims is shown as the thing itself (the address field, the SMS bubble, the six-digit code, the inbox, the editable headline) and every one of those is labelled as a sample.",
+    "keyCharacteristics": [
+      "One dark ground in two alternating steps, never a light section.",
+      "One accent, mango, for the primary action, the offer and the current position.",
+      "The logo's coral-to-violet ribbon appears as artwork only.",
+      "A light capsule carries the logo and navigation, because the wordmark has dark lettering.",
+      "Bricolage Grotesque for headings, names and prices; the system sans for everything read at length.",
+      "Panels are separated by a tonal step and a hairline ring, not by shadow."
+    ],
+    "rules": [
+      { "name": "The One Mango Rule", "body": "Mango is the only accent on the night ground. It fills the primary action, marks the current position and the offer, and no second accent competes with it.", "section": "colors" },
+      { "name": "The Ribbon Is Artwork Rule", "body": "Coral, rose and violet appear in the hero glow, the ticker dots, the closing band and inside depicted objects. They never fill a button or colour a heading.", "section": "colors" },
+      { "name": "The Two Voices Rule", "body": "Bricolage speaks only in headings, names and prices. Any sentence a person reads through is set in the system sans.", "section": "typography" },
+      { "name": "The Ring Before Shadow Rule", "body": "On the night ground a surface is lifted by a tonal step and a hairline ring. A shadow means the object is floating over the page, and only three objects do.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep mango (#f1b93b) as the only accent on the night ground, and give every primary action the mango button at 56px.",
+      "Do set the GumaNext wordmark on a Dawn (#fbf5ec) surface; its lettering is dark.",
+      "Do alternate full-bleed sections between Night Ground (#130727) and Night Deep (#0c0518).",
+      "Do lift panels with Night Panel (#1c0c3a) plus a 1px white 10% ring.",
+      "Do set headings, names and prices in Bricolage Grotesque at weight 700 or 800 with negative tracking, and running text in the system sans at line-height 1.625.",
+      "Do draw the focus ring in mango, 2px with a 3px offset.",
+      "Do show a claim as the object itself and label it as a sample.",
+      "Do gate every animation behind `prefers-reduced-motion: no-preference` and leave a complete resting state."
+    ],
+    "donts": [
+      "Don't use the `brand-*`, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper` or `line` tokens on this page; they belong to the older system on the admin, portal and claim pages.",
+      "Don't fill a button or colour a heading with the ribbon colours.",
+      "Don't place the wordmark straight on a night surface.",
+      "Don't add a light section; the only light surfaces are the capsule, fields, bubbles and depicted screens.",
+      "Don't put a shadow on a panel that sits in the page; shadows belong to the capsule, the browser frame and the phone.",
+      "Don't use a second easing curve for arriving or moving elements.",
+      "Don't set body copy in Bricolage Grotesque."
+    ]
+  }
+}

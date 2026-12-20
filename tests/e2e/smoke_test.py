@@ -1,7 +1,7 @@
-"""Post-deploy smoke test against a running GumaWeb stack (docker compose or Kubernetes).
+"""Post-deploy smoke test against a running Gumazeus stack (docker compose or Kubernetes).
 
     python tests/e2e/smoke_test.py --api http://localhost:8000 \
-        --email admin@gumaweb.io --password 'ChangeMe!2026'
+        --email admin@gumazeus.io --password 'ChangeMe!2026'
 
 Creates one uniquely named business, generates + publishes its site, checks the
 public endpoints, then archives the business. Exits non-zero on the first failure.

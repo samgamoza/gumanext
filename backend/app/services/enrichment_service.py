@@ -54,7 +54,7 @@ from app.services.providers import providers
 from app.services.support import Actor
 from app.services.suppression_service import SuppressionService
 
-logger = logging.getLogger("gumaweb.enrichment")
+logger = logging.getLogger("gumazeus.enrichment")
 
 # Tests replace these to keep enrichment off the network.
 http_client_factory: Callable[[], httpx.Client] = lambda: httpx.Client(timeout=10.0)  # noqa: E731

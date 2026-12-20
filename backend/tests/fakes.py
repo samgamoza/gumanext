@@ -135,9 +135,9 @@ class FakeMailProvider:
     def zone(self, domain_ref: str) -> str:
         d = self.domains[domain_ref]
         return (f'v1-rsa-20261122._domainkey.{d}. IN TXT "v=DKIM1; k=rsa; h=sha256; p=MIIBIjAN" "BgkqhkiG9w0"\n'
-                f'{d}. IN TXT "v=spf1 mx -all"\n{d}. IN MX 10 mail.gumaweb.test.\n'
+                f'{d}. IN TXT "v=spf1 mx -all"\n{d}. IN MX 10 mail.gumazeus.test.\n'
                 f'_dmarc.{d}. IN TXT "v=DMARC1; p=reject; rua=mailto:postmaster@{d}"\n'
-                f"autoconfig.{d}. IN CNAME mail.gumaweb.test.\n")
+                f"autoconfig.{d}. IN CNAME mail.gumazeus.test.\n")
 
     def delete_domain(self, domain_ref: str) -> None:
         self.domains.pop(domain_ref, None)

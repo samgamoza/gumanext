@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { BRAND, TAGLINE } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: { default: "GumaWeb", template: "%s · GumaWeb" },
-  description: "We already built your website. Claim it.",
+  title: { default: `${BRAND}: ${TAGLINE}`, template: `%s · ${BRAND}` },
+  description: `${TAGLINE}. We already built your business a website: claim it free.`,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

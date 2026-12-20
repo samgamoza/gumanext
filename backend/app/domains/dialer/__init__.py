@@ -1,9 +1,8 @@
-"""Outbound dialer seam (parked: see docs/OUTREACH_DIALER_BRIDGE_PLAN.md).
+"""Outbound dialer seam (docs/OUTREACH_DIALER_BRIDGE_PLAN.md).
 
-Gumaweb decides *who* is worth calling; a dialer (GumaDial, later) decides whether and when a call may happen
-and reports what happened. This module fixes the shape of that conversation so the rest of Gumaweb (the sales
-CRM, voice campaigns) can depend on it now. Only `NullDialer` exists until GumaDial ships its Integration API;
-then a `GumaDialDialer` is added here and selected with `DIALER_PROVIDER=gumadial`. Nothing else changes.
+Gumazeus decides *who* is worth calling; a dialer decides whether and when a call may happen, places it with its
+AI or human agents, and reports what happened. This module fixes the shape of that conversation. The adapters
+(`VicidialDialer`, `GumaDialDialer`) live in `app/services/dialers.py` and are chosen with `DIALER_PROVIDER`.
 
 The types mirror the v1 contract in the plan (§4). Field names stay in Python style; the HTTP adapter maps them.
 """
@@ -41,9 +40,10 @@ class PushStatus(StrEnum):
 
 @dataclass(frozen=True)
 class DialerContact:
-    external_ref: str  # "gw:business:<uuid>": how outcomes find their way back
+    external_ref: str  # "gz:business:<uuid>": how outcomes find their way back
     company_name: str
     phone_e164: str  # always "+<country><number>": use to_e164()
+    lead_code: str = ""  # at most 20 characters (VICIdial's vendor_lead_code): the call's tracking token
     first_name: str | None = None
     timezone: str | None = "Asia/Manila"
     score: int | None = None  # an ordering hint for the dialer, never permission to call
@@ -70,6 +70,8 @@ class DialerEvent:
     owner_name: str | None = None
     callback_at: datetime | None = None
     phone_e164: str | None = None
+    lead_code: str | None = None  # the `DialerContact.lead_code` this is about, when the dialer returns it
+    approved: bool | None = None  # contact.reviewed
 
 
 @dataclass(frozen=True)
@@ -87,6 +89,7 @@ class DialerHealth:
 
 class Dialer(Protocol):
     name: str
+    pulls_outcomes: bool  # True: results are fetched with `fetch_outcomes`; False: the dialer posts them to us
 
     def health(self) -> DialerHealth: ...
 
@@ -98,9 +101,10 @@ class Dialer(Protocol):
 
 
 class NullDialer:
-    """No dialer connected: Gumaweb works exactly as before; calls are logged by hand in the sales CRM."""
+    """No dialer connected: Gumazeus works exactly as before; calls are logged by hand in the sales CRM."""
 
     name = "none"
+    pulls_outcomes = False
 
     def health(self) -> DialerHealth:
         return DialerHealth(self.name, False, "No dialer connected (DIALER_PROVIDER=none).")
@@ -112,11 +116,11 @@ class NullDialer:
         return OutcomePage(events=[], next_cursor=cursor)  # nothing to sync: the outcome job is a no-op
 
     def push_suppressions(self, phones_e164: list[str], reason: str) -> None:
-        return None  # nowhere to forward to; Gumaweb's own suppression list still applies
+        return None  # nowhere to forward to; Gumazeus's own suppression list still applies
 
 
 def to_e164(phone: str | None) -> str | None:
-    """Gumaweb stores phones as digits ("639171234567"); dialers need E.164 ("+639171234567")."""
+    """Gumazeus stores phones as digits ("639171234567"); dialers need E.164 ("+639171234567")."""
     if not phone:
         return None
     digits = "".join(ch for ch in phone if ch.isdigit())
@@ -124,7 +128,7 @@ def to_e164(phone: str | None) -> str | None:
 
 
 def external_ref(business_id: object) -> str:
-    return f"gw:business:{business_id}"
+    return f"gz:business:{business_id}"
 
 
 def build_dialer(provider: str) -> Dialer:

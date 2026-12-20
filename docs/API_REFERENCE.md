@@ -1,6 +1,6 @@
 # API Reference
 
-Base URL: `https://api.gumaweb.io/api/v1` (local: `http://localhost:8000/api/v1`).
+Base URL: `https://api.gumazeus.io/api/v1` (local: `http://localhost:8000/api/v1`).
 Interactive docs: **`/docs`** (Swagger UI, with an *Authorize* button for the OAuth2 password flow).
 OpenAPI JSON: `/api/v1/openapi.json`.
 
@@ -111,7 +111,7 @@ A failing query is recorded in `progress.warnings` and the sweep continues; a ru
 | Method | Path | Access | Description |
 |---|---|---|---|
 | GET | `/websites?status_filter=` | reader | Websites with business name and template |
-| POST | `/websites/generate-batch` | staff | **Phase 2.** `{business_ids?, limit, publish, priority}` → 202 `{enqueued, skipped}`; factory workers build the sites (deduplicated per business while queued) |
+| POST | `/websites/generate-batch` | staff | **Phase 2.** `{business_ids?, limit, publish, priority}` → 202 `{enqueued, skipped}`; factory workers build **private drafts** (deduplicated per business while queued). `publish` defaults to `false`; `true` puts unclaimed sites live |
 | POST | `/websites/generate` | staff | `{business_id, template_slug?, publish?}` → profile, template, blueprint, content, SEO, QA (409 if one exists) |
 | GET | `/websites/{id}` | reader | Includes `quality_score` and `quality_report.issues` |
 | GET | `/websites/{id}/blueprint` | reader | Blueprint JSON |
@@ -182,6 +182,7 @@ Public endpoints (used by the site widgets, rate limited):
 | POST | `/public/sites/{subdomain}/booking` | `{service, start (with offset), name, email?/phone?, notes?}` → 201, or 409 `slot_taken` |
 | GET | `/public/booking/{token}` · POST `/public/booking/{token}/cancel` | Manage-link details / cancel |
 | POST | `/public/sites/{subdomain}/chat` | `{message ≤ 1000, session_token?}` → `{session_token, reply}` |
+| POST | `/public/start/{token}/assistant` | Claim assistant (A7c) on a private claim link: `{message ≤ 1000, session_token?, request_person?}` → `{session_token, reply, strategy, handed_off, ai}`; 404 once claimed or when `CLAIM_ASSISTANT_ENABLED=false` |
 
 ## Phase 4: Automations, receptionist, integrations
 
@@ -205,7 +206,7 @@ Public endpoints (used by the site widgets, rate limited):
 
 CRM contacts now include `lead_score`, `lead_temperature` and `score_reasons`.
 
-**API keys:** send `Authorization: Bearer gw_live_…` to any `/customer/*` endpoint. Read-only keys get `403` on writes,
+**API keys:** send `Authorization: Bearer gz_live_…` to any `/customer/*` endpoint. Read-only keys get `403` on writes,
 and "login only" endpoints reject keys with `403`.
 
 **Telephony gateway** (server-to-server, header `X-Voice-Gateway-Token`; `503 voice_gateway_disabled` if unset):
@@ -237,7 +238,7 @@ def verify(secret: str, body: bytes, header: str) -> bool:
 | GET | `/customer/presence/download.zip` | Professional+ | Images, bios, posts, Google listing text, SEO profile |
 | PUT | `/customer/presence/checklist` | Professional+ | `{step, done}` (Google Business Profile steps) |
 | GET / POST | `/customer/domains` | Professional+ to add | List / connect `{domain}` → DNS records to add (409 if another account holds it) |
-| POST | `/customer/domains/{id}/verify` | | Check the `_gumaweb.<domain>` TXT record now (503 `dns_unavailable` on resolver failure) |
+| POST | `/customer/domains/{id}/verify` | | Check the `_gumazeus.<domain>` TXT record now (503 `dns_unavailable` on resolver failure) |
 | PUT | `/customer/domains/{id}/website` | Professional+ | `{serve_website}`: switches the site's canonical URL and republishes |
 | DELETE | `/customer/domains/{id}` | | Stops serving, deletes its email on the mail server |
 | POST | `/customer/domains/{id}/email` | Professional+ | Enable email on a verified domain → mail DNS records |
@@ -262,7 +263,20 @@ Email endpoints answer `503 business_email_unavailable` when no mail server is c
 
 Eligible means: published, unclaimed, has an email, not suppressed, and not already enrolled. Hidden
 tracking routes: `GET /public/outreach/open/{token}.gif`, `/public/outreach/click/{token}` (302 to the
-site) and `/public/outreach/unsubscribe/{token}`.
+site) and `/public/outreach/unsubscribe/{token}`. The SMS gateway forwards replies to
+`POST /public/outreach/sms/inbound` (`{from, text}`, header `X-Sms-Gateway-Token`): a STOP reply puts the number on
+the do-not-contact list (kind `phone`).
+
+**Payments.** `GET /customer/billing` (owner): plan in force, the checkout waiting to be paid, and paid receipts.
+`POST /customer/billing/checkout` `{plan}` opens a checkout and returns its `checkout_url`;
+`POST /customer/billing/payments/{id}/confirm` checks it after the owner returns. With a gateway configured,
+`POST /customer/subscription` answers 402 for a paid plan. PayMongo posts to
+`POST /public/payments/paymongo/webhook`.
+
+**AI call agents.** `GET /pipeline/dialer` (reader) shows which dialer is connected. Dialers report call results to
+`POST /public/dialer/outcomes` (`{event_id, outcome, lead_code | external_ref | phone, notes?, captured_email?,
+owner_name?, callback_at?}`, header `X-Dialer-Token`) or, for VICIdial's Dispo Call URL,
+`GET /public/dialer/vicidial?token=…&vendor_lead_code=…&dispo=…`.
 
 **Do-not-contact list.** A suppression is one email address or a whole domain (`acme.ph` blocks every address at
 exactly that domain, not its subdomains). Enrollment, dispatch and contact enrichment all check both. Any staff
@@ -315,7 +329,7 @@ CLI: `python -m app.cli suppress add|remove|check|list [VALUE] [--domain] [--rea
 ```bash
 API=http://localhost:8000/api/v1
 TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"admin@gumaweb.io","password":"ChangeMe!2026"}' | jq -r .access_token)
+  -d '{"email":"admin@gumazeus.io","password":"ChangeMe!2026"}' | jq -r .access_token)
 BID=$(curl -s $API/businesses -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"name":"Santos Plumbing","city":"Angeles City","phone":"0917 555 0102"}' | jq -r .id)
 curl -s $API/websites/generate -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \

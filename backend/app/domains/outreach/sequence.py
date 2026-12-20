@@ -6,8 +6,10 @@ Every message carries an unsubscribe link (communications compliance).
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
+from jinja2 import TemplateError, meta
 from jinja2.sandbox import SandboxedEnvironment
 
 _FOOTER = (
@@ -26,7 +28,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
             "We have already created a professional website for you.\n\n"
             "View it here:\n{{ website_url }}\n\n"
             "You can claim ownership for free:\n{{ claim_url }}\n\n"
-            "Regards,\nGumaWeb"
+            "Regards,\n{{ brand }}"
         ),
     },
     {
@@ -36,7 +38,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
         "body": (
             "Hi {{ business_name }},\n\n"
             "Just a reminder that your website is live at {{ website_url }}.\n"
-            "Claim it for free to edit your details: {{ claim_url }}\n\nRegards,\nGumaWeb"
+            "Claim it for free to edit your details: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
     {
@@ -47,7 +49,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
             "Hi {{ business_name }},\n\n"
             "Customers in {{ city }} search online before they call. Your website makes it easy for them to "
             "find your services, phone number and location.\n\n"
-            "See it here: {{ website_url }}\nClaim it for free: {{ claim_url }}\n\nRegards,\nGumaWeb"
+            "See it here: {{ website_url }}\nClaim it for free: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
     {
@@ -57,7 +59,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
         "body": (
             "Hi {{ business_name }},\n\n"
             "This is our last reminder about the website we built for you: {{ website_url }}\n"
-            "Claim it any time: {{ claim_url }}\n\nRegards,\nGumaWeb"
+            "Claim it any time: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
 ]
@@ -69,6 +71,25 @@ def render_message(subject: str, body: str, variables: dict[str, Any]) -> tuple[
     rendered_subject = _env.from_string(subject).render(**variables).strip()
     rendered_body = _env.from_string(body + _FOOTER).render(**variables)
     return rendered_subject, rendered_body
+
+
+# An email that failed to send is tried again after each of these waits; after the last one it stays failed.
+EMAIL_RETRY_AFTER = (timedelta(minutes=15), timedelta(hours=2))
+MESSAGE_VARIABLES = frozenset({"brand", "business_name", "city", "website_url", "claim_url", "unsubscribe_url"})
+
+
+def check_template(text: str, allowed: frozenset[str] = MESSAGE_VARIABLES) -> None:
+    """Raise ValueError unless `text` is a template that will render at send time: valid syntax, only the
+    variables a message is given (a misspelt one would silently render as nothing), and a clean trial render."""
+    if not isinstance(text, str):
+        raise ValueError("must be text")
+    try:
+        unknown = sorted(meta.find_undeclared_variables(_env.parse(text)) - allowed)
+        if unknown:
+            raise ValueError(f"unknown variable {', '.join(unknown)} (available: {', '.join(sorted(allowed))})")
+        _env.from_string(text).render(**dict.fromkeys(allowed, "sample"))
+    except TemplateError as exc:
+        raise ValueError(f"template error: {exc}") from exc
 
 
 def validate_sequence(sequence: list[dict[str, Any]]) -> list[dict[str, Any]]:

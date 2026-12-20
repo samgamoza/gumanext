@@ -10,7 +10,7 @@ from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, func, 
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_type
-from app.domains.billing.enums import PlanCode, SubscriptionStatus
+from app.domains.billing.enums import PaymentPurpose, PaymentStatus, PlanCode, SubscriptionStatus
 from app.domains.customers.enums import CustomerStatus
 
 if TYPE_CHECKING:
@@ -87,3 +87,21 @@ class Lead(UUIDPrimaryKeyMixin, Base):
     message: Mapped[str] = mapped_column(Text)
     ip_hash: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+
+
+class Payment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """One checkout for one period of a plan. Paid checkouts are the record of money received."""
+
+    __tablename__ = "payments"
+    __table_args__ = (Index("ix_payments_customer_id_status", "customer_id", "status"),)
+
+    customer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("customers.id", ondelete="CASCADE"))
+    plan_code: Mapped[PlanCode] = mapped_column(enum_type(PlanCode), ForeignKey("plans.code"))
+    purpose: Mapped[PaymentPurpose] = mapped_column(enum_type(PaymentPurpose))
+    status: Mapped[PaymentStatus] = mapped_column(enum_type(PaymentStatus), default=PaymentStatus.PENDING)
+    amount_cents: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), default="PHP")
+    provider: Mapped[str] = mapped_column(String(32))
+    provider_ref: Mapped[str | None] = mapped_column(String(255), unique=True)  # the gateway's checkout id
+    checkout_url: Mapped[str | None] = mapped_column(String(1000))
+    paid_at: Mapped[datetime | None]

@@ -1,18 +1,18 @@
-# Guma OS → GumaWeb Port Plan
+# Guma OS → Gumazeus Port Plan
 
 > **Status:** proposed, 2026-11-25. **Source:** `samgamoza/guma-os` @ `dde193a` (branch `feat/live-full-cycle`).
-> **Target:** this repo (GumaWeb).
-> **Brand decision:** *Guma OS* is the company/platform name; *GumaWeb* is the product. This is a
-> **feature** port, not an architecture port — the code stays `gumaweb`.
+> **Target:** this repo (Gumazeus).
+> **Brand decision:** *Guma OS* is the company/platform name; *Gumazeus* is the product. This is a
+> **feature** port, not an architecture port — the code stays `gumazeus`.
 
 ## 1. Goal and rules
 
 Bring guma_os's lead-sourcing strengths — real discovery, contact enrichment, per-fact provenance,
-domain-level suppression and SSRF-hardened fetching — into GumaWeb, whose pipeline is already
+domain-level suppression and SSRF-hardened fetching — into Gumazeus, whose pipeline is already
 end-to-end (score → generate → publish → outreach → claim → upgrade) but whose discovery is
 CSV/JSON import only.
 
-1. **Port features, not the kernel.** GumaWeb already has its own job queue, event outbox, audit
+1. **Port features, not the kernel.** Gumazeus already has its own job queue, event outbox, audit
    log, repositories, auth and AI ledger. None of guma_os's kernel packages come over (see §6).
 2. **Python, in-process.** No TypeScript sidecar. Everything ported has a Python equivalent
    (`httpx`, `dnspython` — both already in `requirements/base.txt` — and optional `playwright`).
@@ -23,9 +23,9 @@ CSV/JSON import only.
 5. **Compliance before reach.** Suppression and provenance land *before* any new contact source can
    write emails (same sequencing guma_os locked in its handoff §0f).
 
-## 2. What GumaWeb already has (reuse, don't duplicate)
+## 2. What Gumazeus already has (reuse, don't duplicate)
 
-| Need | Already in GumaWeb | Gap |
+| Need | Already in Gumazeus | Gap |
 |---|---|---|
 | Discovery port | `domains/business_discovery/sources.py` — `BusinessSource` protocol, `RawBusinessRecord`, CSV/JSON | No live providers |
 | Source enum | `DiscoverySource` incl. `CHAMBER`, `GOOGLE_BUSINESS` | No `OSM` |
@@ -41,7 +41,7 @@ CSV/JSON import only.
 
 ## 3. Step 0 — prep (half a day)
 
-- Branch `feat/guma-os-port` off `main`. (GumaWeb `main` currently has uncommitted
+- Branch `feat/guma-os-port` off `main`. (Gumazeus `main` currently has uncommitted
   `docker-compose.yml` / Proxmox docs work — commit or stash that first; don't mix it in.)
 - **Rename the Phase 4 `guma_os` module** now that "Guma OS" is the company — **done**:
   `{api/v1/endpoints,models,schemas}/guma_os.py` → `automation.py` (not `integrations.py`, which
@@ -120,7 +120,7 @@ where noted.
 >   and are off in production, so test rows can't pass for real data (a guma_os pain point).
 > * Source failures and quota 429s become a `failed` DiscoveryRun and the job is not retried.
 > * Rating/review-count scoring is **deferred**: `businesses` has no columns for them yet, and changing
->   GumaWeb's weights is a product decision. Ratings are fetched (Google) but not stored.
+>   Gumazeus's weights is a product decision. Ratings are fetched (Google) but not stored.
 > * Overpass is slow (35–55 s per query in live checks) and the main endpoint can time out; the endpoint is
 >   configurable (`OVERPASS_ENDPOINT`) for a mirror.
 
@@ -137,7 +137,7 @@ where noted.
 - Config (`core/config.py`): `DISCOVERY_DEFAULT_SOURCE`, `GOOGLE_MAPS_API_KEY`. Google needs a
   billing-enabled key (per-SKU free caps; demo keys cap at 100 text searches/day → 429).
 - Optional scoring add: rating + review count as a small "operating business" signal in
-  `scoring.py` (from `scoreLead`). Keep GumaWeb's weights authoritative; add with tests.
+  `scoring.py` (from `scoreLead`). Keep Gumazeus's weights authoritative; add with tests.
 - New `JobKind.DISCOVER` handled by the factory worker, so discovery never blocks an HTTP request.
 
 ### Step 4 — contact enrichment waterfall — **done**
@@ -270,18 +270,18 @@ Roughly **2.5k lines of real logic and ~190 tests**. Steps 1, 2 and 6 can go in 
 
 | guma_os package | Why not |
 |---|---|
-| `bus`, `adapter-redis-bus` | GumaWeb has the `domain_events` outbox + Redis Streams relay |
+| `bus`, `adapter-redis-bus` | Gumazeus has the `domain_events` outbox + Redis Streams relay |
 | `persistence`, `adapter-postgres` (except suppression semantics) | SQLAlchemy models + Alembic |
 | `profile` (schema, projection, state machine) | `Business` + `BusinessProfile`; only provenance fields come over (Step 2b) |
-| `decision`, `aico` | GumaWeb's `generate_candidate` + plan entitlements cover it; only `DNCPolicy` semantics come over |
-| `flags`, `auth`, `capability`, `contracts`, `core`, `worker`, `harness`, `testing` | Kernel scaffolding with GumaWeb equivalents (config, RBAC, job queue, pytest) |
-| `greeting-capability`, `website-capability` | Demo / duplicated by GumaWeb's website factory |
+| `decision`, `aico` | Gumazeus's `generate_candidate` + plan entitlements cover it; only `DNCPolicy` semantics come over |
+| `flags`, `auth`, `capability`, `contracts`, `core`, `worker`, `harness`, `testing` | Kernel scaffolding with Gumazeus equivalents (config, RBAC, job queue, pytest) |
+| `greeting-capability`, `website-capability` | Demo / duplicated by Gumazeus's website factory |
 | `admin` dashboard HTML | Rebuilt in the Next.js admin (Step 5) |
 | `adapter-anthropic` | See open decision 1 |
 
 ## 7. Open decisions (founder)
 
-1. **Claude as an optional content backend?** guma_os used Claude Haiku (~$0.007/site); GumaWeb is
+1. **Claude as an optional content backend?** guma_os used Claude Haiku (~$0.007/site); Gumazeus is
    local-first (Qwen/DeepSeek). Porting it would be an extra `agents/` backend and would need a
    `cost_micros` column on `AIGeneration`. Recommendation: defer; local-first is a stated principle.
 2. **Google Places billing key** — needed for Google as a real source; OSM works free meanwhile.
@@ -289,7 +289,7 @@ Roughly **2.5k lines of real logic and ~190 tests**. Steps 1, 2 and 6 can go in 
 4. **PCCI terms** — confirm scraping the chamber directory is acceptable (the sources docstring
    already requires respecting ToS/robots and preferring official exports).
 5. **Malformed guma_os data** — CT105 Postgres holds ~3k crawled profiles, duplicate demo rows and
-   one malformed row (`b9a65e1b-…`). Import real crawled businesses into GumaWeb (one-off script via
+   one malformed row (`b9a65e1b-…`). Import real crawled businesses into Gumazeus (one-off script via
    `RawBusinessRecord`) or start fresh?
 
 ## 8. Definition of done

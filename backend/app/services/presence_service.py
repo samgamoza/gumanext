@@ -28,7 +28,7 @@ from app.repositories.repositories import WebsiteRepository
 from app.services.entitlements import plan_for_business
 from app.services.providers import providers
 
-logger = logging.getLogger("gumaweb.presence")
+logger = logging.getLogger("gumazeus.presence")
 PREFIX = "_assets/presence"
 
 
@@ -226,7 +226,7 @@ def _google_text(g: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-README = """{name} - presence kit from GumaWeb
+README = """{name} - presence kit from Gumazeus
 
 images/        Profile picture, covers, story and post images, sized for each platform.
 social/        Bios (each within the platform's limit), hashtags and a first week of posts.
