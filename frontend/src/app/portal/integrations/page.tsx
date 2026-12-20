@@ -71,7 +71,7 @@ function Webhooks() {
     <Card title="Webhooks">
       <p className="mb-4 text-sm text-stone-600">
         {BRAND} sends a signed <code className="rounded bg-stone-100 px-1">POST</code> to your URL when these events happen.
-        Verify the <code className="rounded bg-stone-100 px-1">Gumazeus-Signature</code> header (HMAC-SHA256 of <code>timestamp.body</code>) with the endpoint secret.
+        Verify the <code className="rounded bg-stone-100 px-1">GumaNext-Signature</code> header (HMAC-SHA256 of <code>timestamp.body</code>) with the endpoint secret.
       </p>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
       <form className="mb-5 grid gap-3" onSubmit={async (e) => {
@@ -85,7 +85,7 @@ function Webhooks() {
           setError(err instanceof ApiError ? err.message : "Could not add webhook");
         }
       }}>
-        <Field label="Endpoint URL"><Input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/hooks/gumazeus" /></Field>
+        <Field label="Endpoint URL"><Input required type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com/hooks/gumanext" /></Field>
         <div className="flex flex-wrap gap-3 text-sm">
           {EVENTS.map((ev) => (
             <label key={ev} className="flex items-center gap-1.5">

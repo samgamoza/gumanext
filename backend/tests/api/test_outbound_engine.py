@@ -355,10 +355,10 @@ def test_the_http_gateway_sender_posts_the_text_and_raises_on_refusal(settings, 
 
     monkeypatch.setattr(settings, "sms_gateway_url", "https://sms.example.test/send")
     monkeypatch.setattr(settings, "sms_gateway_token", "key")
-    monkeypatch.setattr(settings, "sms_sender_id", "Gumazeus")
+    monkeypatch.setattr(settings, "sms_sender_id", "GumaNext")
     sender = HttpSmsSender(settings, httpx.Client(transport=httpx.MockTransport(handler)))
     sender.send("639175550102", "hello")
-    assert seen == [("Bearer key", {"to": "+639175550102", "message": "hello", "sender": "Gumazeus"})]
+    assert seen == [("Bearer key", {"to": "+639175550102", "message": "hello", "sender": "GumaNext"})]
     with pytest.raises(httpx.HTTPStatusError):
         sender.send("639175550102", "hello")
 
@@ -379,4 +379,4 @@ def test_messages_carry_the_brand_name_from_one_setting(client, published_site, 
     tick(db, engine_settings)
     intro = providers.email.outbox[-1]
     assert BRAND == "GumaNext" and f"Regards,\n{BRAND}" in intro.text
-    assert "{{" not in intro.text and "GumaWeb" not in intro.text and "Gumazeus" not in intro.text
+    assert "{{" not in intro.text and "GumaWeb" not in intro.text

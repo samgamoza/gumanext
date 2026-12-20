@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 # Configure settings before the app is imported.
-_SITES_DIR = Path(tempfile.mkdtemp(prefix="gumazeus-sites-"))
+_SITES_DIR = Path(tempfile.mkdtemp(prefix="gumanext-sites-"))
 os.environ.update(
     {
         "ENVIRONMENT": "test",

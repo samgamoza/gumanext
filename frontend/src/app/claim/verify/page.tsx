@@ -159,7 +159,7 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <div className={cx(display.variable, "theme-gz mx-auto max-w-md px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn mx-auto max-w-md px-5 py-10")}>
       <BrandLogo />
       <div className="mt-10">
         <Suspense>

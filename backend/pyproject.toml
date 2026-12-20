@@ -1,7 +1,7 @@
 [project]
-name = "gumazeus-backend"
+name = "gumanext-backend"
 version = "0.1.0"
-description = "Gumazeus Autonomous Website Factory - API and domain services"
+description = "GumaNext Autonomous Website Factory - API and domain services"
 requires-python = ">=3.12"
 
 [tool.pytest.ini_options]

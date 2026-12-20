@@ -113,7 +113,7 @@ components:
 
 # Design System: GumaNext
 
-**Scope.** This system covers the public landing page only (`frontend/src/app/page.tsx`, the `.gw-landing` root). The admin dashboard, customer portal and claim pages were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gz` navy scales, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper`, `line`, and the Gumazeus logos). None of those tokens belong to this world, and nothing here describes them. `mango-300` and `mango-400` sit beside the cream and cocoa tokens in the stylesheet but are used by this page and are part of this world.
+**Scope.** This system covers the public landing page only (`frontend/src/app/page.tsx`, the `.gw-landing` root). The admin dashboard, customer portal and claim pages were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gn` navy scales, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper`, `line`, and the GumaNext logos). None of those tokens belong to this world, and nothing here describes them. `mango-300` and `mango-400` sit beside the cream and cocoa tokens in the stylesheet but are used by this page and are part of this world.
 
 ## Overview
 
@@ -220,7 +220,7 @@ Borders are hairlines: white at 10% for rings and dividers on night, night at 10
 - **Quiet button:** used for "Try again": 44px high, 8px radius, mango text, a white 15% ring, hover fill white at 5%.
 
 ### Address field
-The signature input: a 56px Dawn field with 12px radius holding the typed name and a fixed `.gumazeus.io` suffix in Night Line. A label in Dawn Soft sits above it. Focus draws a 2px mango border around the whole field. An empty submit shows a hint below in Mango Light with `role="alert"`. On phones the mango button stacks under the field; from 640px it sits beside it.
+The signature input: a 56px Dawn field with 12px radius holding the typed name and a fixed `.gumanext.dev` suffix in Night Line. A label in Dawn Soft sits above it. Focus draws a 2px mango border around the whole field. An empty submit shows a hint below in Mango Light with `role="alert"`. On phones the mango button stacks under the field; from 640px it sits beside it.
 
 ### Dark input
 Used in the edit demo: 48px high, 8px radius, Night Deep fill, Dawn text, a white 15% ring that becomes a 2px mango ring on focus.

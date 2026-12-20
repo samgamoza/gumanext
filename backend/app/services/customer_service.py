@@ -45,7 +45,7 @@ from app.services.publishing_service import PublishingService
 from app.services.support import SYSTEM, Actor, EventType, audit, record_event
 from app.workflows.website_generation import WebsiteGenerationWorkflow
 
-logger = logging.getLogger("gumazeus.billing")
+logger = logging.getLogger("gumanext.billing")
 
 
 class CustomerService:

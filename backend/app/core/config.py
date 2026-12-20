@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # --- Application -------------------------------------------------------
-    app_name: str = "Gumazeus"  # the staff console and internal identifiers
+    app_name: str = "GumaNext"  # API title and the staff console
     brand_name: str = "GumaNext"  # what owners and the public see (app/core/brand.py)
     brand_tagline: str = "The Next Step for Every Business"
     environment: Literal["development", "test", "staging", "production"] = "development"
@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     log_json: bool = False
 
     # --- Persistence -------------------------------------------------------
-    database_url: str = "postgresql+psycopg://gumazeus:gumazeus@localhost:5432/gumazeus"
+    database_url: str = "postgresql+psycopg://gumanext:gumanext@localhost:5432/gumanext"
     database_pool_size: int = 10
     database_echo: bool = False
     redis_url: str | None = None
@@ -44,14 +44,14 @@ class Settings(BaseSettings):
     # --- Public URLs -------------------------------------------------------
     frontend_url: str = "http://localhost:3000"
     api_public_url: str = "http://localhost:8000"
-    # {subdomain} is substituted. Production: https://{subdomain}.gumazeus.io/
+    # {subdomain} is substituted. Production: https://{subdomain}.gumanext.dev/
     site_url_template: str = "http://localhost:8080/{subdomain}/"
     public_site_domain: str = "gumanext.dev"  # provisional (2026-12-20); the final domain is undecided
 
     # --- Custom domains (Phase 5) ------------------------------------------
     # Owners point www.<domain> here (CNAME) and the bare domain at custom_domain_ipv4 (A record),
     # both reaching the TLS edge (Caddy on-demand certificates, see infrastructure/caddy).
-    custom_domain_cname_target: str = "domains.gumazeus.io"
+    custom_domain_cname_target: str = "domains.gumanext.dev"
     custom_domain_ipv4: str | None = None
     custom_domain_scheme: Literal["https", "http"] = "https"
     max_custom_domains: int = 3
@@ -65,7 +65,7 @@ class Settings(BaseSettings):
     stalwart_url: str = "http://stalwart:8080"
     stalwart_username: str = "admin"
     stalwart_secret: str | None = None
-    mail_client_host: str = "mail.gumazeus.io"  # what owners enter in their mail apps (IMAP/SMTP)
+    mail_client_host: str = "mail.gumanext.dev"  # what owners enter in their mail apps (IMAP/SMTP)
     mailbox_quota_mb: int = 2048
 
     # --- Filesystem / storage ---------------------------------------------
@@ -73,7 +73,7 @@ class Settings(BaseSettings):
     generated_sites_dir: Path = REPO_ROOT / "generated-sites"
     storage_backend: Literal["local", "s3"] = "local"
     s3_endpoint_url: str | None = None
-    s3_bucket: str = "gumazeus-sites"
+    s3_bucket: str = "gumanext-sites"
     s3_access_key: str | None = None
     s3_secret_key: str | None = None
     s3_region: str = "us-east-1"
@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_password: str | None = None
     smtp_use_tls: bool = False
-    email_from: str = "Gumazeus <hello@gumazeus.io>"
+    email_from: str = "GumaNext <hello@gumanext.dev>"
     # SMS: "console" only logs (playbook SMS steps are skipped); "http" posts each text to your SMS gateway.
     sms_backend: Literal["console", "http"] = "console"
     sms_gateway_url: str | None = None  # receives POST {"to": "+639...", "message": "...", "sender": "..."}
@@ -107,7 +107,7 @@ class Settings(BaseSettings):
     # --- Live discovery (Guma OS port step 3) ------------------------------
     google_maps_api_key: str | None = None  # Places API (New), billing-enabled project
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
-    discovery_user_agent: str = "GumazeusBot/1.0 (+https://gumazeus.io/bot)"
+    discovery_user_agent: str = "GumaNextBot/1.0 (+https://gumanext.dev/bot)"
     discovery_allow_fixture: bool | None = None  # default: on outside production
     discovery_query_delay_seconds: float = 1.5  # pause between campaign queries (Overpass fair use): keep it
 
@@ -193,7 +193,7 @@ class Settings(BaseSettings):
     webhook_disable_after_failures: int = 20
 
     # --- Bootstrap ---------------------------------------------------------
-    first_admin_email: str = "admin@gumazeus.io"
+    first_admin_email: str = "admin@gumanext.dev"
     first_admin_password: str = "ChangeMe!2026"
 
     @field_validator("cors_origins", "paymongo_payment_methods", mode="before")

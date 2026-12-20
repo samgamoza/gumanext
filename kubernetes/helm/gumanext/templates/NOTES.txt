@@ -1,4 +1,4 @@
-Gumazeus {{ .Chart.AppVersion }} deployed to namespace {{ .Release.Namespace }}.
+GumaNext {{ .Chart.AppVersion }} deployed to namespace {{ .Release.Namespace }}.
 
   Portal : https://{{ .Values.global.portalHost }}
   API    : https://{{ .Values.global.apiHost }}/docs

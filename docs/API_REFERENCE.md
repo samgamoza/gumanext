@@ -1,6 +1,6 @@
 # API Reference
 
-Base URL: `https://api.gumazeus.io/api/v1` (local: `http://localhost:8000/api/v1`).
+Base URL: `https://api.gumanext.dev/api/v1` (local: `http://localhost:8000/api/v1`).
 Interactive docs: **`/docs`** (Swagger UI, with an *Authorize* button for the OAuth2 password flow).
 OpenAPI JSON: `/api/v1/openapi.json`.
 
@@ -206,7 +206,7 @@ Public endpoints (used by the site widgets, rate limited):
 
 CRM contacts now include `lead_score`, `lead_temperature` and `score_reasons`.
 
-**API keys:** send `Authorization: Bearer gz_live_…` to any `/customer/*` endpoint. Read-only keys get `403` on writes,
+**API keys:** send `Authorization: Bearer gn_live_…` to any `/customer/*` endpoint. Read-only keys get `403` on writes,
 and "login only" endpoints reject keys with `403`.
 
 **Telephony gateway** (server-to-server, header `X-Voice-Gateway-Token`; `503 voice_gateway_disabled` if unset):
@@ -238,7 +238,7 @@ def verify(secret: str, body: bytes, header: str) -> bool:
 | GET | `/customer/presence/download.zip` | Professional+ | Images, bios, posts, Google listing text, SEO profile |
 | PUT | `/customer/presence/checklist` | Professional+ | `{step, done}` (Google Business Profile steps) |
 | GET / POST | `/customer/domains` | Professional+ to add | List / connect `{domain}` → DNS records to add (409 if another account holds it) |
-| POST | `/customer/domains/{id}/verify` | | Check the `_gumazeus.<domain>` TXT record now (503 `dns_unavailable` on resolver failure) |
+| POST | `/customer/domains/{id}/verify` | | Check the `_gumanext.<domain>` TXT record now (503 `dns_unavailable` on resolver failure) |
 | PUT | `/customer/domains/{id}/website` | Professional+ | `{serve_website}`: switches the site's canonical URL and republishes |
 | DELETE | `/customer/domains/{id}` | | Stops serving, deletes its email on the mail server |
 | POST | `/customer/domains/{id}/email` | Professional+ | Enable email on a verified domain → mail DNS records |
@@ -329,7 +329,7 @@ CLI: `python -m app.cli suppress add|remove|check|list [VALUE] [--domain] [--rea
 ```bash
 API=http://localhost:8000/api/v1
 TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
-  -d '{"email":"admin@gumazeus.io","password":"ChangeMe!2026"}' | jq -r .access_token)
+  -d '{"email":"admin@gumanext.dev","password":"ChangeMe!2026"}' | jq -r .access_token)
 BID=$(curl -s $API/businesses -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"name":"Santos Plumbing","city":"Angeles City","phone":"0917 555 0102"}' | jq -r .id)
 curl -s $API/websites/generate -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \

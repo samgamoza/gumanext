@@ -26,7 +26,7 @@ _VOICE = {**_AI, "voice_receptionist": True, "appointment_booking": True, "call_
 
 PLAN_CATALOG: list[dict[str, Any]] = [
     {"code": PlanCode.FREE, "name": "Free", "price_monthly_cents": 0, "sort_order": 0,
-     "description": "Hosted website on a gumazeus.io address.", "features": _FREE},
+     "description": "Hosted website on a free GumaNext address.", "features": _FREE},
     {"code": PlanCode.PROFESSIONAL, "name": "Professional", "price_monthly_cents": 49900, "sort_order": 1,
      "description": "Custom domain, business email, analytics, advanced SEO and the full presence kit.",
      "features": _PROFESSIONAL},

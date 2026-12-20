@@ -21,7 +21,7 @@ from app.agents.content_agent import extract_json
 from app.domains.chatbot.guardrails import ungrounded_terms, unsupported_claims
 from app.domains.chatbot.knowledge import KnowledgeItem, bm25_rank, tokenize
 
-logger = logging.getLogger("gumazeus.ai.chat")
+logger = logging.getLogger("gumanext.ai.chat")
 
 MIN_RETRIEVAL_SCORE = 1.0
 TOP_K = 4

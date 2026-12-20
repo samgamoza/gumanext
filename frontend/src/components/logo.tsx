@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 
 // Brand assets live in public/brand/. Owners see the product's wordmark (cut from the supplied artwork, without
-// its tagline, which the pages set as real text); the staff console keeps the Gumazeus mark.
+// its tagline, which the pages set as real text). The staff console uses the same wordmark, smaller.
 const WORDMARK = { w: 996, h: 160 };
 
 /** The wordmark for everything owners see. `on="dark"` uses the light-lettered version for dark surfaces. */
@@ -19,12 +19,7 @@ export function BrandLogo({ href = "/", size = "md", on = "light", priority = tr
   );
 }
 
-/** Compact mark plus name, used by the staff console. */
+/** The staff console's logo: the same wordmark, at sidebar size. */
 export function Logo({ href = "/" }: { href?: string }) {
-  return (
-    <Link href={href} className="inline-flex items-center gap-2 font-semibold tracking-tight">
-      <Image src="/brand/gumazeus-mark.png" alt="" width={24} height={24} className="size-6" aria-hidden="true" />
-      Gumazeus
-    </Link>
-  );
+  return <BrandLogo href={href} size="sm" />;
 }

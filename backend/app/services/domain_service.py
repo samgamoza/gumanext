@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.brand import BRAND
 from app.core.config import Settings
-from app.core.exceptions import ConflictError, GumazeusError, NotFoundError, ValidationFailedError
+from app.core.exceptions import ConflictError, GumaNextError, NotFoundError, ValidationFailedError
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.presence.domains import (
     is_verified,
@@ -30,10 +30,10 @@ from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.support import Actor
 
-logger = logging.getLogger("gumazeus.domains")
+logger = logging.getLogger("gumanext.domains")
 
 
-class DnsUnavailable(GumazeusError):
+class DnsUnavailable(GumaNextError):
     status_code = 503
     code = "dns_unavailable"
 
@@ -206,6 +206,6 @@ class DomainService:
             providers.email.send(EmailMessage(
                 to=business.email, subject=f"{row.domain} is no longer connected to your website",
                 text=(f"We could no longer find the verification record for {row.domain}, so your website is "
-                      f"back on its gumazeus.io address. Add the record again and re-verify the domain in your "
-                      f"portal to reconnect it."),
+                      f"back on its {self.settings.public_site_domain} address. Add the record again and re-verify "
+                      f"the domain in your portal to reconnect it."),
             ))

@@ -1,7 +1,7 @@
-# Gumazeus API image. Build from the repository root (the image bundles /templates):
-#   docker build -f backend/Dockerfile -t gumazeus/api:dev .
+# GumaNext API image. Build from the repository root (the image bundles /templates):
+#   docker build -f backend/Dockerfile -t gumanext/api:dev .
 # Worker image with headless Chromium for draft preview images (PREVIEW_CAPTURE_BACKEND=playwright):
-#   docker build -f backend/Dockerfile --build-arg WITH_PREVIEWS=true -t gumazeus/worker:dev .
+#   docker build -f backend/Dockerfile --build-arg WITH_PREVIEWS=true -t gumanext/worker:dev .
 ARG WITH_PREVIEWS=false
 
 FROM python:3.12-slim AS builder
@@ -21,16 +21,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     TEMPLATES_DIR=/srv/templates \
     GENERATED_SITES_DIR=/srv/generated-sites \
     LOG_JSON=true
-RUN groupadd --system --gid 10001 gumazeus && useradd --system --uid 10001 --gid gumazeus --home /app gumazeus \
-    && mkdir -p /srv/generated-sites && chown gumazeus:gumazeus /srv/generated-sites
+RUN groupadd --system --gid 10001 gumanext && useradd --system --uid 10001 --gid gumanext --home /app gumanext \
+    && mkdir -p /srv/generated-sites && chown gumanext:gumanext /srv/generated-sites
 COPY --from=builder /opt/venv /opt/venv
 RUN if [ "$WITH_PREVIEWS" = "true" ]; then apt-get update && apt-get install -y --no-install-recommends libatomic1 \
     && /opt/venv/bin/playwright install --with-deps chromium-headless-shell \
     && rm -rf /var/lib/apt/lists/*; fi
 WORKDIR /app
-COPY --chown=gumazeus:gumazeus backend/ /app/
-COPY --chown=gumazeus:gumazeus templates/ /srv/templates/
-USER gumazeus
+COPY --chown=gumanext:gumanext backend/ /app/
+COPY --chown=gumanext:gumanext templates/ /srv/templates/
+USER gumanext
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz').status == 200 else 1)"
 CMD ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8000", "-w", "4", "--access-logfile", "-", "--graceful-timeout", "30"]

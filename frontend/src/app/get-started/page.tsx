@@ -90,7 +90,7 @@ export default function GetStartedPage() {
   }
 
   return (
-    <div className={cx(display.variable, "theme-gz min-h-dvh bg-cream-50 text-cocoa-900 selection:bg-mango-300")}>
+    <div className={cx(display.variable, "theme-gn min-h-dvh bg-cream-50 text-cocoa-900 selection:bg-mango-300")}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <BrandLogo />
         <Link href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-cocoa-700 hover:bg-cream-100 hover:text-cocoa-900">

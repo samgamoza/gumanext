@@ -87,7 +87,7 @@
       "kind": "input",
       "refersTo": "address-field",
       "description": "The site lookup: a light field with a fixed address suffix beside the mango button.",
-      "html": "<div class=\"ds-find\"><label class=\"ds-find-label\" for=\"ds-find-input\">Your website address</label><div class=\"ds-find-row\"><div class=\"ds-find-field\"><input id=\"ds-find-input\" class=\"ds-find-input\" placeholder=\"your-business\"><span class=\"ds-find-suffix\">.gumazeus.io</span></div><button class=\"ds-find-btn\">Find my website</button></div></div>",
+      "html": "<div class=\"ds-find\"><label class=\"ds-find-label\" for=\"ds-find-input\">Your website address</label><div class=\"ds-find-row\"><div class=\"ds-find-field\"><input id=\"ds-find-input\" class=\"ds-find-input\" placeholder=\"your-business\"><span class=\"ds-find-suffix\">.gumanext.dev</span></div><button class=\"ds-find-btn\">Find my website</button></div></div>",
       "css": ".ds-find { padding: 20px; background: #130727; font-family: ui-sans-serif, system-ui, sans-serif; } .ds-find-label { display: block; margin-bottom: 8px; color: #ddd2ee; font-size: 14px; font-weight: 500; } .ds-find-row { display: flex; gap: 10px; } .ds-find-field { display: flex; flex: 1; align-items: center; height: 56px; padding: 0 16px; box-sizing: border-box; border: 2px solid transparent; border-radius: 12px; background: #fbf5ec; transition: border-color 0.15s; } .ds-find-field:focus-within { border-color: #f1b93b; } .ds-find-input { flex: 1; min-width: 0; height: 100%; border: none; background: transparent; color: #0c0518; caret-color: #2a1454; font-size: 16px; } .ds-find-input::placeholder { color: #55359a; } .ds-find-input:focus { outline: none; } .ds-find-suffix { color: #3b2073; font-size: 16px; } .ds-find-btn { height: 56px; padding: 0 24px; border: none; border-radius: 12px; background: #f1b93b; color: #0c0518; font: 600 16px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-find-btn:hover { background: #f7cf6a; } .ds-find-btn:active { transform: translateY(1px); } .ds-find-btn:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
     },
     {
@@ -127,7 +127,7 @@
       "kind": "card",
       "refersTo": "address-field",
       "description": "The text an owner receives, drawn as a light bubble with one tight corner.",
-      "html": "<div class=\"ds-bubble-wrap\"><div class=\"ds-bubble\">Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it: <span class=\"ds-bubble-link\">gumazeus.io/start/…</span> Reply STOP to opt out.</div></div>",
+      "html": "<div class=\"ds-bubble-wrap\"><div class=\"ds-bubble\">Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it: <span class=\"ds-bubble-link\">gumanext.dev/start/…</span> Reply STOP to opt out.</div></div>",
       "css": ".ds-bubble-wrap { padding: 16px; background: #1c0c3a; } .ds-bubble { max-width: 24rem; padding: 12px 16px; border-radius: 16px 16px 16px 6px; background: #fbf5ec; color: #130727; font: 400 14px/1.625 ui-sans-serif, system-ui, sans-serif; } .ds-bubble-link { color: #7440e6; font-weight: 500; text-decoration: underline; }"
     },
     {

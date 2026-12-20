@@ -39,7 +39,7 @@ from app.services.providers import providers
 from app.services.site_pipeline import SitePipeline
 from app.services.support import Actor, audit
 
-logger = logging.getLogger("gumazeus.site_requests")
+logger = logging.getLogger("gumanext.site_requests")
 SOURCE_REF = "self_request"
 REQUEST_PRIORITY = 50  # an owner is waiting: ahead of every batch
 ACCEPTED = ("Thanks! Check your email: we'll send you a private link to your new website within a few minutes. "

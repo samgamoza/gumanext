@@ -20,8 +20,8 @@ The `migrate` service applies migrations, seeds plans, templates, the admin user
 demo businesses, then runs one **factory batch** that generates and publishes their sites. The `worker`
 service processes queued jobs (`POST /websites/generate-batch`, admin **Factory jobs** page).
 
-**Port clashes?** Every host port is configurable in `.env` (`GZ_PORTAL_PORT`, `GZ_API_PORT`, `GZ_SITES_PORT`,
-`GZ_POSTGRES_PORT`, `GZ_REDIS_PORT`, `GZ_MAILPIT_PORT`, `GZ_SMTP_PORT`); the public URLs follow automatically.
+**Port clashes?** Every host port is configurable in `.env` (`GN_PORTAL_PORT`, `GN_API_PORT`, `GN_SITES_PORT`,
+`GN_POSTGRES_PORT`, `GN_REDIS_PORT`, `GN_MAILPIT_PORT`, `GN_SMTP_PORT`); the public URLs follow automatically.
 
 ### Local AI (Phase 2)
 
@@ -42,7 +42,7 @@ reasons in a website's `quality_report.content_notes`, and usage on the admin ov
 | http://localhost:8080/abc-construction/ | A generated site served by nginx |
 | http://localhost:8025 | Mailpit, which catches claim verification and outreach emails |
 
-Sign in as `admin@gumazeus.io` / `ChangeMe!2026` (from `.env`). Change it.
+Sign in as `admin@gumanext.dev` / `ChangeMe!2026` (from `.env`). Change it.
 
 **Try the claim flow:** open a site → *Claim this website* → submit with any email → open the
 verification email in Mailpit → set a password → you land in the customer portal → edit the hero text →
@@ -87,7 +87,7 @@ cd backend
   publish → claim (email / SMS / manual review) → portal edits → plan change, plus outreach,
   analytics and RBAC.
 * `tests/e2e/smoke_test.py` (repo root): run against a live deployment after each deploy.
-* **PostgreSQL run:** `TEST_DATABASE_URL=postgresql+psycopg://gumazeus:gumazeus@localhost:5432/gumazeus_test pytest`
+* **PostgreSQL run:** `TEST_DATABASE_URL=postgresql+psycopg://gumanext:gumanext@localhost:5432/gumanext_test pytest`
   runs the same suite on the production dialect (use a disposable database). `scripts/test.sh` runs both when set.
 
 ## Project conventions
@@ -172,9 +172,9 @@ Phase 4 local testing: set `WEBHOOK_ALLOW_PRIVATE=true` to send webhooks to a re
 ### Phase 5: custom domains and business email locally
 
 **Custom domains.** The dev sites server routes by Host header, so you can try a domain without DNS:
-`curl -H 'Host: yourdomain.ph' http://localhost:${GZ_SITES_PORT}/`. For HTTPS, start Caddy with its own CA:
+`curl -H 'Host: yourdomain.ph' http://localhost:${GN_SITES_PORT}/`. For HTTPS, start Caddy with its own CA:
 ```bash
-CADDY_TLS_MODE=internal GZ_CADDY_HTTPS_PORT=8443 docker compose --profile domains up -d caddy
+CADDY_TLS_MODE=internal GN_CADDY_HTTPS_PORT=8443 docker compose --profile domains up -d caddy
 curl -k --resolve yourdomain.ph:8443:127.0.0.1 https://yourdomain.ph:8443/
 ```
 Verification needs a real TXT record. Locally, mark a domain verified in the database to try the rest of the
@@ -184,7 +184,7 @@ flow (the verification logic itself is covered by tests).
 ```bash
 STALWART_RECOVERY_ADMIN=admin:<pick-a-password> docker compose --profile mail up -d stalwart
 STALWART_RECOVERY_ADMIN=admin:<same> docker compose exec api python -m app.cli mail-bootstrap \
-    --hostname mail.gumazeus.test --domain gumazeus.test        # prints the admin account once
+    --hostname mail.gumanext.test --domain gumanext.test        # prints the admin account once
 # then set MAIL_PROVIDER=stalwart, STALWART_USERNAME, STALWART_SECRET; unset STALWART_RECOVERY_ADMIN
 docker compose --profile mail up -d --force-recreate stalwart && docker compose up -d --force-recreate api worker
 ```

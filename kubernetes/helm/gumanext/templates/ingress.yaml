@@ -1,10 +1,10 @@
 {{- if .Values.ingress.enabled }}
-{{- $name := include "gumazeus.fullname" . -}}
+{{- $name := include "gumanext.fullname" . -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ $name }}
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
   annotations:
     cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer }}
     {{- toYaml .Values.ingress.annotations | nindent 4 }}

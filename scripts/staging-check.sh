@@ -74,7 +74,7 @@ done
 
 if $RUN_MIGRATIONS; then
   echo "== Migration round trip on PostgreSQL (scratch database)"
-  PG_USER="$(env_value POSTGRES_USER)"; PG_USER="${PG_USER:-gumazeus}"
+  PG_USER="$(env_value POSTGRES_USER)"; PG_USER="${PG_USER:-gumanext}"
   PG_PASS="$(env_value POSTGRES_PASSWORD)"
   SCRATCH="gumanext_migration_check"
   SCRATCH_URL="postgresql+psycopg://${PG_USER}:${PG_PASS}@postgres:5432/${SCRATCH}"

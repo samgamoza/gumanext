@@ -1,9 +1,9 @@
-{{- $name := include "gumazeus.fullname" . -}}
+{{- $name := include "gumanext.fullname" . -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ $name }}-config
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 data:
   ENVIRONMENT: {{ .Values.config.environment | quote }}
   LOG_LEVEL: {{ .Values.config.logLevel | quote }}
@@ -56,18 +56,18 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ $name }}-sites-nginx
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 data:
   {{- $conf := ternary "files/sites-s3.conf" "files/sites.conf" (eq .Values.config.storageBackend "s3") }}
   default.conf: |
-{{ .Files.Get $conf | replace "gumazeus\\.io" (.Values.global.domain | replace "." "\\.") | replace "MINIO_HOST" (printf "%s-minio" $name) | replace "BUCKET" .Values.minio.bucket | indent 4 }}
+{{ .Files.Get $conf | replace "gumanext\\.io" (.Values.global.domain | replace "." "\\.") | replace "MINIO_HOST" (printf "%s-minio" $name) | replace "BUCKET" .Values.minio.bucket | indent 4 }}
 {{- if not .Values.secrets.existingSecret }}
 ---
 apiVersion: v1
 kind: Secret
 metadata:
-  name: {{ include "gumazeus.secretName" . }}
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  name: {{ include "gumanext.secretName" . }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 type: Opaque
 stringData:
   JWT_SECRET_KEY: {{ required "secrets.jwtSecretKey is required (or set secrets.existingSecret)" .Values.secrets.jwtSecretKey | quote }}

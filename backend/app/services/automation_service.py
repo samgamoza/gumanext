@@ -34,7 +34,7 @@ from app.services.entitlements import plan_for_business
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 
-logger = logging.getLogger("gumazeus.automation")
+logger = logging.getLogger("gumanext.automation")
 
 
 class AutomationService:

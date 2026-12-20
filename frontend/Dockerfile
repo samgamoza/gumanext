@@ -1,4 +1,4 @@
-# Gumazeus portal (admin console + customer portal + claim flow)
+# GumaNext portal (admin console + customer portal + claim flow)
 FROM node:22-alpine AS deps
 RUN corepack enable
 WORKDIR /app
@@ -21,10 +21,10 @@ RUN pnpm build
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
-RUN addgroup -S -g 10001 gumazeus && adduser -S -u 10001 -G gumazeus gumazeus
-COPY --from=build --chown=gumazeus:gumazeus /app/.next/standalone ./
-COPY --from=build --chown=gumazeus:gumazeus /app/.next/static ./.next/static
-COPY --from=build --chown=gumazeus:gumazeus /app/public ./public
-USER gumazeus
+RUN addgroup -S -g 10001 gumanext && adduser -S -u 10001 -G gumanext gumanext
+COPY --from=build --chown=gumanext:gumanext /app/.next/standalone ./
+COPY --from=build --chown=gumanext:gumanext /app/.next/static ./.next/static
+COPY --from=build --chown=gumanext:gumanext /app/public ./public
+USER gumanext
 EXPOSE 3000
 CMD ["node", "server.js"]

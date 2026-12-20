@@ -24,7 +24,7 @@ from app.repositories.repositories import WebsiteRepository
 from app.services.providers import providers
 from app.services.support import Actor
 
-logger = logging.getLogger("gumazeus.drafts")
+logger = logging.getLogger("gumanext.drafts")
 PREFIX = "_assets/previews"  # object storage keeps non-site files under _assets/
 
 

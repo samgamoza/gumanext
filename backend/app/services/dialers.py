@@ -1,6 +1,6 @@
 """Dialer adapters: where AI call agents (and people) actually place the calls.
 
-Gumazeus picks who is worth calling and reacts to what happened; the dialer owns the call itself: its AI or
+GumaNext picks who is worth calling and reacts to what happened; the dialer owns the call itself: its AI or
 human agents, pacing, calling window, retries and its own do-not-call list (`app/domains/dialer`).
 
 * `VicidialDialer`: VICIdial's Non-Agent API (`non_agent_api.php`). Leads are added to one list with
@@ -51,7 +51,7 @@ class VicidialDialer:
 
     def _call(self, function: str, **params: Any) -> str:
         s = self.settings
-        query = {"source": "gumazeus", "user": s.vicidial_user, "pass": s.vicidial_pass, "function": function,
+        query = {"source": "gumanext", "user": s.vicidial_user, "pass": s.vicidial_pass, "function": function,
                  **{k: v for k, v in params.items() if v not in (None, "")}}
         try:
             response = self.client.get(s.vicidial_api_url or "", params=query)

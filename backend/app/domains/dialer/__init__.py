@@ -1,6 +1,6 @@
 """Outbound dialer seam (docs/OUTREACH_DIALER_BRIDGE_PLAN.md).
 
-Gumazeus decides *who* is worth calling; a dialer decides whether and when a call may happen, places it with its
+GumaNext decides *who* is worth calling; a dialer decides whether and when a call may happen, places it with its
 AI or human agents, and reports what happened. This module fixes the shape of that conversation. The adapters
 (`VicidialDialer`, `GumaDialDialer`) live in `app/services/dialers.py` and are chosen with `DIALER_PROVIDER`.
 
@@ -101,7 +101,7 @@ class Dialer(Protocol):
 
 
 class NullDialer:
-    """No dialer connected: Gumazeus works exactly as before; calls are logged by hand in the sales CRM."""
+    """No dialer connected: GumaNext works exactly as before; calls are logged by hand in the sales CRM."""
 
     name = "none"
     pulls_outcomes = False
@@ -116,11 +116,11 @@ class NullDialer:
         return OutcomePage(events=[], next_cursor=cursor)  # nothing to sync: the outcome job is a no-op
 
     def push_suppressions(self, phones_e164: list[str], reason: str) -> None:
-        return None  # nowhere to forward to; Gumazeus's own suppression list still applies
+        return None  # nowhere to forward to; GumaNext's own suppression list still applies
 
 
 def to_e164(phone: str | None) -> str | None:
-    """Gumazeus stores phones as digits ("639171234567"); dialers need E.164 ("+639171234567")."""
+    """GumaNext stores phones as digits ("639171234567"); dialers need E.164 ("+639171234567")."""
     if not phone:
         return None
     digits = "".join(ch for ch in phone if ch.isdigit())

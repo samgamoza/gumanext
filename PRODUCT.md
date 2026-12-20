@@ -31,13 +31,12 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
 
 ## Capabilities and Constraints
 
-- Free plan: hosted site on a `gumazeus.io` address. Paid plans add a custom domain, business email, booking,
+- Free plan: hosted site on a `gumanext.dev` address. Paid plans add a custom domain, business email, booking,
   chat and an AI receptionist; prices come from the plans API and are still placeholders.
 - Site addresses are on `gumanext.dev` for now. That domain is provisional, not final (confirmed 2026-12-20); it is one
   setting, `PUBLIC_SITE_DOMAIN` / `NEXT_PUBLIC_SITE_DOMAIN`.
-- The public brand is GumaNext (confirmed 2026-12-20; earlier names were Gumazeus, then GumaWeb). The name lives
-  in one place: `backend/app/core/brand.py` and `frontend/src/lib/brand.ts`. The staff console and internal
-  identifiers still say Gumazeus.
+- The brand is GumaNext (confirmed 2026-12-20), for owners, the staff console and internal names alike. The
+  owner-facing name lives in one place: `backend/app/core/brand.py` and `frontend/src/lib/brand.ts`.
 - Drafts are private until claimed. Opt-out: reply STOP to a text, or use the unsubscribe link in an email.
 
 ## Brand Commitments

@@ -1,4 +1,4 @@
-"""What a call's result does in Gumazeus, whichever dialer or AI agent placed the call.
+"""What a call's result does in GumaNext, whichever dialer or AI agent placed the call.
 
 Results arrive three ways and all end in `apply`: VICIdial's Dispo Call URL, any dialer posting to
 `/public/dialer/outcomes`, or the feed pulled from GumaDial (`sync`).

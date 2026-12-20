@@ -57,7 +57,7 @@ from app.services.outreach_service import OutreachService
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
 
-logger = logging.getLogger("gumazeus.outbound")
+logger = logging.getLogger("gumanext.outbound")
 TOUCH_TYPES = (ActivityType.EMAIL_SENT, ActivityType.SMS_SENT)  # calls are paced by the dialer, not this cap
 
 

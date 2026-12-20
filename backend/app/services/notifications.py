@@ -13,7 +13,7 @@ import httpx
 
 from app.core.config import Settings
 
-logger = logging.getLogger("gumazeus.notifications")
+logger = logging.getLogger("gumanext.notifications")
 
 
 @dataclass(frozen=True)

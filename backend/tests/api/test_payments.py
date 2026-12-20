@@ -188,14 +188,14 @@ def test_the_paymongo_adapter_creates_checkouts_and_verifies_webhooks(settings, 
     monkeypatch.setattr(settings, "paymongo_secret_key", "sk_test_key")
     monkeypatch.setattr(settings, "paymongo_webhook_secret", "whsk_secret")
     gateway = PayMongoGateway(settings, httpx.Client(transport=httpx.MockTransport(handler)))
-    checkout = gateway.create_checkout(reference="pay-1", description="Gumazeus Professional plan", amount_cents=49900,
+    checkout = gateway.create_checkout(reference="pay-1", description="GumaNext Professional plan", amount_cents=49900,
                                        currency="PHP", email="o@shop.ph", success_url="https://p/ok",
                                        cancel_url="https://p/no")
     assert (checkout.ref, checkout.url) == ("cs_abc", "https://checkout.paymongo.com/cs_abc")
     method, path, body, auth = seen[0]
     assert (method, path) == ("POST", "/v1/checkout_sessions") and auth.startswith("Basic ")
     attributes = body["data"]["attributes"]
-    assert attributes["line_items"] == [{"name": "Gumazeus Professional plan", "amount": 49900, "currency": "PHP",
+    assert attributes["line_items"] == [{"name": "GumaNext Professional plan", "amount": 49900, "currency": "PHP",
                                          "quantity": 1}]
     assert attributes["payment_method_types"] == ["gcash", "paymaya", "card"]
     assert attributes["reference_number"] == "pay-1" and attributes["billing"] == {"email": "o@shop.ph"}

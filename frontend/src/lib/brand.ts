@@ -3,7 +3,7 @@
  *
  * Everything an owner reads takes these from here, so a rename or a new domain is one line (or one environment
  * variable), not a search through the pages. The name and the domain are separate on purpose: they can change
- * independently. The staff console keeps its own name.
+ * independently.
  */
 export const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "GumaNext";
 export const TAGLINE = "The Next Step for Every Business";

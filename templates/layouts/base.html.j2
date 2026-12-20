@@ -166,7 +166,7 @@
     var chat = document.querySelector("[data-chat]");
     if (chat) {
       var panel = chat.querySelector(".chat__panel"), toggle = chat.querySelector(".chat__toggle"), log = chat.querySelector("[data-chat-log]");
-      var form = chat.querySelector("[data-chat-form]"), key = "gz_chat_" + location.pathname.split("/")[1];
+      var form = chat.querySelector("[data-chat-form]"), key = "gn_chat_" + location.pathname.split("/")[1];
       function bubble(text, who) { var p = document.createElement("p"); p.className = "chat__msg chat__msg--" + who; p.textContent = text; log.appendChild(p); log.scrollTop = log.scrollHeight; }
       function setOpen(open) { panel.hidden = !open; toggle.setAttribute("aria-expanded", String(open)); if (open) { form.elements.message.focus(); if (!log.childElementCount && chat.dataset.greeting) bubble(chat.dataset.greeting, "bot"); } }
       toggle.addEventListener("click", function () { setOpen(panel.hidden); });

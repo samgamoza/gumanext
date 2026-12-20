@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
-from app.core.exceptions import GumazeusError
+from app.core.exceptions import GumaNextError
 from app.domains.website_factory.jobs import HEARTBEAT_SECONDS, JobKind
 from app.models import Business, DomainEvent, FactoryJob, Website
 from app.schemas.website import RegenerateWebsiteRequest
@@ -32,7 +32,7 @@ from app.services.site_pipeline import SitePipeline
 from app.services.support import SYSTEM
 from app.services.website_service import WebsiteService
 
-logger = logging.getLogger("gumazeus.worker")
+logger = logging.getLogger("gumanext.worker")
 
 Handler = Callable[[Session, Settings, dict[str, Any]], dict[str, Any]]
 
@@ -197,7 +197,7 @@ class FactoryWorker:
                 finished.set()
                 db.rollback()
                 job = db.get(FactoryJob, job_id)
-                level = logging.WARNING if isinstance(exc, GumazeusError) else logging.ERROR
+                level = logging.WARNING if isinstance(exc, GumaNextError) else logging.ERROR
                 logger.log(level, "job %s (%s) failed: %s", job_id, job.kind, exc, exc_info=level == logging.ERROR)
                 queue.fail(job, f"{type(exc).__name__}: {exc}")
                 return True
@@ -225,7 +225,7 @@ class FactoryWorker:
         return processed
 
     def relay_events(self, batch_size: int = 500) -> int:
-        """Outbox relay: publish unprocessed domain events to the Redis stream `gumazeus:events`."""
+        """Outbox relay: publish unprocessed domain events to the Redis stream `gumanext:events`."""
         if not self.settings.redis_url:
             return 0
         import redis
@@ -238,7 +238,7 @@ class FactoryWorker:
             ).all()
             for event in events:
                 client.xadd(
-                    "gumazeus:events",
+                    "gumanext:events",
                     {"id": str(event.id), "type": event.event_type, "aggregate": event.aggregate_type,
                      "aggregate_id": event.aggregate_id, "payload": json.dumps(event.payload, default=str),
                      "occurred_at": event.occurred_at.isoformat()},

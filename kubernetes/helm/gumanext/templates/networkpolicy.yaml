@@ -1,11 +1,11 @@
 {{- if .Values.networkPolicy.enabled }}
-{{- $name := include "gumazeus.fullname" . -}}
+{{- $name := include "gumanext.fullname" . -}}
 # Default deny ingress inside the release; open only the paths the platform needs.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: {{ $name }}-default-deny
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchLabels: { app.kubernetes.io/instance: {{ .Release.Name }} }
@@ -15,7 +15,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: {{ $name }}-allow-ingress-controller
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchExpressions:
@@ -32,7 +32,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: {{ $name }}-allow-datastores
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 spec:
   podSelector:
     matchExpressions:

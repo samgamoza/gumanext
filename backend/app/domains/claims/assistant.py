@@ -73,7 +73,7 @@ def platform_facts(*, expires_at: datetime | None, has_email: bool, has_phone: b
     return [
         Fact("free", "Is it free? How much does it cost? Magkano? Libre ba? Bayad? Price of claiming",
              "Claiming your website is free, and the Free plan costs nothing per month. It stays hosted on a "
-             "gumazeus.io web address. Paying is optional: you only pay if you later choose an extra such as your own "
+             "gumanext.dev web address. Paying is optional: you only pay if you later choose an extra such as your own "
              "domain or business email. You don't need a card or any payment to claim."),
         Fact("catch", "What's the catch? Why is it free? Scam ba ito? How do you make money? Is this legit?",
              f"There's no catch. {BRAND} earns money when owners choose optional paid extras, such as their own "

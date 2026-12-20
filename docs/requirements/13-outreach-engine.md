@@ -4,7 +4,7 @@
 
 Transform generated websites into qualified claim opportunities.
 
-The outreach engine is the customer acquisition layer of Gumazeus.
+The outreach engine is the customer acquisition layer of GumaNext.
 
 ---
 
@@ -113,7 +113,7 @@ View it here:
 You can claim ownership for free.
 
 Regards,
-Gumazeus
+GumaNext
 ```
 
 ---

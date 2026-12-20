@@ -14,9 +14,9 @@ loki:
         index: { prefix: loki_index_, period: 24h }
   storage:
     type: s3
-    bucketNames: { chunks: gumazeus-logs, ruler: gumazeus-logs, admin: gumazeus-logs }
+    bucketNames: { chunks: gumanext-logs, ruler: gumanext-logs, admin: gumanext-logs }
     s3:
-      endpoint: http://gumazeus-minio.guma-core.svc.cluster.local:9000
+      endpoint: http://gumanext-minio.guma-core.svc.cluster.local:9000
       s3ForcePathStyle: true
       insecure: true
   limits_config:

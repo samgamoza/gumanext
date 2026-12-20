@@ -15,8 +15,8 @@ down_revision: str | None = '0020'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-OLD = "Hosted website on a Gumazeus subdomain."
-NEW = "Hosted website on a gumazeus.io address."
+OLD = "Hosted website on a GumaNext subdomain."
+NEW = "Hosted website on a gumanext.dev address."
 
 
 def _swap(old: str, new: str) -> None:

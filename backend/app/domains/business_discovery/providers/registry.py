@@ -31,7 +31,7 @@ class SourceUnavailableError(ValueError):
 class DiscoveryConfig:
     google_maps_api_key: str | None = None
     overpass_endpoint: str = OVERPASS_ENDPOINT
-    user_agent: str = "GumazeusBot/1.0 (+https://gumazeus.io/bot)"
+    user_agent: str = "GumaNextBot/1.0 (+https://gumanext.dev/bot)"
     allow_fixture: bool = False
 
 

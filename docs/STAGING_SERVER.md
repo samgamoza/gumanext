@@ -107,7 +107,7 @@ All commands run in `~/gumanext` on the VM.
 * **Changed `STAGING_DOMAIN` or `BRAND_NAME`?** `docker compose up -d --build portal`: both are baked into the
   portal when it is built.
 * **Back up before a risky change:** take a VM snapshot, or
-  `docker compose exec -T postgres pg_dump -U gumazeus --format=custom gumazeus > backup.dump`.
+  `docker compose exec -T postgres pg_dump -U gumanext --format=custom gumanext > backup.dump`.
 * **Start over with empty data:** `docker compose down -v && docker compose up -d --build` (deletes the database).
 
 ## 7. Troubleshooting
@@ -126,5 +126,4 @@ All commands run in `~/gumanext` on the VM.
 `docker-compose.staging.yml` is an overlay on the development stack, switched on through `COMPOSE_FILE` in
 `.env`. It sets `ENVIRONMENT=staging`, removes the source-code mounts and auto-reload, closes every published
 port, passes all of `.env` to the API and worker, and adds Caddy (`infrastructure/caddy/Caddyfile.staging`) as
-the single HTTPS front door. The container, database and Docker project names still say `gumazeus`: that is the
-internal name and is unchanged.
+the single HTTPS front door.

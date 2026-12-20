@@ -1,4 +1,4 @@
-# Gumazeus Roadmap
+# GumaNext Roadmap
 
 ## Phase 1 - MVP
 
@@ -99,7 +99,7 @@ Unified operating system for SMEs.
 ### Modules
 
 ```yaml
-gumazeus:
+gumanext:
 lead_intelligence:
 voice_ai:
 crm:
@@ -144,4 +144,4 @@ Business Digitized
 Guma OS Adoption
 ```
 
-Gumazeus evolves from a website factory into a complete digital presence and business enablement platform for underserved SMEs.
+GumaNext evolves from a website factory into a complete digital presence and business enablement platform for underserved SMEs.

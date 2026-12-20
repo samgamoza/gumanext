@@ -1,10 +1,10 @@
-{{- $name := include "gumazeus.fullname" . -}}
+{{- $name := include "gumanext.fullname" . -}}
 {{- if .Values.monitoring.serviceMonitor }}
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
   name: {{ $name }}-api
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
     release: kube-prometheus-stack
 spec:
   selector:
@@ -20,35 +20,35 @@ apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
   name: {{ $name }}-alerts
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
     release: kube-prometheus-stack
 spec:
   groups:
-    - name: gumazeus.api
+    - name: gumanext.api
       rules:
-        - alert: GumazeusApiHighErrorRate
+        - alert: GumaNextApiHighErrorRate
           expr: |
-            sum(rate(gumazeus_http_requests_total{status=~"5.."}[5m]))
-              / clamp_min(sum(rate(gumazeus_http_requests_total[5m])), 1) > 0.05
+            sum(rate(gumanext_http_requests_total{status=~"5.."}[5m]))
+              / clamp_min(sum(rate(gumanext_http_requests_total[5m])), 1) > 0.05
           for: 10m
           labels: { severity: critical }
-          annotations: { summary: "Gumazeus API 5xx rate above 5%" }
-        - alert: GumazeusApiSlow
+          annotations: { summary: "GumaNext API 5xx rate above 5%" }
+        - alert: GumaNextApiSlow
           expr: |
-            histogram_quantile(0.95, sum by (le) (rate(gumazeus_http_request_duration_seconds_bucket[5m]))) > 1
+            histogram_quantile(0.95, sum by (le) (rate(gumanext_http_request_duration_seconds_bucket[5m]))) > 1
           for: 15m
           labels: { severity: warning }
-          annotations: { summary: "Gumazeus API p95 latency above 1s" }
-        - alert: GumazeusApiDown
+          annotations: { summary: "GumaNext API p95 latency above 1s" }
+        - alert: GumaNextApiDown
           expr: absent(up{job=~".*{{ $name }}-api.*"} == 1)
           for: 5m
           labels: { severity: critical }
-          annotations: { summary: "No healthy Gumazeus API targets" }
-    - name: gumazeus.jobs
+          annotations: { summary: "No healthy GumaNext API targets" }
+    - name: gumanext.jobs
       rules:
-        - alert: GumazeusCronJobFailed
+        - alert: GumaNextCronJobFailed
           expr: kube_job_status_failed{namespace="{{ .Release.Namespace }}", job_name=~"{{ $name }}-(outreach|factory).*"} > 0
           for: 5m
           labels: { severity: warning }
-          annotations: { summary: "A Gumazeus factory or outreach job failed" }
+          annotations: { summary: "A GumaNext factory or outreach job failed" }
 {{- end }}

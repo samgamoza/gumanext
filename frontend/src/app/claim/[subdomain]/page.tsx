@@ -32,7 +32,7 @@ function ClaimFlow() {
   }, [subdomain, attempt]);
 
   return (
-    <div className={cx(display.variable, "theme-gz mx-auto max-w-xl px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn mx-auto max-w-xl px-5 py-10")}>
       <BrandLogo />
       {loadError && (
         <div className="mt-10">

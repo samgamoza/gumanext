@@ -6,7 +6,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: vllm-models
   namespace: {{ .Values.ai.namespace }}
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 spec:
   accessModes: [ReadWriteOnce]
   {{- with .Values.ai.storage.storageClass }}
@@ -19,7 +19,7 @@ kind: Deployment
 metadata:
   name: vllm
   namespace: {{ .Values.ai.namespace }}
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
     app.kubernetes.io/component: ai
 spec:
   replicas: 1
@@ -57,7 +57,7 @@ kind: Service
 metadata:
   name: vllm
   namespace: {{ .Values.ai.namespace }}
-  labels: {{- include "gumazeus.labels" . | nindent 4 }}
+  labels: {{- include "gumanext.labels" . | nindent 4 }}
 spec:
   selector: { app.kubernetes.io/component: ai, app.kubernetes.io/instance: {{ .Release.Name }} }
   ports: [{ name: http, port: 8000, targetPort: http }]

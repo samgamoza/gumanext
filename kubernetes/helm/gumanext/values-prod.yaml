@@ -1,4 +1,4 @@
-# helm upgrade --install gumazeus kubernetes/helm/gumazeus -n guma-core -f kubernetes/helm/gumazeus/values-prod.yaml
+# helm upgrade --install gumanext kubernetes/helm/gumanext -n guma-core -f kubernetes/helm/gumanext/values-prod.yaml
 image:
   tag: "0.1.0"
 
@@ -6,7 +6,7 @@ config:
   storageBackend: s3
 
 secrets:
-  existingSecret: gumazeus-secrets     # managed by External Secrets / Vault, never committed
+  existingSecret: gumanext-secrets     # managed by External Secrets / Vault, never committed
 
 api:
   replicas: 3

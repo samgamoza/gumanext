@@ -1,4 +1,4 @@
-{{- $name := include "gumazeus.fullname" . -}}
+{{- $name := include "gumanext.fullname" . -}}
 {{- range $component := list "api" "portal" "sites" "worker" }}
 {{- $cfg := index $.Values $component }}
 {{- if $cfg.autoscaling.enabled }}
@@ -7,7 +7,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: {{ $name }}-{{ $component }}
-  labels: {{- include "gumazeus.labels" $ | nindent 4 }}
+  labels: {{- include "gumanext.labels" $ | nindent 4 }}
 spec:
   scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: {{ $name }}-{{ $component }} }
   minReplicas: {{ $cfg.autoscaling.minReplicas }}
@@ -22,10 +22,10 @@ apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
   name: {{ $name }}-{{ $component }}
-  labels: {{- include "gumazeus.labels" $ | nindent 4 }}
+  labels: {{- include "gumanext.labels" $ | nindent 4 }}
 spec:
   minAvailable: 1
   selector:
-    matchLabels: {{- include "gumazeus.selector" (dict "root" $ "component" $component) | nindent 6 }}
+    matchLabels: {{- include "gumanext.selector" (dict "root" $ "component" $component) | nindent 6 }}
 {{- end }}
 {{- end }}

@@ -9,7 +9,7 @@ Expose platform functionality through APIs.
 # API Gateway
 
 ```text
-api.gumazeus.io
+api.gumanext.dev
 ```
 
 ---
