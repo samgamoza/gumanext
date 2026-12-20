@@ -177,8 +177,12 @@ class Settings(BaseSettings):
 
     # --- Image factory (Phase 2) ----------------------------------------------
     # procedural: deterministic SVG artwork in the template palette (zero cost, always available)
-    # http: OpenAI-compatible /images/generations on a local FLUX/SDXL server (LocalAI, ComfyUI bridge)
-    image_backend: Literal["procedural", "http"] = "procedural"
+    # comfyui: photographs from a ComfyUI server (docs/COMFYUI.md)
+    # http: OpenAI-compatible /images/generations on a local FLUX/SDXL server (LocalAI)
+    image_backend: Literal["procedural", "comfyui", "http"] = "procedural"
+    comfyui_url: str = "http://127.0.0.1:8188"
+    comfyui_workflow: Path | None = None  # an "Export (API)" file; default: app/agents/comfyui/z-image-turbo.json
+    comfyui_timeout_seconds: float = 600.0  # per image, queueing included; then the site gets procedural artwork
     image_api_url: str = "http://localhost:8002/v1"
     image_model: str = "black-forest-labs/FLUX.1-schnell"
     image_library_variants: int = 3  # distinct library images per (industry, category) before reuse

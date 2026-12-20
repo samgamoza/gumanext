@@ -35,7 +35,8 @@ x-api-env: &api-env
   STALWART_SECRET: ${STALWART_SECRET:-}
   STALWART_RECOVERY_ADMIN: ${STALWART_RECOVERY_ADMIN:-}
   MAIL_CLIENT_HOST: ${MAIL_CLIENT_HOST:-mail.gumanext.test}
-  IMAGE_BACKEND: ${IMAGE_BACKEND:-procedural}
+  IMAGE_BACKEND: ${IMAGE_BACKEND:-procedural}  # comfyui: photographs from a ComfyUI on this machine (docs/COMFYUI.md)
+  COMFYUI_URL: ${COMPOSE_COMFYUI_URL:-http://host.docker.internal:8188}
   # Site pipeline (docs/OUTBOUND_ENGINE_PLAN.md): both off until you want drafts built and owners emailed unattended
   AUTO_COMPILE_ENABLED: ${AUTO_COMPILE_ENABLED:-false}
   AUTO_COMPILE_DAILY_LIMIT: ${AUTO_COMPILE_DAILY_LIMIT:-50}
@@ -125,6 +126,7 @@ services:
     environment: *api-env
     command: ["python", "-m", "app.cli", "worker"]
     healthcheck: { disable: true }  # the image's check probes HTTP :8000; the worker serves none
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - ./backend/app:/app/app
       - ./templates:/srv/templates

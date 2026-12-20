@@ -1,5 +1,5 @@
-"""Image generation backends (08). FLUX/SDXL run on Guma GPUs behind an OpenAI-compatible
-`/images/generations` endpoint (LocalAI, a ComfyUI bridge, or a small diffusers server)."""
+"""Image generation backends (08): procedural artwork, a ComfyUI server, or any server with an OpenAI-compatible
+`/images/generations` endpoint (LocalAI, a small diffusers server)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Protocol
 
 import httpx
 
+from app.agents.comfyui import ComfyUIImageGenerator
 from app.core.config import Settings
 from app.domains.website_factory.images import (
     NEGATIVE_PROMPT,
@@ -22,12 +23,14 @@ from app.domains.website_factory.images import (
 
 class ImageGenerator(Protocol):
     name: str
+    library_style: str | None  # photographs are filed by model; None: artwork filed by the template it matches
 
     def generate(self, req: ImageRequest) -> GeneratedImage: ...
 
 
 class ProceduralImageGenerator:
     name = "procedural"
+    library_style = None
 
     def generate(self, req: ImageRequest) -> GeneratedImage:
         return procedural_svg(req)
@@ -38,6 +41,7 @@ class HttpImageGenerator:
 
     def __init__(self, base_url: str, model: str, timeout: float = 300.0) -> None:
         self.model = model
+        self.library_style = model.rsplit("/", 1)[-1].lower()
         self._client = httpx.Client(base_url=base_url.rstrip("/"), timeout=timeout)
 
     def generate(self, req: ImageRequest) -> GeneratedImage:
@@ -62,4 +66,7 @@ class HttpImageGenerator:
 def build_image_generator(settings: Settings) -> ImageGenerator:
     if settings.image_backend == "http":
         return HttpImageGenerator(settings.image_api_url, settings.image_model)
+    if settings.image_backend == "comfyui":
+        return ComfyUIImageGenerator(settings.comfyui_url, settings.comfyui_workflow,
+                                     timeout=settings.comfyui_timeout_seconds)
     return ProceduralImageGenerator()

@@ -46,7 +46,8 @@ config:
   autoCompileDailyLimit: 50
   outboundEngineEnabled: false
   outboundDailyEnrollmentLimit: 100
-  imageBackend: procedural       # procedural | http (FLUX/SDXL behind /images/generations)
+  imageBackend: procedural       # procedural | comfyui | http (FLUX/SDXL behind /images/generations)
+  comfyuiUrl: http://comfyui.guma-ai.svc.cluster.local:8188
   imageApiUrl: http://image-gen.guma-ai.svc.cluster.local:8000/v1
   imageModel: black-forest-labs/FLUX.1-schnell
 

@@ -144,7 +144,7 @@ management) go to `audit_logs` with actor, role and IP.
 | `ContentGenerator` protocol | `TemplateContentGenerator` (always); `LLMContentGenerator` when `AI_ENABLED` (§10.2) | per-industry prompt tuning from acceptance data |
 | `Agent` protocol (`agents/base.py`) | `BusinessProfilerAgent` (rules) | LLM classifier only when rules confidence is low |
 | `LLMClient` | `OpenAICompatibleClient` → Ollama (dev) / vLLM (prod): retries, JSON mode, token usage | |
-| `ImageGenerator` | `ProceduralImageGenerator` (SVG, zero cost), `HttpImageGenerator` (FLUX/SDXL) | |
+| `ImageGenerator` | `ProceduralImageGenerator` (SVG, zero cost), `ComfyUIImageGenerator`, `HttpImageGenerator` (FLUX/SDXL) | |
 | PostgreSQL | `pgvector` installed | BGE embeddings for semantic dedupe/search (Phase 3) |
 | `SiteRenderer` | Jinja2 (milliseconds per site) | Astro build worker behind the same interface |
 
@@ -223,8 +223,9 @@ Larger models (Qwen2.5-14B on vLLM, the production default) pass more sections. 
 ### 10.3 Image factory
 `AssetService.library_image()` keys library assets by `(industry, category, style, variant)`. The first site that needs
 one generates it, and every later site reuses it (`usage_count`). `IMAGE_LIBRARY_VARIANTS` variants per key are spread
-across businesses. Backends: procedural SVG in the template palette (default, zero cost) or a FLUX/SDXL server behind
-`/images/generations`, falling back to procedural on failure. Customers upload JPEG/PNG/WebP (magic-byte sniffed; SVG
+across businesses. Backends: procedural SVG in the template palette (default, zero cost), ComfyUI running a workflow
+file ([`COMFYUI.md`](COMFYUI.md)), or a FLUX/SDXL server behind `/images/generations`. Both AI backends fall back to procedural
+on failure. Customers upload JPEG/PNG/WebP (magic-byte sniffed; SVG
 refused for XSS safety; per-business sha256 dedupe) and choose gallery and hero images. A business may only reference
 library assets or its own uploads.
 

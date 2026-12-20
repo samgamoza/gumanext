@@ -47,8 +47,7 @@ class AssetService:
         Procedural art is styled per template palette (`style` = template slug); photographic
         images from the GPU server are palette-independent (`style` = model)."""
         generator = build_image_generator(self.settings)
-        if generator.name == "http":
-            style = self.settings.image_model.rsplit("/", 1)[-1].lower()
+        style = generator.library_style or style
         variant = asset_seed(variety_seed) % max(1, self.settings.image_library_variants)
         key_stem = f"{LIBRARY_PREFIX}/{industry}/{category}/{style}-{variant}"
         existing = self.db.scalar(select(MediaAsset).where(MediaAsset.storage_key.like(f"{key_stem}.%")))

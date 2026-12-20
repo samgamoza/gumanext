@@ -49,6 +49,7 @@ data:
   OUTBOUND_ENGINE_ENABLED: {{ .Values.config.outboundEngineEnabled | quote }}
   OUTBOUND_DAILY_ENROLLMENT_LIMIT: {{ .Values.config.outboundDailyEnrollmentLimit | quote }}
   IMAGE_BACKEND: {{ .Values.config.imageBackend | quote }}
+  COMFYUI_URL: {{ .Values.config.comfyuiUrl | quote }}
   IMAGE_API_URL: {{ .Values.config.imageApiUrl | quote }}
   IMAGE_MODEL: {{ .Values.config.imageModel | quote }}
 ---
