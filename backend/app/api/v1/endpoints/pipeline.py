@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import func, select
 
-from app.api.deps import Admin, AppSettings, DbSession, StaffReader, actor_for
+from app.api.deps import Admin, AppSettings, DbSession, Staff, StaffReader, actor_for
 from app.core.exceptions import NotFoundError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
-from app.domains.sales import ProspectStage
-from app.domains.sales.playbooks import PlaybookError, validate_steps
+from app.domains.sales import ActivitySource, ActivityType, ProspectStage
+from app.domains.sales.playbooks import DEFAULT_PLAYBOOK, PlaybookError, validate_steps
 from app.domains.website_factory.jobs import JobKind
 from app.models import (
     Business,
     DraftPreview,
+    FactoryJob,
     Playbook,
     PlaybookEnrollment,
     Prospect,
@@ -26,7 +29,9 @@ from app.models import (
 from app.models.sales import EnrollmentStatus
 from app.schemas.pipeline import (
     ActivityRead,
+    DialerStatus,
     DraftRow,
+    OutboundStatus,
     PipelineSummary,
     PlaybookRead,
     PlaybookStepStats,
@@ -95,18 +100,44 @@ def _playbook_read(db, playbook: Playbook) -> PlaybookRead:
     for enrollment in enrollments:
         by_status[enrollment.status.value] += 1
         for key, outcome in (enrollment.steps_done or {}).items():
-            if key in stats and outcome.get("status") in ("sent", "skipped", "failed"):
+            if key in stats and outcome.get("status") in ("sent", "skipped", "failed", "retrying"):
                 setattr(stats[key], outcome["status"], getattr(stats[key], outcome["status"]) + 1)
     return PlaybookRead(id=playbook.id, name=playbook.name, active=playbook.active, max_days=playbook.max_days,
                         steps=playbook.steps, enrollments=by_status, step_stats=list(stats.values()))
 
 
-@router.get("/dialer", summary="Which dialer places AI calls, and whether it answers")
-def dialer_status(_: StaffReader) -> dict:
+def _dialer() -> DialerStatus:
     from app.services.providers import providers
 
     health = providers.dialer.health()
-    return {"provider": health.provider, "connected": health.connected, "detail": health.detail}
+    return DialerStatus(provider=health.provider, connected=health.connected, detail=health.detail)
+
+
+@router.get("/dialer", response_model=DialerStatus, summary="Which dialer places AI calls, and whether it answers")
+def dialer_status(_: StaffReader) -> DialerStatus:
+    return _dialer()
+
+
+@router.get("/status", response_model=OutboundStatus, summary="Is unattended outreach switched on and able to work?")
+def outbound_status(_: StaffReader, db: DbSession, settings: AppSettings) -> OutboundStatus:
+    last = db.scalar(select(FactoryJob).where(FactoryJob.kind == JobKind.RUN_OUTBOUND,
+                                              FactoryJob.finished_at.is_not(None))
+                     .order_by(FactoryJob.finished_at.desc()).limit(1))
+    s = settings
+    return OutboundStatus(
+        engine_enabled=s.outbound_engine_enabled, auto_compile_enabled=s.auto_compile_enabled,
+        email_backend=s.email_backend, sms_backend=s.sms_backend,
+        sms_ready=s.sms_backend == "http" and bool(s.sms_gateway_url), sms_replies_ready=bool(s.sms_inbound_token),
+        dialer=_dialer(), call_results_ready=s.dialer_provider == "gumadial" or bool(s.dialer_inbound_token),
+        daily_enrollment_limit=s.outbound_daily_enrollment_limit, max_touches_per_week=s.outbound_max_touches_per_week,
+        quiet_hours_start=s.outbound_quiet_hours_start, quiet_hours_end=s.outbound_quiet_hours_end,
+        last_run_at=last.finished_at if last else None, last_run_status=last.status.value if last else None,
+        last_run_result=last.result if last else None)
+
+
+@router.get("/playbooks/default-steps", summary="The steps a new installation's playbook starts with")
+def default_steps(_: StaffReader) -> list[dict[str, Any]]:
+    return DEFAULT_PLAYBOOK["steps"]
 
 
 @router.get("/playbooks", response_model=list[PlaybookRead])
@@ -147,10 +178,31 @@ def run_outbound(_: Admin, db: DbSession) -> dict[str, str | None]:
 @router.get("/tasks", response_model=list[TaskRead], summary="Follow-up tasks for people, oldest due first")
 def tasks(_: StaffReader, db: DbSession, open_only: bool = Query(True, alias="open"),
           limit: int = Query(100, ge=1, le=500)) -> list[TaskRead]:
-    stmt = select(ProspectTask).order_by(ProspectTask.due_at).limit(limit)
+    stmt = (select(ProspectTask, Business).join(Prospect, Prospect.id == ProspectTask.prospect_id)
+            .join(Business, Business.id == Prospect.business_id).order_by(ProspectTask.due_at).limit(limit))
     if open_only:
         stmt = stmt.where(ProspectTask.done_at.is_(None))
-    return [TaskRead.model_validate(t) for t in db.scalars(stmt)]
+    return [_task(task, business) for task, business in db.execute(stmt).all()]
+
+
+def _task(task: ProspectTask, business: Business) -> TaskRead:
+    return TaskRead.model_validate(task).model_copy(update={
+        "business_id": business.id, "business_name": business.name, "phone": business.phone})
+
+
+@router.post("/tasks/{task_id}/done", response_model=TaskRead, summary="Mark a follow-up task as done")
+def complete_task(task_id: uuid.UUID, user: Staff, db: DbSession) -> TaskRead:
+    task = db.get(ProspectTask, task_id)
+    prospect = db.get(Prospect, task.prospect_id) if task else None
+    if task is None or prospect is None:
+        raise NotFoundError("Task not found")
+    if task.done_at is None:
+        task.done_at = datetime.now(UTC)
+        ProspectService(db).record(prospect.business_id, ActivityType.TASK_DONE, source=ActivitySource.MANUAL,
+                                   actor_user_id=user.id, external_id=f"task:{task.id}:done",
+                                   data={"title": task.title}, create=False)
+        db.commit()
+    return _task(task, db.get(Business, prospect.business_id))
 
 
 # --- A7b: private drafts' outreach readiness -------------------------------------------------------------

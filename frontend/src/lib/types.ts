@@ -454,3 +454,58 @@ export interface AssistantReply {
   handed_off: boolean;
   ai: boolean;
 }
+
+// --- Pipeline (outbound engine) ---
+export type ProspectStage = "new" | "contacted" | "engaged" | "conversation" | "claimed" | "won" | "lost" | "do_not_contact";
+
+export interface PipelineSummary {
+  stages: Record<ProspectStage, number>; ready: number;
+  auto_compile_enabled: boolean; auto_compiled_today: number; auto_compile_daily_limit: number;
+}
+
+export interface ProspectRow {
+  business_id: string; business_name: string; city: string | null; industry: string | null;
+  stage: ProspectStage; score: number | null; score_reasons: unknown[]; channels: string[];
+  last_touch_at: string | null; stage_changed_at: string;
+}
+
+export interface ProspectActivity {
+  id: string; type: string; source: "system" | "manual" | "dialer" | "ai";
+  data: Record<string, unknown>; occurred_at: string;
+}
+
+export interface ProspectDetail extends ProspectRow { timeline: ProspectActivity[] }
+
+export type StepChannel = "sms" | "email" | "ai_call" | "call_task";
+export type StepWhen = "enrolled" | "not_opened" | "clicked_not_claimed" | "claim_abandoned" | "no_engagement" | "call_interested";
+
+export interface PlaybookStep {
+  key: string; channel: StepChannel; when: StepWhen; hours?: number; ref?: string; min_score?: number;
+  subject?: string; body?: string; title?: string; script?: string;
+}
+
+export interface PlaybookStepStats { key: string; channel: string; when: string; sent: number; skipped: number; failed: number; retrying: number }
+
+export interface Playbook {
+  id: string; name: string; active: boolean; max_days: number; steps: PlaybookStep[];
+  enrollments: Record<string, number>; step_stats: PlaybookStepStats[];
+}
+
+export interface PipelineTask {
+  id: string; title: string; due_at: string; done_at: string | null;
+  business_id: string | null; business_name: string | null; phone: string | null;
+}
+
+export interface OutboundStatus {
+  engine_enabled: boolean; auto_compile_enabled: boolean; email_backend: string;
+  sms_backend: string; sms_ready: boolean; sms_replies_ready: boolean;
+  dialer: { provider: string; connected: boolean; detail: string }; call_results_ready: boolean;
+  daily_enrollment_limit: number; max_touches_per_week: number; quiet_hours_start: number; quiet_hours_end: number;
+  last_run_at: string | null; last_run_status: string | null; last_run_result: Record<string, number | string> | null;
+}
+
+export interface DraftRow {
+  website_id: string; business_id: string; business_name: string; subdomain: string;
+  ready: boolean; approved: boolean; issues: string[]; reviewed_at: string | null;
+  images: Record<string, string>; capture_error: string | null;
+}

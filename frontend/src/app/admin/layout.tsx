@@ -14,7 +14,8 @@ const NAV = [
   { href: "/admin/websites", label: "Websites" },
   { href: "/admin/jobs", label: "Factory jobs" },
   { href: "/admin/claims", label: "Claims" },
-  { href: "/admin/outreach", label: "Outreach" },
+  { href: "/admin/pipeline", label: "Pipeline" },
+  { href: "/admin/outreach", label: "Email campaigns" },
   { href: "/admin/suppressions", label: "Do-not-contact" },
   { href: "/admin/templates", label: "Templates" },
 ];

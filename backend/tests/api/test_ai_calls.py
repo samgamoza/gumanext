@@ -255,3 +255,28 @@ def test_the_gumadial_adapter_follows_the_bridge_contract(settings, monkeypatch)
 def test_staff_can_see_which_dialer_is_connected(client, admin_headers, dialer):
     assert client.get("/api/v1/pipeline/dialer", headers=admin_headers).json() == {
         "provider": "fake", "connected": True, "detail": "ok"}
+
+
+def test_staff_see_the_outreach_status_and_can_finish_a_task(client, admin_headers, readonly_headers, published_site,
+                                                             settings, db, dialer):
+    contact = queue_call(db, settings, dialer)
+    DialerOutcomes(db, settings).apply(DialerEvent(
+        id="cb", kind="disposition.recorded", external_ref=contact.external_ref, occurred_at=START,
+        outcome=CallOutcome.CALLBACK_REQUESTED, callback_at=START + timedelta(days=1)))
+    db.commit()
+    status = client.get("/api/v1/pipeline/status", headers=readonly_headers).json()
+    assert status["dialer"] == {"provider": "fake", "connected": True, "detail": "ok"}
+    assert status["engine_enabled"] is False and status["call_results_ready"] is True
+    assert status["sms_ready"] is False  # http backend but no gateway URL
+
+    task = client.get("/api/v1/pipeline/tasks", headers=readonly_headers).json()[-1]
+    assert task["business_name"] == "Santos Plumbing Services" and task["phone"] == "639175550102"
+    done = f"/api/v1/pipeline/tasks/{task['id']}/done"
+    assert client.post(done, headers=readonly_headers).status_code == 403
+    assert client.post(done, headers=admin_headers).json()["done_at"] is not None
+    assert all(t["id"] != task["id"] for t in client.get("/api/v1/pipeline/tasks", headers=admin_headers).json())
+    timeline = client.get(f"/api/v1/pipeline/prospects/{published_site['business']['id']}",
+                          headers=admin_headers).json()["timeline"]
+    assert "task_done" in [a["type"] for a in timeline]
+    steps_ = client.get("/api/v1/pipeline/playbooks/default-steps", headers=admin_headers).json()
+    assert [s["key"] for s in steps_][:2] == ["text", "intro"]
