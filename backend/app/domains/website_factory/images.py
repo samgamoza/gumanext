@@ -13,8 +13,6 @@ import random
 import struct
 from dataclasses import dataclass
 
-from app.domains.business_profile.industry_catalog import get_industry
-
 # Doc 08 asset categories per vertical; "hero" is the one used by Phase 2 templates.
 ASSET_CATEGORIES: dict[str, tuple[str, ...]] = {
     "construction": ("hero", "service", "contact"),
@@ -26,19 +24,20 @@ ASSET_CATEGORIES: dict[str, tuple[str, ...]] = {
 
 _SCENES: dict[str, str] = {
     "construction": "a modern residential building under construction at golden hour, scaffolding, clean site",
-    "plumbing": "clean modern bathroom with chrome fixtures, soft daylight",
+    "plumbing": "a clean modern bathroom with gleaming chrome faucets, patterned tiles and a plant, soft daylight",
     "electrical": "neatly organized electrical panel and warm interior lighting",
     "restaurant": "warm inviting Filipino restaurant table with shared dishes, shallow depth of field",
     "medical_clinic": "bright calm clinic reception with plants, natural light",
-    "dental": "modern bright dental clinic treatment room, calm atmosphere",
+    "dental": "a modern dental treatment room with a large window, green plants and wood accents, calm atmosphere",
     "legal": "elegant law office with bookshelves and a wooden desk, soft light",
     "accounting": "tidy modern office desk with documents and a laptop, natural light",
-    "education": "cheerful classroom with books and colorful learning materials",
+    "education": "a cheerful sunlit classroom with wooden desks, colored pencils, building blocks and potted plants",
     "beauty": "serene salon interior with mirrors and soft warm lighting",
     "resort": "tropical beach resort with palm trees and clear turquoise water at sunset",
-    "retail": "neatly arranged local store shelves, warm lighting",
+    "retail": "a cozy neighborhood store with woven baskets of fresh produce, glass jars and folded textiles on "
+              "wooden shelves",
     "auto_repair": "clean auto repair garage with a car on a lift, organized tools",
-    "general": "welcoming modern small business storefront, daylight",
+    "general": "a welcoming small shop interior with wooden shelves, potted plants and morning daylight",
 }
 
 NEGATIVE_PROMPT = "text, watermark, logo, signage with words, people's faces, distorted, low quality"
@@ -64,12 +63,16 @@ class GeneratedImage:
 
 
 def image_prompt(industry: str, category: str, city: str | None = None) -> str:
-    """Location- and industry-specific prompt; no business names (images are reusable across businesses)."""
+    """Location- and industry-specific prompt; no business names (images are reusable across businesses).
+
+    Describes only what the camera sees. Words about the picture's use ("website", "hero", "business") make newer
+    models paint menus, buttons and monitors into it, and they ignore NEGATIVE_PROMPT."""
     scene = _SCENES.get(industry, _SCENES["general"])
-    label = get_industry(industry).label.lower()
-    place = " in the Philippines" if not city else " in a Philippine town"
-    return (f"Professional website {category} photograph for a {label} business{place}: {scene}. "
-            "Photorealistic, high quality, natural colors, wide composition with negative space.")
+    detail = "" if category == "hero" else f", {category.replace('_', ' ')}"
+    place = "a Philippine town" if city else "the Philippines"
+    return (f"Editorial photograph of {scene}{detail}, in {place}. Quiet moment with nobody around. Warm, lived-in and "
+            "inviting, rich natural detail, soft directional light, wide shot, shallow depth of field, full-frame "
+            "camera, photorealistic.")
 
 
 def asset_seed(*parts: str) -> int:

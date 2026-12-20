@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import re
 
 import httpx
 import pytest
 
 from app.agents.comfyui import DEFAULT_WORKFLOW, ComfyUIError, ComfyUIImageGenerator, fill_workflow
 from app.agents.image_client import build_image_generator
-from app.domains.website_factory.images import ImageRequest
+from app.domains.website_factory.images import _SCENES, ImageRequest, image_prompt
 from app.services import asset_service
 from app.services.asset_service import AssetService
 
@@ -55,7 +56,7 @@ def test_generates_a_jpeg_from_the_default_workflow():
     assert (image.width, image.height) == (1600, 896)
     assert server.graph["sampler"]["inputs"]["seed"] == 42  # numbers stay numbers
     assert server.graph["latent"]["inputs"] == {"width": 1600, "height": 896, "batch_size": 1}  # multiples of 16
-    assert "plumbing" in server.graph["positive"]["inputs"]["text"]
+    assert "bathroom" in server.graph["positive"]["inputs"]["text"]
     assert "{{" not in json.dumps(server.graph)
 
 
@@ -101,3 +102,11 @@ def test_library_files_photographs_by_model_and_survives_an_outage(seeded, setti
     fallback = AssetService(seeded, settings).library_image(industry="dental", category="hero", palette={},
                                                             style="template-a", variety_seed="same")
     assert fallback.mime_type == "image/svg+xml"  # the site is still built
+
+
+def test_prompts_never_mention_what_the_picture_is_for():
+    """With "website hero photograph for a business", Z-Image painted menus and monitors into 8 of 9 pictures."""
+    banned = {"website", "hero", "banner", "business", "logo", "text", "sign", "signage", "storefront"}
+    for industry in _SCENES:
+        prompt = image_prompt(industry, "hero").lower()
+        assert not banned & set(re.findall(r"[a-z]+", prompt)), prompt
