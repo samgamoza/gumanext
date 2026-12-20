@@ -46,7 +46,7 @@ class Settings(BaseSettings):
     api_public_url: str = "http://localhost:8000"
     # {subdomain} is substituted. Production: https://{subdomain}.gumazeus.io/
     site_url_template: str = "http://localhost:8080/{subdomain}/"
-    public_site_domain: str = "gumazeus.io"
+    public_site_domain: str = "gumanext.dev"  # provisional (2026-12-20); the final domain is undecided
 
     # --- Custom domains (Phase 5) ------------------------------------------
     # Owners point www.<domain> here (CNAME) and the bare domain at custom_domain_ipv4 (A record),

@@ -8,4 +8,4 @@
 export const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "GumaNext";
 export const TAGLINE = "The Next Step for Every Business";
 /** Where claimed websites are served, e.g. `my-shop.<SITE_DOMAIN>`. Not final: set NEXT_PUBLIC_SITE_DOMAIN. */
-export const SITE_DOMAIN = process.env.NEXT_PUBLIC_SITE_DOMAIN ?? "gumazeus.io";
+export const SITE_DOMAIN = process.env.NEXT_PUBLIC_SITE_DOMAIN ?? "gumanext.dev";

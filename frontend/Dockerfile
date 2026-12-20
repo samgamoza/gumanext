@@ -11,7 +11,7 @@ WORKDIR /app
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 # The public name and the domain claimed sites live on (src/lib/brand.ts). Baked in at build time, like the API URL.
 ARG NEXT_PUBLIC_BRAND_NAME=GumaNext
-ARG NEXT_PUBLIC_SITE_DOMAIN=gumazeus.io
+ARG NEXT_PUBLIC_SITE_DOMAIN=gumanext.dev
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_BRAND_NAME=$NEXT_PUBLIC_BRAND_NAME \
     NEXT_PUBLIC_SITE_DOMAIN=$NEXT_PUBLIC_SITE_DOMAIN NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
