@@ -6,7 +6,7 @@ import { cx } from "@/components/ui";
 /**
  * The band under the hero: a dotted globe of the whole world, turning slowly. Lights travel in and land on towns,
  * and a small card says what happens there: a site is built, the owner is told, the site is claimed. The
- * Philippines, where GumaWeb starts, is picked out in mango.
+ * Philippines, where the product starts, is picked out in mango.
  *
  * Everything shown is sample activity, and the page says so. The coastlines are rough outlines drawn by hand for
  * this page, enough to read as the continents in dots; they are not survey data. Drawn on a canvas; it only

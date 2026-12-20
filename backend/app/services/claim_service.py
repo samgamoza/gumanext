@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
 from app.core.exceptions import (
     ConflictError,
@@ -132,7 +133,7 @@ class ClaimService:
             claim.otp_hash = hash_token(otp)
             claim.verification_token_hash = None
             self.db.flush()
-            providers.sms.send(phone or "", f"Your GumaWeb verification code is {otp}. It expires in "
+            providers.sms.send(phone or "", f"Your {BRAND} verification code is {otp}. It expires in "
                                             f"{self.settings.claim_token_ttl_hours} hours.")
         else:  # email link; business_identity also proves email ownership before review
             token = generate_url_token()
@@ -147,7 +148,7 @@ class ClaimService:
                     text=(
                         f"Hi {data.claimant_name},\n\nConfirm that you own {business.name} by opening this "
                         f"link:\n{link}\n\nThe link expires in {self.settings.claim_token_ttl_hours} hours. "
-                        "If you did not request this, ignore this email.\n\nGumaWeb"
+                        f"If you did not request this, ignore this email.\n\n{BRAND}"
                     ),
                 )
             )
@@ -255,9 +256,9 @@ class ClaimService:
         if claim.claimant_email:
             providers.email.send(EmailMessage(
                 to=claim.claimant_email, subject="Your website claim was approved",
-                text=f"Good news! You now manage your website. Sign in at {login}\n\nGumaWeb"))
+                text=f"Good news! You now manage your website. Sign in at {login}\n\n{BRAND}"))
         elif claim.claimant_phone:
-            providers.sms.send(claim.claimant_phone, f"GumaWeb: your website claim was approved. Sign in at {login}")
+            providers.sms.send(claim.claimant_phone, f"{BRAND}: your website claim was approved. Sign in at {login}")
         return claim
 
     def reject(self, claim: Claim, actor: Actor, notes: str | None) -> Claim:

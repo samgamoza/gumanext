@@ -12,7 +12,7 @@
   <meta property="og:description" content="{{ page_description }}">
   {% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
   <meta property="og:url" content="{{ canonical_url }}">
-  <meta name="generator" content="GumaWeb">
+  <meta name="generator" content="{{ brand }}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23334155'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="{{ root }}assets/site.css">
   <style>{{ css_vars }}</style>
@@ -25,7 +25,7 @@
   <div class="claim-banner" role="region" aria-label="Claim this website">
     <div class="container claim-banner__inner">
       <p><strong>Own this business?</strong> Claim this website and manage it for free.
-        <span class="claim-banner__note">Created by GumaWeb from public business information.</span></p>
+        <span class="claim-banner__note">Created by {{ brand }} from public business information.</span></p>
       <a class="btn btn--light btn--small" href="{{ claim_url }}" data-track="claim_banner_click">Claim this website</a>
     </div>
   </div>
@@ -64,7 +64,7 @@
       </div>
     </div>
     <div class="container site-footer__legal muted">
-      <p>&copy; {{ year }} {{ business.name }}. Website by <a href="https://gumazeus.io" rel="noopener">GumaWeb</a>.</p>
+      <p>&copy; {{ year }} {{ business.name }}. Website by <a href="{{ brand_url }}" rel="noopener">{{ brand }}</a>.</p>
     </div>
   </footer>
 

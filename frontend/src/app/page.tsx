@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { display } from "@/components/landing-font";
 import { LandingGlobe } from "@/components/landing-globe";
-import { GumaWebLogo } from "@/components/logo";
+import { BrandLogo } from "@/components/logo";
 import { cx } from "@/components/ui";
 import { api, money } from "@/lib/api";
 import type { Plan } from "@/lib/types";
+import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 
 // The sites shown here are real output of the site generator for the sample listings in database/seeds.
 // They're labelled as samples on the page; never present them as customers.
@@ -30,20 +31,22 @@ const STOPS = [
 ] as const;
 
 const QUESTIONS = [
-  { q: "Why did you make a website for my business?", a: "GumaWeb makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories." },
+  { q: "Why did you make a website for my business?", a: `${BRAND} makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories.` },
   { q: "Is it really free?", a: "Claiming your website is free. Your own domain, bookings and other extras are optional paid plans that you can choose later, or never." },
   { q: "Who can see it before I claim it?", a: "If we sent you a private link, only people with that link can see your preview. It goes online only when you claim it." },
   { q: "The details are wrong. Can I change them?", a: "Yes. You can correct your name, services, hours and contact details before you claim, and edit anything afterwards from your phone." },
   { q: "What if I'm not interested?", a: "You don't need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you." },
 ];
 
+const SITE_SUFFIX = new RegExp(`\\.${SITE_DOMAIN.replace(/\./g, "\\.")}.*$`);
+
 function toSlug(value: string) {
-  return value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\.gumazeus\.io.*$/, "").replace(/\/.*$/, "");
+  return value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(SITE_SUFFIX, "").replace(/\/.*$/, "");
 }
 
 const mangoButton = "inline-flex h-14 shrink-0 items-center justify-center rounded-xl bg-mango-400 px-6 text-base font-semibold text-night-950 gw-press hover:bg-mango-300";
 
-/** The real primary action: look up a site by its gumazeus.io address. */
+/** The real primary action: look up a site by its address on the site domain. */
 function FindForm() {
   const router = useRouter();
   const id = useId();
@@ -74,7 +77,7 @@ function FindForm() {
             aria-describedby={hint ? `${id}-hint` : undefined}
             className="h-full min-w-0 flex-1 bg-transparent text-base text-night-950 caret-night-700 placeholder:text-night-500 focus:outline-none"
           />
-          <span className="shrink-0 text-base text-night-600">.gumazeus.io</span>
+          <span className="shrink-0 text-base text-night-600">.{SITE_DOMAIN}</span>
         </div>
         <button type="submit" className={mangoButton}>Find my website</button>
       </div>
@@ -105,16 +108,16 @@ function HeroScene() {
             <span className="size-2.5 rounded-full bg-night-950/15" />
             <span className="size-2.5 rounded-full bg-night-950/15" />
           </span>
-          <span className="min-w-0 flex-1 truncate rounded-md bg-white px-2.5 py-1 text-xs text-night-700 ring-1 ring-night-950/10">kusina-ni-aling-rosa.gumazeus.io</span>
+          <span className="min-w-0 flex-1 truncate rounded-md bg-white px-2.5 py-1 text-xs text-night-700 ring-1 ring-night-950/10">kusina-ni-aling-rosa.{SITE_DOMAIN}</span>
         </div>
         <Image src="/examples/kusina-ni-aling-rosa-desktop.png" width={1920} height={1200} priority sizes="(min-width: 1024px) 36rem, 70vw"
-          alt="The homepage GumaWeb generated for Kusina ni Aling Rosa, a sample carinderia listing in San Fernando, Pampanga" className="block h-auto w-full" />
+          alt={`The homepage ${BRAND} generated for Kusina ni Aling Rosa, a sample carinderia listing in San Fernando, Pampanga`} className="block h-auto w-full" />
       </div>
 
       {/* The phone: a message thread, and the link's preview opening to fill the screen. */}
       <div className="absolute left-0 top-0 w-[56%] max-w-[15rem] rounded-[2rem] border-[6px] border-night-950 bg-night-950 shadow-[0_24px_48px_-16px_rgb(0_0_0/0.85)] ring-1 ring-white/15 lg:left-auto lg:right-0 lg:top-[24%] lg:w-[33%] lg:max-w-[13rem]">
         <div className="relative aspect-[390/844] overflow-hidden rounded-[1.5rem] bg-[#ece7f3]">
-          <div className="flex items-center justify-center border-b border-night-950/10 bg-white/80 py-[7%] text-xs font-semibold text-night-800">GumaWeb</div>
+          <div className="flex items-center justify-center border-b border-night-950/10 bg-white/80 py-[7%] text-xs font-semibold text-night-800">{BRAND}</div>
           <div className="gw-bubble mx-[6%] mt-[8%] rounded-2xl rounded-bl-sm bg-white px-[7%] py-[6%] text-[0.8125rem] leading-snug text-night-900 shadow-sm lg:text-[0.6875rem]">
             Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it:
           </div>
@@ -144,7 +147,7 @@ function StopArtifact({ stop }: { stop: (typeof STOPS)[number]["key"] }) {
     return (
       <div className="max-w-sm rounded-2xl rounded-bl-md bg-dawn-50 px-4 py-3 text-sm leading-relaxed text-night-900">
         Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it:{" "}
-        <span className="font-medium text-night-600 underline">gumazeus.io/start/…</span> Reply STOP to opt out.
+        <span className="font-medium text-night-600 underline">{SITE_DOMAIN}/start/…</span> Reply STOP to opt out.
       </div>
     );
   }
@@ -163,7 +166,7 @@ function StopArtifact({ stop }: { stop: (typeof STOPS)[number]["key"] }) {
   return (
     <div className="flex max-w-sm items-center gap-3 rounded-xl bg-dawn-50 px-4 py-3 text-sm text-night-900">
       <span className="size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
-      <span className="min-w-0 truncate font-medium">your-business.gumazeus.io</span>
+      <span className="min-w-0 truncate font-medium">your-business.{SITE_DOMAIN}</span>
       <span className="ml-auto shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Online</span>
     </div>
   );
@@ -308,7 +311,7 @@ export default function Home() {
     <div id="top" className={cx(display.variable, "gw-landing min-h-dvh overflow-x-clip bg-night-900 text-dawn-50 selection:bg-mango-400 selection:text-night-950")}>
       <header className="sticky top-3 z-30 mx-auto max-w-6xl px-3 sm:px-5">
         <div className="gw-on-light flex items-center justify-between gap-2 rounded-2xl bg-dawn-50 py-2 pl-3 pr-2 sm:pl-4 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.7)]">
-          <span className="max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto"><GumaWebLogo /></span>
+          <span className="max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto"><BrandLogo /></span>
           <nav aria-label="Main" className="flex items-center gap-1 text-sm font-medium text-night-800">
             <a href="#how-it-works" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">How it works</a>
             <a href="#samples" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">Samples</a>
@@ -424,11 +427,11 @@ export default function Home() {
                   </div>
                   <div className="overflow-hidden rounded-b-xl bg-white ring-1 ring-white/10">
                     {s.phone && (
-                      <Image src={`/examples/${s.slug}-phone.png`} alt={`The homepage GumaWeb generated for ${s.name}, on a phone`} width={780} height={1688}
+                      <Image src={`/examples/${s.slug}-phone.png`} alt={`The homepage ${BRAND} generated for ${s.name}, on a phone`} width={780} height={1688}
                         sizes="80vw" className="block aspect-[4/5] w-full object-cover object-top lg:hidden" />
                     )}
                     {/* No phone capture for this one: show the left of the desktop capture at a readable size. */}
-                    <Image src={`/examples/${s.slug}-desktop.png`} alt={`The homepage GumaWeb generated for ${s.name}`} width={1920} height={1200}
+                    <Image src={`/examples/${s.slug}-desktop.png`} alt={`The homepage ${BRAND} generated for ${s.name}`} width={1920} height={1200}
                       sizes="(min-width: 1024px) 22rem, 160vw"
                       className={cx("w-full", s.phone ? "hidden h-auto lg:block" : "block aspect-[4/5] object-cover object-left-top lg:aspect-auto lg:h-auto")} />
                   </div>
@@ -507,7 +510,7 @@ export default function Home() {
               <path className="max-lg:hidden" d="M-40 60 C 160 -40, 360 20, 470 170 C 560 290, 420 400, 300 460 L -40 460 Z" fill="url(#gw-ribbon-a)" />
               <path className="max-lg:hidden" d="M300 460 C 420 400, 560 290, 470 170 C 600 250, 700 330, 760 460 Z" fill="#8a2f6a" opacity="0.55" />
             </svg>
-            <h2 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-balance sm:text-5xl">Is your business already on GumaWeb?</h2>
+            <h2 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-balance sm:text-5xl">Is your business already on {BRAND}?</h2>
             <div>
               <FindForm />
               <p className="mt-4 text-base text-white/90">
@@ -522,8 +525,9 @@ export default function Home() {
       <footer className="border-t border-white/10 bg-night-950">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-10 pt-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)] md:gap-10">
           <div>
-            <span className="gw-on-light inline-flex rounded-xl bg-dawn-50 px-3.5 py-2.5"><GumaWebLogo priority={false} /></span>
-            <p className="mt-4 max-w-xs text-base leading-relaxed text-dawn-200">Websites for the local businesses that customers can&apos;t find online yet.</p>
+            <BrandLogo on="dark" size="lg" priority={false} />
+            <p className="mt-4 font-display text-lg font-bold tracking-[-0.01em]">The <span className="text-mango-400">Next Step</span> for Every Business.</p>
+            <p className="mt-2 max-w-xs text-base leading-relaxed text-dawn-200">Websites for the local businesses that customers can&apos;t find online yet.</p>
           </div>
           <nav aria-labelledby="footer-owners">
             <h2 id="footer-owners" className="text-sm font-semibold text-dawn-50">For business owners</h2>
@@ -543,7 +547,7 @@ export default function Home() {
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-sm text-dawn-400">
-            <p>© {new Date().getFullYear()} GumaWeb · Part of Guma One</p>
+            <p>© {new Date().getFullYear()} {BRAND} · Part of Guma One</p>
             <a href="#top" className="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium text-dawn-200 hover:text-dawn-50">
               Back to top
               <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>

@@ -33,14 +33,18 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
 
 - Free plan: hosted site on a `gumazeus.io` address. Paid plans add a custom domain, business email, booking,
   chat and an AI receptionist; prices come from the plans API and are still placeholders.
-- Site addresses are on `gumazeus.io`. The public brand name on the landing page is GumaWeb (confirmed 2026-12-20);
-  the code, admin, portal and domain still say Gumazeus. Whether the rest is renamed is undecided.
+- Site addresses are on `gumazeus.io` for now. That domain is not final (confirmed 2026-12-20); it is one
+  setting, `PUBLIC_SITE_DOMAIN` / `NEXT_PUBLIC_SITE_DOMAIN`.
+- The public brand is GumaNext (confirmed 2026-12-20; earlier names were Gumazeus, then GumaWeb). The name lives
+  in one place: `backend/app/core/brand.py` and `frontend/src/lib/brand.ts`. The staff console and internal
+  identifiers still say Gumazeus.
 - Drafts are private until claimed. Opt-out: reply STOP to a text, or use the unsubscribe link in an email.
 
 ## Brand Commitments
 
-- Name on the public landing page: GumaWeb. Logo: `frontend/public/brand/gumaweb-logo.png` (dark lettering on a
-  transparent ground: needs a light surface behind it).
+- Name: GumaNext. Tagline: "The Next Step for Every Business". Logo cut from the supplied artwork
+  (`public/GumaNext_ The Next Step.png`) into `frontend/public/brand/gumanext-logo.png` (light surfaces),
+  `gumanext-logo-on-dark.png` and `gumanext-mark.png`. Its indigo and gold are the page's night and mango.
 - Voice: plain, warm, concrete. "Ready", never "live", for a site that has not been claimed.
 
 ## Evidence on Hand

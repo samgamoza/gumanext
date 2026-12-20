@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Alert } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
+import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 
 /**
  * Owner-facing reassurance for the claim pages. Most owners never asked for a website, so before we ask them
@@ -40,15 +41,15 @@ export function WhyThisSite({ expiresAt, published = false, subdomain }: { expir
       </ul>
       <details className="group mt-3 border-t border-brand-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
-          <span>Who is GumaWeb, and why me?</span>
+          <span>Who is {BRAND}, and why me?</span>
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180">
             <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </summary>
         <div className="grid gap-2.5 pb-1 leading-relaxed">
           <p>
-            GumaWeb makes websites for local businesses that customers can&apos;t find online yet. We put this one
-            together from public business listings and directories. GumaWeb websites live on gumazeus.io addresses.
+            {BRAND} makes websites for local businesses that customers can&apos;t find online yet. We put this one
+            together from public business listings and directories. {BRAND} websites live on {SITE_DOMAIN} addresses.
           </p>
           <p>
             To stop hearing from us, reply STOP to any text we sent you, or use the unsubscribe link at the bottom of

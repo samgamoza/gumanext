@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-20T00:00:00Z",
-  "title": "Design System: GumaWeb",
+  "title": "Design System: GumaNext",
   "extensions": {
     "scope": "Public landing page only (frontend/src/app/page.tsx, the .gw-landing root). The admin dashboard, customer portal and claim pages use an older system in the same globals.css (brand-*, ok-*, coral-*, sand-*, cream-*, cocoa-*, ink, paper, line) and are not part of this world.",
     "colorMeta": {
@@ -103,7 +103,7 @@
       "kind": "nav",
       "refersTo": "nav-capsule",
       "description": "Light floating capsule that carries the wordmark and navigation over the night ground.",
-      "html": "<div class=\"ds-nav-wrap\"><div class=\"ds-nav\"><span class=\"ds-nav-mark\">GumaWeb</span><nav class=\"ds-nav-links\"><a class=\"ds-nav-link\" href=\"#\">How it works</a><a class=\"ds-nav-link\" href=\"#\">Samples</a><a class=\"ds-nav-link\" href=\"#\">Sign in</a><a class=\"ds-nav-cta\" href=\"#\">Find my website</a></nav></div></div>",
+      "html": "<div class=\"ds-nav-wrap\"><div class=\"ds-nav\"><span class=\"ds-nav-mark\">GumaNext</span><nav class=\"ds-nav-links\"><a class=\"ds-nav-link\" href=\"#\">How it works</a><a class=\"ds-nav-link\" href=\"#\">Samples</a><a class=\"ds-nav-link\" href=\"#\">Sign in</a><a class=\"ds-nav-cta\" href=\"#\">Find my website</a></nav></div></div>",
       "css": ".ds-nav-wrap { padding: 12px; background: #130727; font-family: ui-sans-serif, system-ui, sans-serif; } .ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: #fbf5ec; box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.7); } .ds-nav-mark { color: #0c0518; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; } .ds-nav-links { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 500; } .ds-nav-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 8px; color: #1c0c3a; text-decoration: none; } .ds-nav-link:hover { background: rgb(12 5 24 / 0.05); } .ds-nav-link:active { background: rgb(12 5 24 / 0.05); } .ds-nav-cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #130727; color: #fbf5ec; text-decoration: none; } .ds-nav-cta:hover { background: #2a1454; } .ds-nav-cta:active { background: #2a1454; } .ds-nav-link:focus-visible, .ds-nav-cta:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
     },
     {
@@ -143,7 +143,7 @@
       "kind": "custom",
       "refersTo": "closing-band",
       "description": "The ribbon gradient as a rounded band holding the last headline and the lookup.",
-      "html": "<div class=\"ds-band-wrap\"><div class=\"ds-band\"><h2 class=\"ds-band-title\">Is your business already on GumaWeb?</h2><p class=\"ds-band-note\">Not yet? <a class=\"ds-band-link\" href=\"#\">Get a free website</a></p></div></div>",
+      "html": "<div class=\"ds-band-wrap\"><div class=\"ds-band\"><h2 class=\"ds-band-title\">Is your business already on GumaNext?</h2><p class=\"ds-band-note\">Not yet? <a class=\"ds-band-link\" href=\"#\">Get a free website</a></p></div></div>",
       "css": ".ds-band-wrap { padding: 20px; background: #130727; } .ds-band { padding: 56px 40px; border-radius: 32px; background: linear-gradient(120deg, #b63a55 0%, #7a2f9f 45%, #4a1fb0 100%); color: #fbf5ec; } .ds-band-title { margin: 0; font: 700 36px/1.02 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.03em; text-wrap: balance; } .ds-band-note { margin: 16px 0 0; color: rgb(255 255 255 / 0.9); font: 400 16px/1.5 ui-sans-serif, system-ui, sans-serif; } .ds-band-link { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-color: #f1b93b; text-decoration-thickness: 2px; text-underline-offset: 4px; } .ds-band-link:hover { color: #fff; } .ds-band-link:active { color: #f7cf6a; } .ds-band-link:focus-visible { outline: 2px solid #f1b93b; outline-offset: 3px; }"
     }
   ],
@@ -166,7 +166,7 @@
     ],
     "dos": [
       "Do keep mango (#f1b93b) as the only accent on the night ground, and give every primary action the mango button at 56px.",
-      "Do set the GumaWeb wordmark on a Dawn (#fbf5ec) surface; its lettering is dark.",
+      "Do set the GumaNext wordmark on a Dawn (#fbf5ec) surface; its lettering is dark.",
       "Do alternate full-bleed sections between Night Ground (#130727) and Night Deep (#0c0518).",
       "Do lift panels with Night Panel (#1c0c3a) plus a 1px white 10% ring.",
       "Do set headings, names and prices in Bricolage Grotesque at weight 700 or 800 with negative tracking, and running text in the system sans at line-height 1.625.",

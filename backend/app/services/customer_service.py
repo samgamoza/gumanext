@@ -9,6 +9,7 @@ from datetime import UTC, datetime, time, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings, get_settings
 from app.core.exceptions import NotFoundError, PaymentRequiredError, ValidationFailedError
 from app.domains.analytics.enums import SiteEventType
@@ -306,7 +307,7 @@ class BillingService:
         portal = self.settings.frontend_url.rstrip("/")
         checkout = self.gateway.create_checkout(
             reference=str(payment.id),
-            description=f"GumaWeb {plan.name} plan, {self.settings.billing_period_days} days",
+            description=f"{BRAND} {plan.name} plan, {self.settings.billing_period_days} days",
             amount_cents=payment.amount_cents, currency=payment.currency, email=customer.user.email,
             success_url=f"{portal}/portal?payment={payment.id}", cancel_url=f"{portal}/portal?payment=cancelled")
         payment.provider_ref, payment.checkout_url = checkout.ref, checkout.url
@@ -417,9 +418,9 @@ class BillingService:
         try:
             if customer.user.email:
                 providers.email.send(EmailMessage(to=customer.user.email, subject=subject,
-                                                  text=f"{text}\n\nGumaWeb"))
+                                                  text=f"{text}\n\n{BRAND}"))
             elif customer.user.phone:  # an SMS-only account: the same notice, by text
-                providers.sms.send(customer.user.phone, f"GumaWeb: {subject}. {text}"[:480])
+                providers.sms.send(customer.user.phone, f"{BRAND}: {subject}. {text}"[:480])
         except Exception:  # noqa: BLE001 - a notice that fails must not undo the billing change
             logger.exception("billing: email to customer %s failed", customer.id)
 

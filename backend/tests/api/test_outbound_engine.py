@@ -371,3 +371,12 @@ def test_staff_can_check_whether_a_phone_number_is_blocked(client, admin_headers
     found = client.get(check, params={"phone": "0917 555 0102"}, headers=admin_headers).json()
     assert (found["suppressed"], found["matched_kind"], found["matched_value"]) == (True, "phone", "639175550102")
     assert client.get(check, headers=admin_headers).status_code == 422
+
+
+def test_messages_carry_the_brand_name_from_one_setting(client, published_site, engine_settings, db):
+    from app.core.brand import BRAND
+
+    tick(db, engine_settings)
+    intro = providers.email.outbox[-1]
+    assert BRAND == "GumaNext" and f"Regards,\n{BRAND}" in intro.text
+    assert "{{" not in intro.text and "GumaWeb" not in intro.text and "Gumazeus" not in intro.text

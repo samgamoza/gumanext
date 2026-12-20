@@ -11,6 +11,7 @@ import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, cx } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
 import type { PublicSiteInfo } from "@/lib/types";
+import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 
 function ClaimFlow() {
   const { subdomain } = useParams<{ subdomain: string }>();
@@ -25,7 +26,7 @@ function ClaimFlow() {
       .then(setSite)
       .catch((err) => setLoadError(
         err instanceof ApiError && err.status === 404
-          ? { title: "We couldn't find this website", message: `There's no GumaWeb website at ${subdomain}.gumazeus.io. Check the address in the text or email we sent you, or search again from the home page.`, retry: false }
+          ? { title: "We couldn't find this website", message: `There's no ${BRAND} website at ${subdomain}.${SITE_DOMAIN}. Check the address in the text or email we sent you, or search again from the home page.`, retry: false }
           : { title: "We couldn't load this page", message: problemMessage(err), retry: true },
       ));
   }, [subdomain, attempt]);

@@ -1,5 +1,5 @@
 ---
-name: GumaWeb
+name: GumaNext
 description: Night-ground landing page where a text message opens into the owner's own website.
 colors:
   night-950: "#0c0518"
@@ -111,7 +111,7 @@ components:
     padding: "80px 56px"
 ---
 
-# Design System: GumaWeb
+# Design System: GumaNext
 
 **Scope.** This system covers the public landing page only (`frontend/src/app/page.tsx`, the `.gw-landing` root). The admin dashboard, customer portal and claim pages were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gz` navy scales, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper`, `line`, and the Gumazeus logos). None of those tokens belong to this world, and nothing here describes them. `mango-300` and `mango-400` sit beside the cream and cocoa tokens in the stylesheet but are used by this page and are part of this world.
 
@@ -226,7 +226,7 @@ The signature input: a 56px Dawn field with 12px radius holding the typed name a
 Used in the edit demo: 48px high, 8px radius, Night Deep fill, Dawn text, a white 15% ring that becomes a 2px mango ring on focus.
 
 ### Navigation capsule
-A Dawn capsule with 16px radius that floats 12px from the top and stays there on scroll. It holds the GumaWeb wordmark at 26px high, Night text links (hover fill night at 5%, 8px radius) and the night button. Section links appear from 768px; "Sign in" is always present; the night button appears from 640px.
+A Dawn capsule with 16px radius that floats 12px from the top and stays there on scroll. It holds the GumaNext wordmark at 26px high, Night text links (hover fill night at 5%, 8px radius) and the night button. Section links appear from 768px; "Sign in" is always present; the night button appears from 640px.
 
 ### Route (signature component)
 A Night Panel with 24px radius and a hairline ring. Four tabs sit on a 2px Night Line track. Each stop is a 16px ring: mango when reached, Night Muted when not. A solid 16px mango dot with a halo slides to the active stop (0.9s, ease-out-expo). The active label is Dawn at weight 600, the others Dawn Faint. Below a hairline divider, the stop's sentence sits beside the thing that stop produces. The stops advance every 4.2s until the visitor taps one, and do not advance under reduced motion.
@@ -255,7 +255,7 @@ One easing curve, ease-out-expo (`cubic-bezier(0.16, 1, 0.3, 1)`), for everythin
 
 ### Do:
 - **Do** keep mango (#f1b93b) as the only accent on the night ground, and give every primary action the mango button at 56px.
-- **Do** set the GumaWeb wordmark on a Dawn (#fbf5ec) surface; its lettering is dark.
+- **Do** set the GumaNext wordmark on a Dawn (#fbf5ec) surface; its lettering is dark.
 - **Do** alternate full-bleed sections between Night Ground (#130727) and Night Deep (#0c0518).
 - **Do** lift panels with Night Panel (#1c0c3a) plus a 1px white 10% ring.
 - **Do** set headings, names and prices in Bricolage Grotesque at weight 700 or 800 with negative tracking, and running text in the system sans at line-height 1.625.

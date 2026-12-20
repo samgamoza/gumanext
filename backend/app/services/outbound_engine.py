@@ -29,6 +29,7 @@ from typing import Any
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
 from app.domains.dialer import CallOutcome
 from app.domains.outreach.enums import CampaignStatus, MessageStatus, OutreachChannel, OutreachEventType
@@ -282,7 +283,7 @@ class OutboundEngine:
         if "phone" not in (prospect.channels or []):
             self.stats["skipped"] += 1
             return self._outcome("skipped", reason="no phone channel")
-        title = render_message(step["title"], "", {"business_name": business.name,
+        title = render_message(step["title"], "", {"brand": BRAND, "business_name": business.name,
                                                    "city": business.city or ""})[0][:200]
         task = ProspectTask(prospect_id=prospect.id, title=title, due_at=self.now,
                             assignee_user_id=prospect.owner_user_id)

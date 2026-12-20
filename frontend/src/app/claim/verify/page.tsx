@@ -9,6 +9,7 @@ import { Bone, Loading } from "@/components/public-states";
 import { Alert, Card, cx } from "@/components/ui";
 import { ApiError, api, problemMessage, tokens } from "@/lib/api";
 import type { TokenPair } from "@/lib/types";
+import { BRAND } from "@/lib/brand";
 
 // Where the emailed link lands. Before asking for anything it says which business this is and what tapping the
 // button will do: on a private draft, that tap puts the website online.
@@ -146,7 +147,7 @@ function VerifyForm() {
             <p id="new-password-hint" className="text-sm text-stone-600">At least 10 characters. You sign in with your email and this password.</p>
           </div>
         ) : (
-          <p className="text-sm leading-relaxed text-stone-600">You already have a GumaWeb account with this email, so there is no new password to set.</p>
+          <p className="text-sm leading-relaxed text-stone-600">You already have a {BRAND} account with this email, so there is no new password to set.</p>
         )}
         {error && <Alert>{error}</Alert>}
         <button type="submit" className={action} disabled={busy} aria-busy={busy}>{busy ? "One moment…" : button}</button>

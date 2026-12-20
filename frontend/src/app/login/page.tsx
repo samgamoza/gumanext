@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BrandLogo } from "@/components/logo";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { login, problemMessage } from "@/lib/api";
+import { BRAND } from "@/lib/brand";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -44,7 +45,7 @@ export default function LoginPage() {
           <Button type="submit" busy={busy}>Sign in</Button>
         </form>
         <p className="mt-6 text-sm text-stone-600">
-          New to GumaWeb?{" "}
+          New to {BRAND}?{" "}
           <Link href="/get-started" className="font-medium text-brand-700 underline underline-offset-2">Get your free website</Link>
         </p>
       </div>

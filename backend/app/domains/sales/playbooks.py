@@ -29,7 +29,7 @@ from typing import Any
 
 from app.domains.outreach.sequence import MESSAGE_VARIABLES, check_template
 
-TASK_VARIABLES = frozenset({"business_name", "city"})  # what a call task's title is rendered with
+TASK_VARIABLES = frozenset({"brand", "business_name", "city"})  # what a call task's title is rendered with
 WHEN = ("enrolled", "not_opened", "clicked_not_claimed", "claim_abandoned", "no_engagement", "call_interested")
 CHANNELS = ("email", "sms", "ai_call", "call_task")
 TOUCH_CHANNELS = ("email", "sms")  # what counts toward the weekly cap and quiet hours
@@ -45,30 +45,30 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
         # Phone first: most businesses without a website are listed with a mobile number and no email.
         {"key": "text", "channel": "sms", "when": "enrolled", "hours": 0,
          "body": ("Hi {{ business_name }}! We made a free website for your business. See it and claim it: "
-                  "{{ claim_url }} Reply STOP to opt out. -GumaWeb")},
+                  "{{ claim_url }} Reply STOP to opt out. -{{ brand }}")},
         {"key": "intro", "channel": "email", "when": "enrolled", "hours": 0,
          "subject": "Your website is ready, {{ business_name }}",
          "body": ("Hi {{ business_name }},\n\nYour website is ready. We built it from your public business "
                   "listing, and it's yours to claim for free.\n\nSee it and claim it here:\n{{ claim_url }}\n\n"
-                  "It takes about a minute.\n\nRegards,\nGumaWeb")},
+                  "It takes about a minute.\n\nRegards,\n{{ brand }}")},
         {"key": "resend", "channel": "email", "when": "not_opened", "ref": "intro", "hours": 48,
          "subject": "{{ business_name }}: your free website is waiting",
          "body": ("Hi {{ business_name }},\n\nIn case you missed it: your website is ready to claim, free.\n\n"
-                  "{{ claim_url }}\n\nRegards,\nGumaWeb")},
+                  "{{ claim_url }}\n\nRegards,\n{{ brand }}")},
         {"key": "waiting", "channel": "email", "when": "clicked_not_claimed", "hours": 24,
          "subject": "Your website is still waiting for you",
          "body": ("Hi {{ business_name }},\n\nYou took a look at your website. Claiming it is free and takes a "
-                  "minute; you can change anything afterwards.\n\n{{ claim_url }}\n\nRegards,\nGumaWeb")},
+                  "minute; you can change anything afterwards.\n\n{{ claim_url }}\n\nRegards,\n{{ brand }}")},
         {"key": "almost", "channel": "email", "when": "claim_abandoned", "hours": 2,
          "subject": "Almost done: finish claiming your website",
          "body": ("Hi {{ business_name }},\n\nYou're one step away from owning your website.\n\n"
-                  "{{ claim_url }}\n\nIf something didn't work, just reply to this email.\n\nRegards,\nGumaWeb")},
+                  "{{ claim_url }}\n\nIf something didn't work, just reply to this email.\n\nRegards,\n{{ brand }}")},
         {"key": "text_again", "channel": "sms", "when": "not_opened", "ref": "text", "hours": 72,
          "body": ("{{ business_name }}: your free website is still waiting. Claim it here: {{ claim_url }} "
-                  "Reply STOP to opt out. -GumaWeb")},
+                  "Reply STOP to opt out. -{{ brand }}")},
         # No reaction to the text or the emails after two days: an AI agent calls (needs a dialer).
         {"key": "ai_call", "channel": "ai_call", "when": "no_engagement", "hours": 48,
-         "script": ("You are calling {{ business_name }} in {{ city }} for GumaWeb. We made them a free website "
+         "script": ("You are calling {{ business_name }} in {{ city }} for {{ brand }}. We made them a free website "
                     "from their public listing. Ask for the owner, say it is ready and free to claim, and offer "
                     "to send the link by text or email. If they give an email address, record it. If they ask "
                     "not to be called, mark do not call.")},
@@ -77,11 +77,11 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
         # They said yes on the call: send the link at once, by text and (if they gave an address) by email.
         {"key": "call_text", "channel": "sms", "when": "call_interested", "hours": 0,
          "body": ("Hi {{ business_name }}! As promised on our call, here is your free website: {{ claim_url }} "
-                  "Reply STOP to opt out. -GumaWeb")},
+                  "Reply STOP to opt out. -{{ brand }}")},
         {"key": "call_email", "channel": "email", "when": "call_interested", "hours": 0,
          "subject": "{{ business_name }}: the link to your free website",
          "body": ("Hi {{ business_name }},\n\nThank you for taking our call. Here is your website, ready to "
-                  "claim for free:\n\n{{ claim_url }}\n\nRegards,\nGumaWeb")},
+                  "claim for free:\n\n{{ claim_url }}\n\nRegards,\n{{ brand }}")},
     ],
 }
 

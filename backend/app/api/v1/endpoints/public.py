@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.api.deps import AppSettings, DbSession, actor_for, client_ip
 from app.api.v1.endpoints.claims import claimant_key, started
+from app.core.brand import BRAND
 from app.core.exceptions import AuthenticationError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import get_rate_limiter
 from app.domains.audit.actions import AuditAction
@@ -231,7 +232,7 @@ def draft_preview_image(token: str, kind: str, db: DbSession, settings: AppSetti
 def outreach_unsubscribe(token: str, db: DbSession, settings: AppSettings) -> HTMLResponse:
     ok = OutreachService(db, settings).unsubscribe(token)
     text = "You have been unsubscribed and will not receive further emails." if ok else "Link not recognized."
-    return HTMLResponse(f"<!doctype html><title>GumaWeb</title><p style='font-family:sans-serif'>{text}</p>")
+    return HTMLResponse(f"<!doctype html><title>{BRAND}</title><p style='font-family:sans-serif'>{text}</p>")
 
 
 STOP_WORDS = frozenset({"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "OPTOUT"})

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Card } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { FeatureAccess } from "@/lib/types";
+import { BRAND } from "@/lib/brand";
 
 const UPSELL: Record<string, { plan: string; label: string; pitch: string }> = {
   custom_domain: { plan: "professional", label: "Professional", pitch: "Put your website on your own domain and get matching email addresses like info@yourbusiness.ph." },
@@ -11,7 +12,7 @@ const UPSELL: Record<string, { plan: string; label: string; pitch: string }> = {
   booking: { plan: "business", label: "Business Plus", pitch: "Let customers book appointments on your website, around the clock." },
   ai_chatbot: { plan: "ai", label: "AI", pitch: "An assistant on your website that answers questions from your own information and collects leads." },
   automation: { plan: "business", label: "Business Plus", pitch: "Thank new leads, remind customers before appointments, and follow up automatically." },
-  integrations: { plan: "business", label: "Business Plus", pitch: "Connect GumaWeb to your other tools with API keys and webhooks." },
+  integrations: { plan: "business", label: "Business Plus", pitch: `Connect ${BRAND} to your other tools with API keys and webhooks.` },
   voice_receptionist: { plan: "voice_ai", label: "Voice AI", pitch: "An AI receptionist that answers your phone, books appointments and takes messages." },
 };
 

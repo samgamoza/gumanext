@@ -19,6 +19,8 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
 
+from app.core.brand import BRAND
+from app.core.config import get_settings
 from app.domains.seo.generator import faq_schema, robots_txt, sitemap_xml
 
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{3,8}$")
@@ -64,6 +66,8 @@ class SiteRenderer:
             trim_blocks=True,
             lstrip_blocks=True,
         )
+        # Who made the site, for the claim banner and footer: one setting, never typed into a template.
+        self.env.globals.update(brand=BRAND, brand_url=f"https://{get_settings().public_site_domain}")
         self.env.filters["tel"] = lambda v: "+" + v if v and str(v).isdigit() else v
 
     def available_components(self) -> set[tuple[str, str]]:

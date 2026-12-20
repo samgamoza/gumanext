@@ -21,6 +21,7 @@ import logging
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
 from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery import normalization as norm
@@ -114,13 +115,13 @@ class SiteRequestService:
             f"Hi {owner},\n\nThanks for asking us to make a website for {business.name}. It's ready for you to see:\n\n"
             f"{url}\n\nThis link is private: only people you share it with can open it. Take a look, fix anything we "
             f"got wrong, and claim it when you're happy. Claiming is free, and your website goes live when you do.\n\n"
-            f"The link works for {days} days.\n\nGumaWeb"
+            f"The link works for {days} days.\n\n{BRAND}"
         ))
 
     def _email_existing(self, business: Business, owner: str, to: str) -> None:
         website = self.websites.by_business(business.id)
         if website is not None and website.status is WebsiteStatus.PUBLISHED and not website.is_claimed:
-            next_step = (f"There's already a GumaWeb website for this business. If it's yours, you can claim it here:"
+            next_step = (f"There's already a {BRAND} website for this business. If it's yours, you can claim it here:"
                          f"\n\n{self.settings.frontend_url.rstrip('/')}/claim/{website.subdomain}")
         elif website is not None and website.is_claimed:
             next_step = ("This business's website has already been claimed. If you think that's a mistake, reply to "
@@ -130,10 +131,10 @@ class SiteRequestService:
                          "you a private link to its website.")
         self._send(to, f"About your website request for {business.name}",
                    f"Hi {owner},\n\nThanks for asking us to make a website for {business.name}.\n\n{next_step}\n\n"
-                   f"If you didn't ask for this, you can ignore this email.\n\nGumaWeb")
+                   f"If you didn't ask for this, you can ignore this email.\n\n{BRAND}")
 
     def _email_held(self, business: Business, owner: str, to: str) -> None:
         self._send(to, f"We're working on your website, {business.name}",
                    f"Hi {owner},\n\nThanks for asking us to make a website for {business.name}. Our team needs to "
                    f"check a few things before it's ready. We'll email you a private link as soon as it is.\n\n"
-                   f"GumaWeb")
+                   f"{BRAND}")

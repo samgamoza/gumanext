@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
@@ -99,6 +100,7 @@ class OutreachService:
             for step in campaign.sequence:
                 token = secrets.token_urlsafe(24)
                 variables = {
+                    "brand": BRAND,
                     "business_name": business.name,
                     "city": business.city or "your area",
                     "website_url": self._api(f"/public/outreach/click/{token}"),
@@ -226,6 +228,7 @@ class OutreachService:
             showcase = {"claim_url": claim_url, "business_name": business.name,
                         **prep.image_urls(prep.for_website(website.id))}
         variables = {
+            "brand": BRAND,
             "business_name": business.name,
             "city": business.city or "your area",
             "website_url": claim_url,
@@ -276,7 +279,7 @@ class OutreachService:
             phone.lstrip("+"), MessageStatus.SCHEDULED, now, None)
         self.db.flush()
         claim_url = self._claim_url(message, website, now)
-        message.body = render_message("", script, {"business_name": business.name,
+        message.body = render_message("", script, {"brand": BRAND, "business_name": business.name,
                                                    "city": business.city or "your area"})[1]
         contact = DialerContact(
             external_ref=external_ref(business.id), company_name=business.name, lead_code=message.tracking_token,

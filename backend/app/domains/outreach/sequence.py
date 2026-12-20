@@ -28,7 +28,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
             "We have already created a professional website for you.\n\n"
             "View it here:\n{{ website_url }}\n\n"
             "You can claim ownership for free:\n{{ claim_url }}\n\n"
-            "Regards,\nGumaWeb"
+            "Regards,\n{{ brand }}"
         ),
     },
     {
@@ -38,7 +38,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
         "body": (
             "Hi {{ business_name }},\n\n"
             "Just a reminder that your website is live at {{ website_url }}.\n"
-            "Claim it for free to edit your details: {{ claim_url }}\n\nRegards,\nGumaWeb"
+            "Claim it for free to edit your details: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
     {
@@ -49,7 +49,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
             "Hi {{ business_name }},\n\n"
             "Customers in {{ city }} search online before they call. Your website makes it easy for them to "
             "find your services, phone number and location.\n\n"
-            "See it here: {{ website_url }}\nClaim it for free: {{ claim_url }}\n\nRegards,\nGumaWeb"
+            "See it here: {{ website_url }}\nClaim it for free: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
     {
@@ -59,7 +59,7 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
         "body": (
             "Hi {{ business_name }},\n\n"
             "This is our last reminder about the website we built for you: {{ website_url }}\n"
-            "Claim it any time: {{ claim_url }}\n\nRegards,\nGumaWeb"
+            "Claim it any time: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
 ]
@@ -75,7 +75,7 @@ def render_message(subject: str, body: str, variables: dict[str, Any]) -> tuple[
 
 # An email that failed to send is tried again after each of these waits; after the last one it stays failed.
 EMAIL_RETRY_AFTER = (timedelta(minutes=15), timedelta(hours=2))
-MESSAGE_VARIABLES = frozenset({"business_name", "city", "website_url", "claim_url", "unsubscribe_url"})
+MESSAGE_VARIABLES = frozenset({"brand", "business_name", "city", "website_url", "claim_url", "unsubscribe_url"})
 
 
 def check_template(text: str, allowed: frozenset[str] = MESSAGE_VARIABLES) -> None:

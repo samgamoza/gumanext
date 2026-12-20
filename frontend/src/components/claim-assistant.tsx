@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Button, Input, cx } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
 import type { AssistantReply } from "@/lib/types";
+import { BRAND } from "@/lib/brand";
 
 /**
  * Claim assistant (A7c): an AI beside the private draft that answers the owner's doubts. It only answers from
- * GumaWeb's own facts and the draft's details, says it's an AI, and passes the owner to a person on request.
+ * the product's own facts and the draft's details, says it's an AI, and passes the owner to a person on request.
  */
 
 interface Turn { role: "owner" | "assistant"; text: string }
@@ -66,7 +67,7 @@ export function ClaimAssistant({ token }: { token: string }) {
         <div ref={logRef} aria-live="polite" className="grid max-h-80 content-start gap-2.5 overflow-y-auto">
           {turns.length === 0 ? (
             <p className="text-sm leading-relaxed text-stone-600">
-              I&apos;m an AI assistant. I answer from GumaWeb&apos;s own information about this website, and I&apos;ll
+              I&apos;m an AI assistant. I answer from {BRAND}&apos;s own information about this website, and I&apos;ll
               say so when I don&apos;t know. You can ask for a person at any time.
             </p>
           ) : turns.map((turn, i) => (

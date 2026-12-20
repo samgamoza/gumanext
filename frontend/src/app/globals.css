@@ -48,7 +48,7 @@
   --color-mango-300: #f7cf6a;
   --color-mango-400: #f1b93b;
 
-  /* GumaWeb landing page: a night ground drawn from the logo's violet, warm type, mango for every action,
+  /* Landing page: a night ground drawn from the logo's violet, warm type, mango for every action,
      and the logo's coral-to-violet ribbon kept for artwork. */
   --color-night-950: #0c0518;
   --color-night-900: #130727;
@@ -68,7 +68,7 @@
 }
 
 /*
- * The GumaWeb logo's violet as the accent for everything owners and visitors see (claim pages, sign-in and the
+ * The logo's indigo and violet as the accent for everything owners and visitors see (claim pages, sign-in and the
  * customer portal): the light companion of the dark landing page. Utilities read these variables where they're
  * used, so the staff console, which sits outside .theme-gz, keeps the original green.
  */
@@ -126,7 +126,7 @@ body {
   }
 }
 
-/* --- GumaWeb landing page ------------------------------------------------------------------- */
+/* --- Landing page ------------------------------------------------------------------- */
 .gw-landing {
   color-scheme: dark;
   scrollbar-color: var(--color-night-600) var(--color-night-950);

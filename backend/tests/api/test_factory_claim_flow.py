@@ -202,7 +202,7 @@ def test_an_owner_can_claim_with_a_mobile_number_and_no_email(client, published_
     assert started.status_code == 201, started.text
     body = started.json()
     assert body["sent_to"] == "0102" and body["needs_password"] is True and "ending 0102" in body["message"]
-    assert "GumaWeb verification code" in providers.sms.outbox[-1][1]  # type: ignore[attr-defined]
+    assert "GumaNext verification code" in providers.sms.outbox[-1][1]  # type: ignore[attr-defined]
 
     verified = client.post(f"{CLAIMS}/verify", json={"claim_id": body["claim_id"], "otp": _code(),
                                                      "password": "OwnerPass!2026"})

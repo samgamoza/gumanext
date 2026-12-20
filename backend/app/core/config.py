@@ -19,7 +19,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # --- Application -------------------------------------------------------
-    app_name: str = "Gumazeus"
+    app_name: str = "Gumazeus"  # the staff console and internal identifiers
+    brand_name: str = "GumaNext"  # what owners and the public see (app/core/brand.py)
+    brand_tagline: str = "The Next Step for Every Business"
     environment: Literal["development", "test", "staging", "production"] = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
