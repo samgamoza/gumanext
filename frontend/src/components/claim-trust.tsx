@@ -42,7 +42,7 @@ export function WhyThisSite({ expiresAt, published = false, subdomain }: { expir
       <details className="group mt-3 border-t border-brand-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
           <span>Who is {BRAND}, and why me?</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180">
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
             <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </summary>
@@ -88,7 +88,7 @@ function RemovalRequest({ subdomain }: { subdomain: string }) {
     <details className="group mt-1 border-t border-brand-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
         <span>Not your business, or want it taken down?</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform group-open:rotate-180">
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </summary>
@@ -108,7 +108,7 @@ function RemovalRequest({ subdomain }: { subdomain: string }) {
           </label>
           {error && <Alert>{error}</Alert>}
           <button type="submit" disabled={state === "busy"} aria-busy={state === "busy"}
-            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand-600 bg-white px-5 text-base font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60">
+            className="gw-press inline-flex min-h-12 items-center justify-center rounded-xl border border-brand-600 bg-white px-5 text-base font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60">
             {state === "busy" ? "Sending your request…" : "Ask to take it down"}
           </button>
         </form>

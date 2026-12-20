@@ -58,7 +58,7 @@ export function ClaimAssistant({ token }: { token: string }) {
           <span className="block text-sm font-semibold">Questions? Ask our assistant</span>
           <span className="block text-xs text-stone-600">An AI that answers about cost, claiming and changes</span>
         </span>
-        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180">
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-stone-500 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
           <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </summary>
@@ -72,7 +72,7 @@ export function ClaimAssistant({ token }: { token: string }) {
             </p>
           ) : turns.map((turn, i) => (
             <p key={i} className={cx(
-              "max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
+              "gw-enter max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
               turn.role === "owner" ? "justify-self-end bg-brand-600 text-white" : "justify-self-start bg-stone-100 text-ink",
             )}>
               <span className="sr-only">{turn.role === "owner" ? "You: " : "Assistant: "}</span>
@@ -86,7 +86,7 @@ export function ClaimAssistant({ token }: { token: string }) {
           <div className="flex flex-wrap gap-2">
             {SUGGESTIONS.map((s) => (
               <button key={s} type="button" disabled={!!busy} onClick={() => send(s)}
-                className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50">
+                className="gw-press min-h-11 rounded-full border border-line px-3.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50">
                 {s}
               </button>
             ))}

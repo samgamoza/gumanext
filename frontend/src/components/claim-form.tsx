@@ -29,8 +29,8 @@ export interface ClaimBody {
 
 interface Saved { started: ClaimStarted; body: ClaimBody }
 
-const action = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 transition-colors hover:bg-mango-300 active:translate-y-px disabled:opacity-60";
-const quiet = "inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900 disabled:text-stone-500 disabled:no-underline";
+const action = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:opacity-60";
+const quiet = "gw-press inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium tabular-nums text-brand-700 underline underline-offset-2 hover:text-brand-900 disabled:text-stone-500 disabled:no-underline";
 const input = "h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-500";
 const RESEND_WAIT = 30;
 
@@ -173,7 +173,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   // --- Step 1: who you are and how to reach you -----------------------------------------------------
   if (!saved) {
     return (
-      <Card>
+      <Card key="form" className="gw-enter">
         <form onSubmit={submit} className="grid gap-5">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Claim your website</h2>
@@ -232,7 +232,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   // --- Step 2, by text: the code ----------------------------------------------------------------------
   if (started.method === "sms" && started.status === "pending_verification") {
     return (
-      <Card>
+      <Card key="code" className="gw-enter">
         <form onSubmit={verify} className="grid gap-5">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Enter your code</h2>
@@ -252,7 +252,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
                 <div className="relative">
                   <input id={id} aria-describedby={describedBy} className={cx(input, "pr-20")} type={showPassword ? "text" : "password"} required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}
-                    className="absolute inset-y-0 right-1 my-1 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                    className="gw-press absolute inset-y-0 right-1 my-1 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>
@@ -277,7 +277,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   // --- Step 2, by email: the link is in their inbox ---------------------------------------------------
   if (started.status === "pending_verification") {
     return (
-      <Card>
+      <Card key="email" className="gw-enter">
         <div className="grid gap-4">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Check your email</h2>
@@ -306,7 +306,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
 
   // --- Confirmed, waiting for our team -----------------------------------------------------------------
   return (
-    <Card>
+    <Card key="review" className="gw-enter">
       <div className="grid gap-3">
         <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Thank you. We&apos;re checking your claim.</h2>
         <p className="text-base leading-relaxed text-stone-700">{started.message}</p>

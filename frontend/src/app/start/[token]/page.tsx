@@ -236,7 +236,7 @@ export default function StartPage() {
                     <span className="block text-sm font-semibold">Fix your details</span>
                     <span className="block text-xs text-stone-600">Name, services, address, phone and more</span>
                   </span>
-                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-stone-500 transition-transform group-open:rotate-180">
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 text-stone-500 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
                     <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </summary>
@@ -262,9 +262,13 @@ export default function StartPage() {
         </div>
       </div>
 
-      {showClaimBar && (
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
-          <a href="#claim" className="flex h-12 w-full items-center justify-center rounded-xl bg-mango-400 text-base font-semibold text-night-950 hover:bg-mango-300">
+      {/* Always mounted, so it slides away when the claim form comes into view and back when it leaves,
+          instead of blinking. It leaves faster than it arrives. */}
+      {!claimed && (
+        <div inert={!showClaimBar} aria-hidden={!showClaimBar}
+          className={cx("fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-transform ease-(--ease-out-expo) lg:hidden",
+            showClaimBar ? "translate-y-0 duration-300" : "translate-y-full duration-200")}>
+          <a href="#claim" className="gw-press flex h-12 w-full items-center justify-center rounded-xl bg-mango-400 text-base font-semibold text-night-950 hover:bg-mango-300">
             Claim my website, free
           </a>
         </div>

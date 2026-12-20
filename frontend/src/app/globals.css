@@ -172,6 +172,15 @@ body {
 }
 .gw-press:active { transform: scale(0.97); }
 
+/* Something that has just appeared (a claim step, a chat message) settles in instead of popping; a notice
+   fades in without moving. Both are transitions from a starting style, so they need no mount effect. */
+.gw-enter { transition: opacity 200ms var(--ease-out-expo), transform 200ms var(--ease-out-expo); }
+.gw-fade { transition: opacity 150ms ease-out; }
+@starting-style {
+  .gw-enter { opacity: 0; transform: translateY(6px); }
+  .gw-fade { opacity: 0; }
+}
+
 /* A globe card grows out of the dot it points at, and leaves faster than it arrived. */
 .gw-card { transition: opacity 180ms ease-out, scale 180ms ease-out; }
 .gw-card[data-leaving] { opacity: 0; scale: 0.96; }

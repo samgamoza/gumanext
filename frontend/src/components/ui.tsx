@@ -28,13 +28,13 @@ export function Button({
       {...props}
       disabled={props.disabled || busy}
       className={cx(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors active:translate-y-px",
+        "gw-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium",
         size === "sm" ? "h-8 px-3 text-sm" : "h-10 px-4 text-sm",
         VARIANTS[variant],
         className,
       )}
     >
-      {busy && <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+      {busy && <span aria-hidden="true" className="size-3.5 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>
   );
@@ -123,7 +123,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 export function Alert({ tone = "red", children }: { tone?: "red" | "green" | "amber"; children: ReactNode }) {
   if (!children) return null;
   const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-ok-100 bg-ok-50 text-ok-900", amber: "border-amber-200 bg-amber-50 text-amber-900" };
-  return <div role="status" className={cx("rounded-lg border px-3.5 py-2.5 text-sm", styles[tone])}>{children}</div>;
+  return <div role="status" className={cx("gw-fade rounded-lg border px-3.5 py-2.5 text-sm", styles[tone])}>{children}</div>;
 }
 
 export function Empty({ children }: { children: ReactNode }) {
