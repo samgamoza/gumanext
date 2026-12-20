@@ -58,7 +58,7 @@ function Automations() {
 
   return (
     <>
-      <PageHeader title="Automations" description="Let Gumazeus follow up for you: thank new leads, send reminders, and flag hot leads." />
+      <PageHeader title="Automations" description="Let GumaWeb follow up for you: thank new leads, send reminders, and flag hot leads." />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       <div className="grid gap-6">
         <Card title="Recommended">

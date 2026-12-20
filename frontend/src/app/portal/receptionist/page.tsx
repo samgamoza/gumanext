@@ -32,7 +32,7 @@ function SettingsCard() {
       </label>
     }>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Receptionist phone number" hint="The number your telephony provider routes to Gumazeus.">
+        <Field label="Receptionist phone number" hint="The number your telephony provider routes to GumaWeb.">
           <Input value={s.phone_number ?? ""} onChange={(e) => setS({ ...s, phone_number: e.target.value })} placeholder="0917 555 0000" />
         </Field>
         <Field label="Transfer calls to" hint="When a caller asks for a person.">

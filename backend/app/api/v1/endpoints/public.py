@@ -15,16 +15,19 @@ from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Red
 from pydantic import BaseModel, Field, ValidationError
 
 from app.api.deps import AppSettings, DbSession, actor_for, client_ip
+from app.api.v1.endpoints.claims import claimant_key, started
 from app.core.exceptions import AuthenticationError, NotFoundError, ValidationFailedError
 from app.core.rate_limit import get_rate_limiter
+from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.normalization import normalize_email
-from app.domains.claims.enums import ClaimStatus
 from app.domains.dialer import CallOutcome, DialerEvent
+from app.domains.sales import ActivitySource, ActivityType
 from app.domains.sales.playbooks import PH_TIME
 from app.domains.website_factory.enums import WebsiteStatus
+from app.models import ProspectTask
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.analytics import PublicSiteInfo, SiteEventIn
-from app.schemas.claim import ClaimStarted
+from app.schemas.claim import ClaimStarted, RemovalRequest
 from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Slot
 from app.schemas.site_request import SiteRequest, SiteRequestAccepted
 from app.schemas.start import AssistantIn, AssistantOut, StartClaim, StartDetailsUpdate, StartInfo
@@ -33,14 +36,17 @@ from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
 from app.services.claim_assistant_service import ClaimAssistantService
 from app.services.claim_link_service import ClaimLinkService
+from app.services.claim_service import ClaimService
 from app.services.customer_service import BillingService
 from app.services.dialer_outcomes import DialerOutcomes
 from app.services.dialers import vicidial_outcome
 from app.services.draft_prep import DraftPrep
 from app.services.outreach_service import OutreachService
 from app.services.payment_gateways import PaymentGatewayError
+from app.services.prospect_service import ProspectService
 from app.services.providers import providers
 from app.services.site_request_service import SiteRequestService
+from app.services.support import audit
 
 router = APIRouter(prefix="/public", tags=["Public"])
 
@@ -172,17 +178,33 @@ def start_claim(token: str, body: StartClaim, request: Request, db: DbSession, s
         raise ValidationFailedError("Invalid submission")
     limiter = get_rate_limiter()
     limiter.check("claim-ip", client_ip(request) or "unknown", settings.claim_rate_limit_per_hour)
-    limiter.check("claim-email", body.claimant_email.lower(), settings.claim_rate_limit_per_hour)
+    limiter.check("claim-email", claimant_key(body.claimant_email, body.claimant_phone),
+                  settings.claim_rate_limit_per_hour)
     claim = ClaimLinkService(db, settings).claim(token, body, actor_for(request))
-    message = {
-        ClaimStatus.MANUAL_REVIEW: "Your claim is under review. We will email you once it is approved.",
-        ClaimStatus.PENDING_VERIFICATION: (
-            "We sent a 6-digit code to your phone." if body.method == "sms"
-            else "Check your email for a verification link."
-        ),
-    }.get(claim.status, "Claim received.")
-    return ClaimStarted(claim_id=claim.id, status=claim.status, method=claim.method,
-                        expires_at=claim.expires_at, message=message)
+    return started(ClaimService(db, settings), claim)
+
+
+@router.post("/sites/{subdomain}/removal-request", status_code=status.HTTP_202_ACCEPTED,
+             summary="Ask for a published, unclaimed website to be taken down")
+def removal_request(subdomain: str, body: RemovalRequest, request: Request, db: DbSession,
+                    settings: AppSettings) -> dict:
+    """Leaving has to be as easy as claiming: anyone can ask, and a person on our team handles it."""
+    if body.website:  # honeypot
+        raise ValidationFailedError("Invalid submission")
+    get_rate_limiter().check("removal-ip", client_ip(request) or "unknown", 5)
+    website = WebsiteRepository(db).by_subdomain(subdomain)
+    if website is None or website.status != WebsiteStatus.PUBLISHED or website.is_claimed:
+        raise NotFoundError("Website not found")
+    prospects = ProspectService(db)
+    prospects.record(website.business_id, ActivityType.NOTE, source=ActivitySource.SYSTEM,
+                     data={"text": f"Removal requested by {body.name} ({body.contact})", "reason": body.reason})
+    prospect = prospects.for_business(website.business_id)
+    db.add(ProspectTask(prospect_id=prospect.id, title=f"Take down {subdomain}: asked by {body.name}"[:200],
+                        due_at=datetime.now(UTC), assignee_user_id=prospect.owner_user_id))
+    audit(db, actor_for(request), AuditAction.BUSINESS_UPDATED, "website", website.id,
+          {"removal_requested_by": body.name, "contact": body.contact})
+    db.commit()
+    return {"received": True}
 
 
 # --- Self-serve onboarding: an owner asks for a website -------------------------------------------
@@ -209,7 +231,7 @@ def draft_preview_image(token: str, kind: str, db: DbSession, settings: AppSetti
 def outreach_unsubscribe(token: str, db: DbSession, settings: AppSettings) -> HTMLResponse:
     ok = OutreachService(db, settings).unsubscribe(token)
     text = "You have been unsubscribed and will not receive further emails." if ok else "Link not recognized."
-    return HTMLResponse(f"<!doctype html><title>Gumazeus</title><p style='font-family:sans-serif'>{text}</p>")
+    return HTMLResponse(f"<!doctype html><title>GumaWeb</title><p style='font-family:sans-serif'>{text}</p>")
 
 
 STOP_WORDS = frozenset({"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "OPTOUT"})

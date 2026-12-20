@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.exceptions import AuthenticationError, ConflictError, ValidationFailedError
 from app.core.security import create_token, decode_token, hash_password, verify_password
 from app.domains.audit.actions import AuditAction
+from app.domains.business_discovery.normalization import normalize_phone
 from app.domains.customers.enums import UserRole
 from app.models import User
 from app.repositories.repositories import UserRepository
@@ -32,7 +33,11 @@ class AuthService:
         self.users = UserRepository(db)
 
     def authenticate(self, email: str, password: str, actor: Actor) -> TokenPair:
-        user = self.users.by_email(email)
+        identifier = email.strip()
+        if "@" in identifier:
+            user = self.users.by_email(identifier)
+        else:  # an owner who claimed by SMS code signs in with that mobile number
+            user = self.users.by_phone(normalize_phone(identifier, get_settings().default_country_code))
         if (
             user is None
             or not user.password_hash
@@ -42,7 +47,7 @@ class AuthService:
             audit(self.db, actor, AuditAction.LOGIN_FAILED, "user", user.id if user else None,
                   {"email": email.lower()})
             self.db.commit()
-            raise AuthenticationError("Invalid email or password")
+            raise AuthenticationError("That email or mobile number and password don't match")
         user.last_login_at = datetime.now(UTC)
         audit(self.db, Actor(user=user, ip=actor.ip), AuditAction.LOGIN_SUCCEEDED, "user", user.id)
         self.db.commit()

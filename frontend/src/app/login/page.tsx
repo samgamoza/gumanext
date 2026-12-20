@@ -32,10 +32,10 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <BrandLogo />
         <h1 className="mt-8 text-2xl font-semibold tracking-tight">Sign in</h1>
-        <p className="mt-1 text-sm text-stone-600">Business owners and Gumazeus staff.</p>
+        <p className="mt-1 text-sm text-stone-600">Manage your website.</p>
         <form onSubmit={onSubmit} className="mt-6 grid gap-4">
-          <Field label="Email">
-            <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label="Email or mobile number" hint="Use the one you claimed your website with.">
+            <Input type="text" inputMode="email" autoComplete="username" autoCapitalize="none" required value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Field label="Password">
             <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -44,7 +44,7 @@ export default function LoginPage() {
           <Button type="submit" busy={busy}>Sign in</Button>
         </form>
         <p className="mt-6 text-sm text-stone-600">
-          New to Gumazeus?{" "}
+          New to GumaWeb?{" "}
           <Link href="/get-started" className="font-medium text-brand-700 underline underline-offset-2">Get your free website</Link>
         </p>
       </div>

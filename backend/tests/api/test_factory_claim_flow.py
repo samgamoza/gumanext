@@ -185,3 +185,78 @@ def test_unpublish(client, admin_headers, published_site, sites_dir):
     assert response.json()["status"] == "unpublished"
     assert not (sites_dir / website["subdomain"]).exists()
     assert client.get(f"/api/v1/public/sites/{website['subdomain']}").status_code == 404
+
+
+# --- Phone-only claims, clearer steps and leaving (claim flow review, 2026-12-20) --------------------
+CLAIMS = "/api/v1/claims"
+
+
+def _code() -> str:
+    return re.search(r"\d{6}", providers.sms.outbox[-1][1]).group(0)  # type: ignore[attr-defined]
+
+
+def test_an_owner_can_claim_with_a_mobile_number_and_no_email(client, published_site):
+    subdomain = published_site["website"]["subdomain"]
+    started = client.post(CLAIMS, json={"subdomain": subdomain, "claimant_name": "Jose Santos", "method": "sms",
+                                        "claimant_phone": "0917 555 0102"})
+    assert started.status_code == 201, started.text
+    body = started.json()
+    assert body["sent_to"] == "0102" and body["needs_password"] is True and "ending 0102" in body["message"]
+    assert "GumaWeb verification code" in providers.sms.outbox[-1][1]  # type: ignore[attr-defined]
+
+    verified = client.post(f"{CLAIMS}/verify", json={"claim_id": body["claim_id"], "otp": _code(),
+                                                     "password": "OwnerPass!2026"})
+    assert verified.status_code == 200 and verified.json()["status"] == "approved", verified.text
+    me = client.get("/api/v1/auth/me", headers={
+        "Authorization": f"Bearer {verified.json()['tokens']['access_token']}"}).json()
+    assert me["email"] is None and me["phone"] == "639175550102"
+
+    # They sign in with the number, written the way they would type it.
+    login = client.post("/api/v1/auth/login", json={"email": "0917-555-0102", "password": "OwnerPass!2026"})
+    assert login.status_code == 200, login.text
+    assert client.post("/api/v1/auth/login", json={"email": "0917 555 0102", "password": "wrong-password"}
+                       ).status_code == 401
+
+
+def test_an_email_is_still_needed_without_sms_and_a_landline_cannot_get_a_code(client, published_site):
+    subdomain = published_site["website"]["subdomain"]
+    assert client.post(CLAIMS, json={"subdomain": subdomain, "claimant_name": "Jose Santos"}).status_code == 422
+    landline = client.post(CLAIMS, json={"subdomain": subdomain, "claimant_name": "Jose Santos", "method": "sms",
+                                         "claimant_phone": "12345"})
+    assert landline.status_code == 422 and landline.json()["error"] == "invalid_mobile"
+    assert "0917 123 4567" in landline.json()["detail"]
+
+
+def test_a_wrong_code_says_how_many_tries_are_left(client, published_site):
+    started = client.post(CLAIMS, json={"subdomain": published_site["website"]["subdomain"], "method": "sms",
+                                        "claimant_name": "Jose Santos", "claimant_phone": "0917 555 0102"}).json()
+    wrong = "000000" if _code() != "000000" else "111111"
+    answer = client.post(f"{CLAIMS}/verify", json={"claim_id": started["claim_id"], "otp": wrong}).json()
+    assert answer["error"] == "wrong_code" and "4 tries left" in answer["detail"]
+
+
+def test_the_emailed_link_says_what_confirming_will_do(client, published_site):
+    client.post(CLAIMS, json={"subdomain": published_site["website"]["subdomain"], "claimant_name": "Jose Santos",
+                              "claimant_email": "santos.plumbing@gmail.com"})
+    token = _verification_token()
+    info = client.get(f"{CLAIMS}/verify-info", params={"token": token}).json()
+    assert info["business_name"] == "Santos Plumbing Services" and info["claimant_name"] == "Jose Santos"
+    assert info["address"].startswith(published_site["website"]["subdomain"] + ".")
+    assert info["needs_password"] is True and info["will_publish"] is False and info["needs_review"] is False
+
+    client.post(f"{CLAIMS}/verify", json={"token": token, "password": "OwnerPass!2026"})
+    used = client.get(f"{CLAIMS}/verify-info", params={"token": token})
+    assert used.status_code == 404 and used.json()["error"] == "link_used"
+    again = client.post(f"{CLAIMS}/verify", json={"token": token, "password": "OwnerPass!2026"})
+    assert again.status_code == 404 and again.json()["error"] == "link_used"
+
+
+def test_anyone_can_ask_for_a_published_site_to_be_taken_down(client, admin_headers, published_site):
+    subdomain = published_site["website"]["subdomain"]
+    url = f"/api/v1/public/sites/{subdomain}/removal-request"
+    asked = client.post(url, json={"name": "Jose Santos", "contact": "0917 555 0102", "reason": "Closed last year"})
+    assert asked.status_code == 202 and asked.json() == {"received": True}
+    tasks = client.get("/api/v1/pipeline/tasks", headers=admin_headers).json()
+    assert any(t["title"] == f"Take down {subdomain}: asked by Jose Santos" for t in tasks)
+    assert client.post("/api/v1/public/sites/no-such-site/removal-request",
+                       json={"name": "Jose Santos", "contact": "0917 555 0102"}).status_code == 404

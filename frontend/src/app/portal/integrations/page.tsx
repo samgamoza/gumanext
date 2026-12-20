@@ -20,7 +20,7 @@ function ApiKeys() {
     <Card title="API keys">
       <p className="mb-4 text-sm text-stone-600">
         Let other systems (like Guma One) read your leads, bookings and calls. Use the key as a Bearer token with the
-        Gumazeus API at <code className="rounded bg-stone-100 px-1">{API_URL}/api/v1/customer/…</code>.
+        GumaWeb API at <code className="rounded bg-stone-100 px-1">{API_URL}/api/v1/customer/…</code>.
       </p>
       {created && (
         <div className="mb-4"><Alert tone="amber">Copy this key now. It won&apos;t be shown again:<br /><code className="break-all font-mono text-xs">{created}</code></Alert></div>
@@ -69,7 +69,7 @@ function Webhooks() {
   return (
     <Card title="Webhooks">
       <p className="mb-4 text-sm text-stone-600">
-        Gumazeus sends a signed <code className="rounded bg-stone-100 px-1">POST</code> to your URL when these events happen.
+        GumaWeb sends a signed <code className="rounded bg-stone-100 px-1">POST</code> to your URL when these events happen.
         Verify the <code className="rounded bg-stone-100 px-1">Gumazeus-Signature</code> header (HMAC-SHA256 of <code>timestamp.body</code>) with the endpoint secret.
       </p>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
@@ -141,7 +141,7 @@ function Webhooks() {
 export default function IntegrationsPage() {
   return (
     <FeatureGate feature="integrations">
-      <PageHeader title="Integrations" description="Connect Gumazeus to Guma One and your other tools." />
+      <PageHeader title="Integrations" description="Connect GumaWeb to Guma One and your other tools." />
       <div className="grid grid-cols-1 gap-6">
         <ApiKeys />
         <Webhooks />

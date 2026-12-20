@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Gumazeus", template: "%s · Gumazeus" },
+  title: { default: "GumaWeb", template: "%s · GumaWeb" },
   description: "We already built your website. Claim it.",
 };
 

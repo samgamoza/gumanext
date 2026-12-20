@@ -3,76 +3,52 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { display } from "@/components/landing-font";
-import { BrandLogo } from "@/components/logo";
-import { Button, cx } from "@/components/ui";
+import { LandingGlobe } from "@/components/landing-globe";
+import { GumaWebLogo } from "@/components/logo";
+import { cx } from "@/components/ui";
 import { api, money } from "@/lib/api";
 import type { Plan } from "@/lib/types";
 
-// The sites shown here are real Gumazeus output, rendered by the site generator for the sample listings
-// in database/seeds. They're labelled as samples on the page; never present them as customers.
+// The sites shown here are real output of the site generator for the sample listings in database/seeds.
+// They're labelled as samples on the page; never present them as customers.
 const SAMPLES = [
-  {
-    slug: "kusina-ni-aling-rosa",
-    name: "Kusina ni Aling Rosa",
-    trade: "Carinderia",
-    place: "San Fernando, Pampanga",
-    board: "bg-[#3a2014] text-[#fbe7cf]",
-  },
-  {
-    slug: "dela-cruz-auto-repair",
-    name: "Dela Cruz Auto Repair",
-    trade: "Auto repair shop",
-    place: "Angeles City, Pampanga",
-    board: "bg-[#b91c1c] text-white",
-  },
-  {
-    slug: "sunrise-dental-care",
-    name: "Sunrise Dental Care",
-    trade: "Dental clinic",
-    place: "Malolos, Bulacan",
-    board: "bg-[#115e59] text-[#e6f6f3]",
-  },
+  { slug: "kusina-ni-aling-rosa", phone: true, name: "Kusina ni Aling Rosa", trade: "Carinderia", place: "San Fernando, Pampanga", board: "bg-[#3a2014] text-[#fbe7cf]" },
+  { slug: "dela-cruz-auto-repair", phone: false, name: "Dela Cruz Auto Repair", trade: "Auto repair shop", place: "Angeles City, Pampanga", board: "bg-[#b91c1c] text-white" },
+  { slug: "sunrise-dental-care", phone: true, name: "Sunrise Dental Care", trade: "Dental clinic", place: "Malolos, Bulacan", board: "bg-[#115e59] text-[#e6f6f3]" },
 ];
 
-const STEPS = [
-  { title: "We find you", body: "We look for local businesses that customers can't find online yet." },
-  { title: "We build your site", body: "A mobile-friendly website with your name, services, town and contact details." },
-  { title: "You claim it", body: "Confirm it's your business by email or SMS. Claiming is free." },
-  { title: "You grow", body: "Edit your content, receive inquiries, and add your own domain when you're ready." },
-];
+const TRADES = ["Carinderias", "Auto repair shops", "Dental clinics", "Salons", "Barbershops", "Hardware stores",
+  "Bakeries", "Laundry shops", "Vulcanizing shops", "Print shops", "Pharmacies", "Resorts", "Tailors", "Veterinary clinics"];
+
+const STOPS = [
+  { key: "built", title: "Built", body: "We put your site together from your public listing: your name, what you offer, your town and how to reach you." },
+  { key: "shown", title: "Shown to you", body: "You get a private link by text or email. Only someone with that link can see the site." },
+  { key: "claimed", title: "Claimed", body: "You check the details, fix anything that's wrong, and confirm it's you with a code sent to your phone or email." },
+  { key: "live", title: "Live", body: "The moment you claim it, your site is online at its own address. Claiming is free." },
+] as const;
 
 const QUESTIONS = [
-  {
-    q: "Why did you make a website for my business?",
-    a: "Gumazeus makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories.",
-  },
-  {
-    q: "Is it really free?",
-    a: "Claiming your website is free. Your own domain, bookings and other extras are optional paid plans that you can choose later, or never.",
-  },
-  {
-    q: "Who can see it before I claim it?",
-    a: "If we sent you a private link, only people with that link can see your preview, and it goes live only when you claim it.",
-  },
-  {
-    q: "What if I'm not interested?",
-    a: "You don't need to do anything. To stop our emails, use the unsubscribe link at the bottom of any email we sent you.",
-  },
+  { q: "Why did you make a website for my business?", a: "GumaWeb makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories." },
+  { q: "Is it really free?", a: "Claiming your website is free. Your own domain, bookings and other extras are optional paid plans that you can choose later, or never." },
+  { q: "Who can see it before I claim it?", a: "If we sent you a private link, only people with that link can see your preview. It goes online only when you claim it." },
+  { q: "The details are wrong. Can I change them?", a: "Yes. You can correct your name, services, hours and contact details before you claim, and edit anything afterwards from your phone." },
+  { q: "What if I'm not interested?", a: "You don't need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you." },
 ];
 
 function toSlug(value: string) {
   return value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\.gumazeus\.io.*$/, "").replace(/\/.*$/, "");
 }
 
+const mangoButton = "inline-flex h-14 shrink-0 items-center justify-center rounded-xl bg-mango-400 px-6 text-base font-semibold text-night-950 gw-press hover:bg-mango-300";
+
 /** The real primary action: look up a site by its gumazeus.io address. */
-function FindForm({ tone = "light" }: { tone?: "light" | "dark" }) {
+function FindForm() {
   const router = useRouter();
   const id = useId();
   const [value, setValue] = useState("");
   const [hint, setHint] = useState("");
-  const dark = tone === "dark";
 
   return (
     <form
@@ -84,14 +60,9 @@ function FindForm({ tone = "light" }: { tone?: "light" | "dark" }) {
         router.push(`/claim/${encodeURIComponent(slug)}`);
       }}
     >
-      <label htmlFor={id} className={cx("mb-2 block text-sm font-medium", dark ? "text-cream-100" : "text-cocoa-700")}>
-        Your website address
-      </label>
+      <label htmlFor={id} className="mb-2 block text-sm font-medium text-dawn-200">Your website address</label>
       <div className="flex flex-col gap-2.5 sm:flex-row">
-        <div className={cx(
-          "flex h-14 w-full items-center sm:flex-1 rounded-xl border-2 bg-white pl-4 pr-4 transition-colors",
-          dark ? "border-transparent focus-within:border-coral-500" : "border-cream-200 focus-within:border-brand-600",
-        )}>
+        <div className="flex h-14 w-full items-center rounded-xl border-2 border-transparent bg-dawn-50 px-4 transition-colors focus-within:border-mango-400 sm:flex-1">
           <input
             id={id}
             value={value}
@@ -101,50 +72,227 @@ function FindForm({ tone = "light" }: { tone?: "light" | "dark" }) {
             autoCorrect="off"
             spellCheck={false}
             aria-describedby={hint ? `${id}-hint` : undefined}
-            className="h-full min-w-0 flex-1 bg-transparent text-base text-cocoa-900 placeholder:text-cocoa-600 focus:outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent text-base text-night-950 caret-night-700 placeholder:text-night-500 focus:outline-none"
           />
-          <span className="shrink-0 text-base text-cocoa-600">.gumazeus.io</span>
+          <span className="shrink-0 text-base text-night-600">.gumazeus.io</span>
         </div>
-        <button
-          type="submit"
-          className={cx(
-            "h-14 shrink-0 rounded-xl px-6 text-base font-semibold transition-colors active:translate-y-px",
-            dark ? "bg-coral-500 text-cocoa-900 hover:bg-coral-400" : "bg-brand-600 text-white hover:bg-brand-700",
-          )}
-        >
-          Find my website
-        </button>
+        <button type="submit" className={mangoButton}>Find my website</button>
       </div>
-      {hint && <p id={`${id}-hint`} role="alert" className={cx("mt-2 text-sm", dark ? "text-mango-300" : "text-cocoa-700")}>{hint}</p>}
+      {hint && <p id={`${id}-hint`} role="alert" className="mt-2 text-sm text-mango-300">{hint}</p>}
     </form>
   );
 }
 
-function BrowserFrame({ slug, alt, priority, className }: { slug: string; alt: string; priority?: boolean; className?: string }) {
+/** The hero's centrepiece: the text an owner receives, and the site its link opens. Both screenshots are real.
+ *  On phones the phone leads and the browser frame sits behind it; from `lg` the browser leads. */
+function HeroScene() {
+  const scene = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = scene.current;
+    if (!node || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => node.classList.toggle("gw-paused", !entry.isIntersecting));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className={cx("overflow-hidden rounded-xl bg-white shadow-[0_24px_48px_-20px_rgba(34,25,15,0.45)] ring-1 ring-cocoa-900/10", className)}>
-      <div className="flex items-center gap-3 border-b border-cream-200 bg-cream-50 px-3 py-2">
-        <span className="flex gap-1.5" aria-hidden="true">
-          <span className="size-2.5 rounded-full bg-cream-200" />
-          <span className="size-2.5 rounded-full bg-cream-200" />
-          <span className="size-2.5 rounded-full bg-cream-200" />
-        </span>
-        <span className="min-w-0 flex-1 truncate rounded-md bg-white px-2.5 py-1 text-xs text-cocoa-700 ring-1 ring-cream-200">
-          {slug}.gumazeus.io
-        </span>
+    <figure ref={scene} className="relative isolate mx-auto w-full max-w-xl lg:max-w-none">
+      <div aria-hidden="true" className="absolute -inset-x-10 -inset-y-14 -z-10 rounded-[3rem] bg-[radial-gradient(60%_60%_at_70%_35%,rgb(116_64_230/0.55),transparent_70%),radial-gradient(45%_45%_at_25%_80%,rgb(240_120_90/0.35),transparent_70%)] blur-2xl" />
+      <div className="ml-[30%] mt-[16%] overflow-hidden rounded-xl bg-white shadow-[0_30px_60px_-24px_rgb(0_0_0/0.8)] ring-1 ring-white/10 lg:ml-0 lg:mr-[15%] lg:mt-0">
+        <div className="flex items-center gap-3 border-b border-night-950/10 bg-dawn-50 px-3 py-2">
+          <span className="flex gap-1.5" aria-hidden="true">
+            <span className="size-2.5 rounded-full bg-night-950/15" />
+            <span className="size-2.5 rounded-full bg-night-950/15" />
+            <span className="size-2.5 rounded-full bg-night-950/15" />
+          </span>
+          <span className="min-w-0 flex-1 truncate rounded-md bg-white px-2.5 py-1 text-xs text-night-700 ring-1 ring-night-950/10">kusina-ni-aling-rosa.gumazeus.io</span>
+        </div>
+        <Image src="/examples/kusina-ni-aling-rosa-desktop.png" width={1920} height={1200} priority sizes="(min-width: 1024px) 36rem, 70vw"
+          alt="The homepage GumaWeb generated for Kusina ni Aling Rosa, a sample carinderia listing in San Fernando, Pampanga" className="block h-auto w-full" />
       </div>
-      <Image
-        src={`/examples/${slug}-desktop.png`}
-        alt={alt}
-        width={1920}
-        height={1200}
-        priority={priority}
-        sizes="(min-width: 1024px) 40rem, 100vw"
-        className="block h-auto w-full"
-      />
+
+      {/* The phone: a message thread, and the link's preview opening to fill the screen. */}
+      <div className="absolute left-0 top-0 w-[56%] max-w-[15rem] rounded-[2rem] border-[6px] border-night-950 bg-night-950 shadow-[0_24px_48px_-16px_rgb(0_0_0/0.85)] ring-1 ring-white/15 lg:left-auto lg:right-0 lg:top-[24%] lg:w-[33%] lg:max-w-[13rem]">
+        <div className="relative aspect-[390/844] overflow-hidden rounded-[1.5rem] bg-[#ece7f3]">
+          <div className="flex items-center justify-center border-b border-night-950/10 bg-white/80 py-[7%] text-xs font-semibold text-night-800">GumaWeb</div>
+          <div className="gw-bubble mx-[6%] mt-[8%] rounded-2xl rounded-bl-sm bg-white px-[7%] py-[6%] text-[0.8125rem] leading-snug text-night-900 shadow-sm lg:text-[0.6875rem]">
+            Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it:
+          </div>
+          <Image src="/examples/kusina-ni-aling-rosa-phone.png" width={780} height={1688} sizes="15rem" alt="" className="gw-site absolute inset-0 size-full object-cover object-top" />
+          <span className="gw-tap absolute left-1/2 top-[61%] -ml-4 size-8 rounded-full border-2 border-mango-400" />
+        </div>
+      </div>
+      <figcaption className="ml-[60%] mt-4 text-xs leading-relaxed text-dawn-300 lg:ml-0 lg:max-w-[58%]">
+        The text we send, and the site it opens. Real output, made for a sample listing.
+      </figcaption>
+    </figure>
+  );
+}
+
+/** What each stop of the route produces, drawn as the thing itself. All of it is sample content. */
+function StopArtifact({ stop }: { stop: (typeof STOPS)[number]["key"] }) {
+  if (stop === "built") {
+    return (
+      <ul className="flex flex-wrap gap-2 text-sm" aria-label="What goes into a site">
+        {["Kusina ni Aling Rosa", "Carinderia", "San Fernando, Pampanga", "Mobile number", "Open 6am to 8pm", "Lutong bahay"].map((chip) => (
+          <li key={chip} className="rounded-full bg-night-700 px-3 py-1.5 text-dawn-50 ring-1 ring-white/10">{chip}</li>
+        ))}
+      </ul>
+    );
+  }
+  if (stop === "shown") {
+    return (
+      <div className="max-w-sm rounded-2xl rounded-bl-md bg-dawn-50 px-4 py-3 text-sm leading-relaxed text-night-900">
+        Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it:{" "}
+        <span className="font-medium text-night-600 underline">gumazeus.io/start/…</span> Reply STOP to opt out.
+      </div>
+    );
+  }
+  if (stop === "claimed") {
+    return (
+      <div>
+        <div className="text-sm text-dawn-300">Your code</div>
+        <div className="mt-2 flex gap-2 font-mono text-xl tabular-nums" aria-label="Sample six-digit code">
+          {"482913".split("").map((digit, i) => (
+            <span key={i} className="grid h-12 w-10 place-items-center rounded-lg bg-night-700 text-dawn-50 ring-1 ring-white/10">{digit}</span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex max-w-sm items-center gap-3 rounded-xl bg-dawn-50 px-4 py-3 text-sm text-night-900">
+      <span className="size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+      <span className="min-w-0 truncate font-medium">your-business.gumazeus.io</span>
+      <span className="ml-auto shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Online</span>
     </div>
   );
 }
+
+/** The route: four signed stops on one line. It runs one lap on its own once it is in view, then waits for
+ *  the visitor; a tap or the arrow keys take over at any time. All four panels share one cell, so the card
+ *  never changes height. */
+function Route() {
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [seen, setSeen] = useState(false);
+  const [instant, setInstant] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) => setSeen(entry.isIntersecting), { threshold: 0.5 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!auto || !seen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setTimeout(() => {
+      if (active === STOPS.length - 1) setAuto(false);  // one lap, then it rests on "Live"
+      else setActive(active + 1);
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [auto, seen, active]);
+
+  const go = (index: number) => {
+    const next = (index + STOPS.length) % STOPS.length;
+    setInstant(true); // a key press is answered at once, with no animation
+    setActive(next);
+    setAuto(false);
+    document.getElementById(`route-tab-${STOPS[next].key}`)?.focus();
+  };
+
+  return (
+    <div ref={ref} className="rounded-3xl bg-night-800 p-5 ring-1 ring-white/10 sm:p-8 lg:p-10">
+      <div role="tablist" aria-label="From built to live" className="relative grid grid-cols-4 gap-1.5 sm:gap-3">
+        <span aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-1/2 -mt-px h-0.5 rounded bg-night-600" />
+        <span aria-hidden="true" style={{ transform: `scaleX(${active / (STOPS.length - 1)})` }}
+          className={cx("absolute left-[12.5%] right-[12.5%] top-1/2 -mt-px h-0.5 origin-left rounded bg-mango-400 transition-transform ease-(--ease-out-expo)", instant ? "duration-0" : "duration-[400ms]")} />
+        {STOPS.map((s, i) => (
+          <button key={s.key} role="tab" type="button" aria-selected={i === active} aria-controls={`route-panel-${s.key}`} id={`route-tab-${s.key}`}
+            tabIndex={i === active ? 0 : -1}
+            onClick={() => { setInstant(false); setActive(i); setAuto(false); }}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") { e.preventDefault(); go(i + 1); }
+              if (e.key === "ArrowLeft") { e.preventDefault(); go(i - 1); }
+            }}
+            className={cx(
+              "gw-press relative flex min-h-12 items-center justify-center rounded-full px-2 text-center text-sm font-semibold leading-tight ring-2 sm:text-base",
+              i === active ? "bg-mango-400 text-night-950 ring-mango-400"
+                : i < active ? "bg-night-800 text-dawn-50 ring-mango-400 hover:bg-night-700"
+                : "bg-night-800 text-dawn-300 ring-night-600 hover:text-dawn-50 hover:ring-night-500",
+            )}>
+            {s.title}
+          </button>
+        ))}
+      </div>
+      <div className="mt-8 grid border-t border-white/10 pt-8">
+        {STOPS.map((s, i) => (
+          <div key={s.key} id={`route-panel-${s.key}`} role="tabpanel" aria-labelledby={`route-tab-${s.key}`} aria-hidden={i !== active}
+            className={cx("col-start-1 row-start-1 grid gap-6 transition-[opacity,filter] ease-(--ease-out-expo) lg:grid-cols-2 lg:items-center lg:gap-12", instant ? "duration-0" : "duration-200",
+              i === active ? "opacity-100" : "pointer-events-none invisible opacity-0 blur-sm")}>
+            <p className="max-w-md text-lg leading-relaxed text-dawn-200">{s.body}</p>
+            <StopArtifact stop={s.key} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** A working stand-in for the portal's editor: type in it and the preview changes. Nothing is saved. */
+function EditDemo() {
+  const [heading, setHeading] = useState("Lutong bahay, araw-araw");
+  return (
+    <div className="rounded-2xl bg-night-900 p-5 ring-1 ring-white/10">
+      <label htmlFor="edit-demo" className="text-sm font-medium text-dawn-300">Headline on your homepage</label>
+      <input id="edit-demo" value={heading} maxLength={48} onChange={(e) => setHeading(e.target.value)}
+        className="mt-2 h-12 w-full rounded-lg bg-night-950 px-3.5 text-base text-dawn-50 ring-1 ring-white/15 focus:outline-none focus:ring-2 focus:ring-mango-400" />
+      <div className="mt-4 overflow-hidden rounded-xl bg-[#3a2014] px-5 pb-7 pt-3.5 text-[#fbe7cf]">
+        <div className="flex items-center justify-between border-b border-[#fbe7cf]/20 pb-2.5 text-sm">
+          <span className="font-semibold">Kusina ni Aling Rosa</span>
+          <span className="rounded-md bg-[#c2571a] px-2.5 py-1 text-xs font-semibold text-white">Call</span>
+        </div>
+        <div className="mt-4 min-h-[2.2em] font-display text-2xl font-bold leading-tight tracking-[-0.01em]">
+          {heading || "Your headline"}<span aria-hidden="true" className="gw-caret ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-0.5 bg-mango-400" />
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-dawn-400">Try it: type a new headline. This is a sample and nothing is saved.</p>
+    </div>
+  );
+}
+
+/** What an owner's inbox looks like once customers start writing. Sample messages. */
+function InboxDemo() {
+  const messages = [
+    { from: "Maria", text: "Open po ba kayo sa Linggo?", when: "2 min ago", fresh: true },
+    { from: "Jun", text: "Pwede mag-order ng 20 packed lunch para bukas?", when: "1 hr ago", fresh: true },
+    { from: "Liza", text: "Salamat, ang sarap ng kare-kare!", when: "Yesterday", fresh: false },
+  ];
+  return (
+    <div className="rounded-2xl bg-night-900 p-2 ring-1 ring-white/10">
+      <ul className="divide-y divide-white/10" aria-label="Sample customer messages">
+        {messages.map((m) => (
+          <li key={m.from} className="flex items-start gap-3 px-3 py-3.5">
+            <span className={cx("mt-1.5 size-2 shrink-0 rounded-full", m.fresh ? "bg-mango-400" : "bg-night-600")} aria-hidden="true" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold text-dawn-50">{m.from}</span>
+                <span className="shrink-0 text-xs text-dawn-400">{m.when}</span>
+              </div>
+              <p className="mt-0.5 text-sm leading-relaxed text-dawn-200">{m.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="px-3 pb-2 pt-1 text-xs text-dawn-400">Sample messages.</p>
+    </div>
+  );
+}
+
+const h2 = "font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-balance sm:text-5xl";
 
 export default function Home() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -152,87 +300,120 @@ export default function Home() {
 
   const loadPlans = useCallback(() => {
     setPlansFailed(false);
-    api<Plan[]>("/billing/plans", { auth: false, timeoutMs: 15_000 })
-      .then(setPlans)
-      .catch(() => setPlansFailed(true));
+    api<Plan[]>("/billing/plans", { auth: false, timeoutMs: 15_000 }).then(setPlans).catch(() => setPlansFailed(true));
   }, []);
-
   useEffect(loadPlans, [loadPlans]);
 
   return (
-    <div id="top" className={cx(display.variable, "theme-gz min-h-dvh bg-cream-50 text-cocoa-900 selection:bg-mango-300 selection:text-cocoa-900")}>
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-        <BrandLogo />
-        <Link href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-cocoa-700 hover:bg-cream-100 hover:text-cocoa-900">
-          Sign in
-        </Link>
+    <div id="top" className={cx(display.variable, "gw-landing min-h-dvh overflow-x-clip bg-night-900 text-dawn-50 selection:bg-mango-400 selection:text-night-950")}>
+      <header className="sticky top-3 z-30 mx-auto max-w-6xl px-3 sm:px-5">
+        <div className="gw-on-light flex items-center justify-between gap-2 rounded-2xl bg-dawn-50 py-2 pl-3 pr-2 sm:pl-4 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.7)]">
+          <span className="max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto"><GumaWebLogo /></span>
+          <nav aria-label="Main" className="flex items-center gap-1 text-sm font-medium text-night-800">
+            <a href="#how-it-works" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">How it works</a>
+            <a href="#samples" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">Samples</a>
+            <a href="#questions" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">Questions</a>
+            <Link href="/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 hover:bg-night-950/5 sm:px-3">Sign in</Link>
+            <a href="#find" className="gw-press inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-night-900 px-3.5 text-dawn-50 hover:bg-night-700 sm:px-4">Find<span className="max-[26rem]:hidden">&nbsp;my website</span><span className="min-[26rem]:hidden">&nbsp;mine</span></a>
+          </nav>
+        </div>
       </header>
 
       <main>
-        {/* Hero: the offer, the real lookup control, and the product itself. */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10 lg:pb-28">
+        {/* Hero: the offer, the real lookup, and the moment the owner is in. */}
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-9 md:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12 lg:pb-28">
           <div>
-            <h1 className="font-display text-[2.75rem] font-extrabold leading-[0.98] tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.25rem]">
-              We already built your website.{" "}
-              <span className="relative whitespace-nowrap text-brand-700">
-                Claim it.
-                <svg viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true" className="absolute -bottom-2 left-0 h-3 w-full text-mango-400">
-                  <path d="M2 9.5C52 3.5 120 2.5 218 7" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
-                </svg>
-              </span>
+            <h1 className="font-display text-[2.6rem] font-extrabold leading-[1] tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4.1rem]">
+              Your business website is already built. <span className="text-mango-400">Claim it free.</span>
             </h1>
-            <p className="mt-7 max-w-lg text-lg leading-relaxed text-cocoa-700">
-              Gumazeus makes websites for the carinderias, auto shops, clinics and salons that customers can&apos;t find
-              online yet. If we&apos;ve made one for your business, it&apos;s free to claim and yours to manage.
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-dawn-200">
+              Got a text or an email from us? Your website is ready, and nobody else can see it until you say so.
             </p>
-            <div id="find" className="mt-9 scroll-mt-8">
+            <div id="find" className="mt-9 scroll-mt-28">
               <FindForm />
-              <p className="mt-3 text-sm text-cocoa-600">The address is in the email or message we sent you. Claiming is free.</p>
-              <p className="mt-5 text-base text-cocoa-700">
-                Didn&apos;t hear from us?{" "}
-                <Link href="/get-started" className="font-semibold text-brand-700 underline decoration-2 underline-offset-4 hover:decoration-mango-400">
-                  Get your free website
+              <p className="mt-3 text-sm text-dawn-400">The address is in the text or email we sent you.</p>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <Link href="/get-started" className="inline-flex min-h-12 items-center rounded-xl px-5 text-base font-semibold text-dawn-50 ring-2 ring-inset ring-white/25 gw-press hover:bg-white/5 hover:ring-white/40">
+                  No message? Get a free website
                 </Link>
-              </p>
-            </div>
-          </div>
-
-          <figure className="mx-auto w-full max-w-xl lg:max-w-none">
-            {/* The phone hangs off the lower right of the browser, over the empty part of the sample hero,
-                so it never covers the sample site's headline. */}
-            <div className="relative mr-[12%] sm:mr-[10%]">
-              <BrowserFrame slug="kusina-ni-aling-rosa" priority alt="The homepage Gumazeus generated for Kusina ni Aling Rosa, a sample carinderia listing in San Fernando, Pampanga" />
-              <div className="absolute left-[78%] top-[56%] w-[30%] max-w-[11rem] overflow-hidden rounded-[1.6rem] border-[5px] border-cocoa-900 bg-cocoa-900 shadow-[0_20px_40px_-16px_rgba(34,25,15,0.55)]">
-                <Image
-                  src="/examples/sunrise-dental-care-phone.png"
-                  alt="The same kind of site on a phone: Sunrise Dental Care, a sample dental clinic listing in Malolos, Bulacan"
-                  width={780}
-                  height={1688}
-                  sizes="11rem"
-                  className="block h-auto w-full rounded-[1.2rem]"
-                />
+                <a href="#samples" className="inline-flex min-h-12 items-center rounded-xl px-4 text-base font-semibold text-dawn-200 underline decoration-white/30 decoration-2 underline-offset-4 hover:text-dawn-50">See sample sites</a>
               </div>
             </div>
-            <figcaption className="mt-4 max-w-[58%] text-xs leading-relaxed text-cocoa-600">
-              Real Gumazeus output, made for sample listings.
-            </figcaption>
-          </figure>
+          </div>
+          <HeroScene />
         </section>
 
-        {/* The street: one site per business, in its own colours. */}
-        <section className="border-t border-cream-200 bg-cream-100 py-20 lg:py-24">
-          <div className="mx-auto max-w-6xl px-5">
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
-              <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-balance sm:text-5xl">
-                Made for one business at a time
-              </h2>
-              <p className="max-w-md text-base leading-relaxed text-cocoa-700 lg:justify-self-end">
-                Each site is built around the business&apos;s own name, services and town, with a call button, a page
-                for its services, answers to common questions and a way to get in touch.
-              </p>
+        {/* The idea at world scale: a turning globe, with sample activity landing on towns. */}
+        <section aria-labelledby="towns-heading" className="border-t border-white/10">
+          <div className="mx-auto grid max-w-6xl gap-4 px-5 pt-16 lg:grid-cols-2 lg:items-end lg:pt-20">
+            <h2 id="towns-heading" className={h2}>Every local business deserves to be found.</h2>
+            <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">
+              We look for local businesses that customers can&apos;t find online, build each one a website, and tell
+              the owner. We are starting in the Philippines. The activity on the globe is a sample.
+            </p>
+          </div>
+          <LandingGlobe />
+        </section>
+
+        {/* Who it is for, in place of a logo wall: the trades themselves. */}
+        <section aria-label="The kinds of businesses we build for" className="border-y border-white/10 bg-night-800 py-5">
+          <div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+            <ul className="gw-ticker flex w-max gap-10 whitespace-nowrap pr-10 text-base font-medium text-dawn-300">
+              {[...TRADES, ...TRADES].map((trade, i) => (
+                <li key={i} aria-hidden={i >= TRADES.length} className="flex items-center gap-10">
+                  {trade}<span aria-hidden="true" className="size-1.5 rounded-full bg-ribbon-coral" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Two ways in, one route. */}
+        <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 lg:py-28">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
+            <h2 className={h2}>One website. Two ways to get it.</h2>
+            <div className="grid gap-8 sm:grid-cols-2">
+              <div>
+                <h3 className="font-display text-xl font-bold">We found you</h3>
+                <p className="mt-2 text-base leading-relaxed text-dawn-200">We saw your business listed but not online, built your site, and sent you a private link.</p>
+                <a href="#find" className="mt-3 inline-flex min-h-11 items-center font-semibold text-mango-400 underline-offset-4 hover:underline">Find my website</a>
+              </div>
+              <div>
+                <h3 className="font-display text-xl font-bold">You asked us</h3>
+                <p className="mt-2 text-base leading-relaxed text-dawn-200">Tell us your business name and town. We build the site and email you the link to claim it.</p>
+                <Link href="/get-started" className="mt-3 inline-flex min-h-11 items-center font-semibold text-mango-400 underline-offset-4 hover:underline">Get a free website</Link>
+              </div>
             </div>
           </div>
+          <div className="mt-12"><Route /></div>
+        </section>
 
+        {/* What owners do with it, shown working. */}
+        <section className="bg-night-800 py-20 lg:py-28">
+          <div className="mx-auto grid max-w-6xl gap-16 px-5 lg:gap-24">
+            <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <h2 className={h2}>Change anything, from your phone.</h2>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">Your name, your menu or services, your hours, your photos. Edit them yourself, any time. No one to call, nothing to install.</p>
+              </div>
+              <EditDemo />
+            </div>
+            <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
+              <div className="lg:order-2">
+                <h2 className={h2}>Customers can finally reach you.</h2>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">Every site has a call button and a message form. Inquiries land in one place, so a question on Sunday night is waiting for you on Monday morning.</p>
+              </div>
+              <InboxDemo />
+            </div>
+          </div>
+        </section>
+
+        {/* The proof we actually have: real generated sites, labelled as samples. */}
+        <section id="samples" className="scroll-mt-24 py-20 lg:py-28">
+          <div className="mx-auto grid max-w-6xl gap-4 px-5 lg:grid-cols-2 lg:items-end">
+            <h2 className={h2}>Made for one business at a time.</h2>
+            <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">Each site is built around the business&apos;s own name, services and town. These three were made for sample listings, so you can see what yours looks like.</p>
+          </div>
           <ul className="mx-auto mt-12 flex max-w-6xl snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0" aria-label="Sample websites">
             {SAMPLES.map((s) => (
               <li key={s.slug} className="w-[82%] max-w-sm shrink-0 snap-start sm:w-[60%] lg:w-auto lg:max-w-none">
@@ -241,19 +422,19 @@ export default function Home() {
                     <div className="font-display text-xl font-bold leading-tight tracking-[-0.01em]">{s.name}</div>
                     <div className="mt-0.5 text-sm opacity-90">{s.trade} · {s.place}</div>
                   </div>
-                  <div className="overflow-hidden rounded-b-xl bg-white ring-1 ring-cocoa-900/10">
-                    <Image
-                      src={`/examples/${s.slug}-desktop.png`}
-                      alt={`The homepage Gumazeus generated for ${s.name}`}
-                      width={1920}
-                      height={1200}
-                      sizes="(min-width: 1024px) 22rem, 80vw"
-                      className="block h-auto w-full"
-                    />
+                  <div className="overflow-hidden rounded-b-xl bg-white ring-1 ring-white/10">
+                    {s.phone && (
+                      <Image src={`/examples/${s.slug}-phone.png`} alt={`The homepage GumaWeb generated for ${s.name}, on a phone`} width={780} height={1688}
+                        sizes="80vw" className="block aspect-[4/5] w-full object-cover object-top lg:hidden" />
+                    )}
+                    {/* No phone capture for this one: show the left of the desktop capture at a readable size. */}
+                    <Image src={`/examples/${s.slug}-desktop.png`} alt={`The homepage GumaWeb generated for ${s.name}`} width={1920} height={1200}
+                      sizes="(min-width: 1024px) 22rem, 160vw"
+                      className={cx("w-full", s.phone ? "hidden h-auto lg:block" : "block aspect-[4/5] object-cover object-left-top lg:aspect-auto lg:h-auto")} />
                   </div>
                   <figcaption className="mt-3 flex items-center justify-between gap-3 text-sm">
-                    <span className="truncate text-cocoa-700">{s.slug}.gumazeus.io</span>
-                    <span className="shrink-0 rounded-full bg-cream-50 px-2.5 py-0.5 text-xs font-medium text-cocoa-700 ring-1 ring-cream-200">Sample</span>
+                    <span className="truncate text-dawn-300">Made for a sample listing</span>
+                    <span className="shrink-0 rounded-full bg-night-700 px-2.5 py-0.5 text-xs font-medium text-dawn-200 ring-1 ring-white/10">Sample</span>
                   </figcaption>
                 </figure>
               </li>
@@ -261,131 +442,111 @@ export default function Home() {
           </ul>
         </section>
 
-        {/* How it works, on the mango band: a real sequence, so the order is shown. */}
-        <section id="how-it-works" className="scroll-mt-4 bg-mango-400 py-20 lg:py-24">
-          <div className="mx-auto max-w-6xl px-5">
-            <h2 className="font-display text-4xl font-bold tracking-[-0.025em] sm:text-5xl">How it works</h2>
-            <ol className="mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="relative border-t-2 border-cocoa-900 pt-5">
-                  <span className="font-display text-sm font-bold tabular-nums">Step {i + 1}</span>
-                  <h3 className="mt-1.5 font-display text-2xl font-bold tracking-[-0.015em]">{step.title}</h3>
-                  <p className="mt-2 text-base leading-relaxed text-cocoa-900/85">{step.body}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* The owner's questions, answered with what the platform actually does. */}
-        <section id="questions" className="mx-auto grid max-w-6xl scroll-mt-4 gap-10 px-5 py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-24">
-          <div>
-            <h2 className="font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] text-balance sm:text-5xl">
-              Got an email from us?
-            </h2>
-            <p className="mt-4 max-w-sm text-base leading-relaxed text-cocoa-700">
-              Here&apos;s what business owners usually ask before they claim.
-            </p>
-          </div>
-          <div className="divide-y divide-cream-200 border-y border-cream-200">
-            {QUESTIONS.map((item) => (
-              <details key={item.q} className="group">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-                  {item.q}
-                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5 shrink-0 text-cocoa-600 transition-transform group-open:rotate-45">
-                    <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-                  </svg>
-                </summary>
-                <p className="max-w-xl pb-5 text-base leading-relaxed text-cocoa-700">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        {plansFailed && (
-          <section className="mx-auto max-w-6xl px-5 pb-20">
-            <h2 className="font-display text-3xl font-bold tracking-[-0.02em]">Start free. Upgrade when it pays off.</h2>
-            <div role="alert" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 text-base text-cocoa-700">
-              <span>We couldn&apos;t load our plans just now. Claiming your website is free.</span>
-              <Button variant="secondary" onClick={loadPlans}>Try again</Button>
+        {/* Plans: live prices from the API. */}
+        {(plans.length > 0 || plansFailed) && (
+          <section className="mx-auto max-w-6xl px-5 pb-20 lg:pb-28">
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-end">
+              <h2 className={h2}>Start free. Add more when it pays off.</h2>
+              <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">The free site is yours to keep. Paid plans add your own domain, business email, bookings, a chat assistant and an AI receptionist.</p>
             </div>
+            {plansFailed ? (
+              <div role="alert" className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-base text-dawn-200">
+                <span>We couldn&apos;t load our plans just now. Claiming your website is free.</span>
+                <button type="button" onClick={loadPlans} className="gw-press inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-mango-400 ring-1 ring-white/15 hover:bg-white/5">Try again</button>
+              </div>
+            ) : (
+              <ul className="mt-10 divide-y divide-white/10 border-y border-white/10">
+                {plans.map((p) => (
+                  <li key={p.code} className="grid gap-x-8 gap-y-1 py-5 sm:grid-cols-[11rem_9rem_1fr] sm:items-baseline">
+                    <span className="font-display text-xl font-bold">{p.name}</span>
+                    <span className="font-display text-xl font-bold tabular-nums text-mango-400">
+                      {p.price_monthly_cents ? money(p.price_monthly_cents, p.currency) : money(0, p.currency)}
+                      {p.price_monthly_cents > 0 && <span className="ml-1 font-sans text-sm font-normal text-dawn-300">a month</span>}
+                    </span>
+                    <span className="text-base leading-relaxed text-dawn-200">{p.description}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
         )}
 
-        {plans.length > 0 && (
-          <section className="mx-auto max-w-6xl px-5 pb-20 lg:pb-24">
-            <h2 className="font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">Start free. Upgrade when it pays off.</h2>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
-              {plans.map((p) => (
-                <div key={p.code} className="rounded-xl bg-white p-5 ring-1 ring-cream-200">
-                  <div className="text-sm font-semibold text-cocoa-700">{p.name}</div>
-                  <div className="mt-2 font-display text-3xl font-bold tabular-nums tracking-[-0.02em]">
-                    {p.price_monthly_cents ? money(p.price_monthly_cents, p.currency) : p.name.toLowerCase() === "free" ? money(0, p.currency) : "Free"}
-                    {p.price_monthly_cents > 0 && <span className="ml-0.5 font-sans text-sm font-normal text-cocoa-600">/mo</span>}
-                  </div>
-                  {p.description && <p className="mt-2 text-sm leading-relaxed text-cocoa-700">{p.description}</p>}
-                </div>
+        {/* The owner's questions. */}
+        <section id="questions" className="scroll-mt-24 bg-night-800 py-20 lg:py-28">
+          <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+            <div>
+              <h2 className={h2}>Got a message from us?</h2>
+              <p className="mt-4 max-w-sm text-base leading-relaxed text-dawn-200">Here&apos;s what business owners usually ask before they claim.</p>
+            </div>
+            <div className="divide-y divide-white/10 border-y border-white/10">
+              {QUESTIONS.map((item) => (
+                <details key={item.q} className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5 shrink-0 text-mango-400 transition-transform duration-300 ease-(--ease-out-expo) group-open:rotate-45">
+                      <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+                    </svg>
+                  </summary>
+                  <p className="max-w-xl pb-5 text-base leading-relaxed text-dawn-200">{item.a}</p>
+                </details>
               ))}
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
-        {/* Close with the same real action. */}
-        <section className="bg-cocoa-900 text-cream-50">
-          <div className="mx-auto grid max-w-6xl gap-8 px-5 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end lg:py-24">
-            <h2 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-balance sm:text-5xl">
-              Is your business already on Gumazeus?
-            </h2>
-            <FindForm tone="dark" />
+        {/* Close with the same real action, on the logo's ribbon. */}
+        <section className="px-3 py-16 sm:px-5 lg:py-24">
+          <div className="relative isolate mx-auto grid max-w-6xl gap-8 overflow-hidden rounded-[2rem] bg-night-700 px-6 py-14 sm:px-10 lg:grid-cols-2 lg:items-end lg:px-14 lg:py-20">
+            <svg aria-hidden="true" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 -z-10 size-full">
+              <defs>
+                <linearGradient id="gw-ribbon-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#cf5a47" /><stop offset="1" stopColor="#b63a55" /></linearGradient>
+                <linearGradient id="gw-ribbon-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#cf4a66" /><stop offset="1" stopColor="#7440e6" /></linearGradient>
+              </defs>
+              <rect width="1200" height="420" fill="#4a1fb0" />
+              <path d="M-40 300 C 220 120, 420 120, 640 260 S 1060 420, 1260 180 L 1260 460 L -40 460 Z" fill="url(#gw-ribbon-b)" />
+              <path className="max-lg:hidden" d="M-40 60 C 160 -40, 360 20, 470 170 C 560 290, 420 400, 300 460 L -40 460 Z" fill="url(#gw-ribbon-a)" />
+              <path className="max-lg:hidden" d="M300 460 C 420 400, 560 290, 470 170 C 600 250, 700 330, 760 460 Z" fill="#8a2f6a" opacity="0.55" />
+            </svg>
+            <h2 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-balance sm:text-5xl">Is your business already on GumaWeb?</h2>
+            <div>
+              <FindForm />
+              <p className="mt-4 text-base text-white/90">
+                Not yet?{" "}
+                <Link href="/get-started" className="font-semibold text-white underline decoration-mango-400 decoration-2 underline-offset-4">Get a free website</Link>
+              </p>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t-4 border-mango-400 bg-cream-100">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-10 pt-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)] md:gap-10 lg:pt-16">
+      <footer className="border-t border-white/10 bg-night-950">
+        <div className="mx-auto grid max-w-6xl gap-12 px-5 pb-10 pt-14 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)] md:gap-10">
           <div>
-            <BrandLogo size="lg" priority={false} />
-            <p className="mt-4 max-w-xs text-base leading-relaxed text-cocoa-700">
-              Websites for the local businesses that customers can&apos;t find online yet.
-            </p>
+            <span className="gw-on-light inline-flex rounded-xl bg-dawn-50 px-3.5 py-2.5"><GumaWebLogo priority={false} /></span>
+            <p className="mt-4 max-w-xs text-base leading-relaxed text-dawn-200">Websites for the local businesses that customers can&apos;t find online yet.</p>
           </div>
-
           <nav aria-labelledby="footer-owners">
-            <h2 id="footer-owners" className="text-sm font-semibold text-cocoa-900">For business owners</h2>
+            <h2 id="footer-owners" className="text-sm font-semibold text-dawn-50">For business owners</h2>
             <ul className="mt-2 grid">
-              {[
-                ["#find", "Find your website"],
-                ["/get-started", "Get a free website"],
-                ["#how-it-works", "How it works"],
-                ["#questions", "Questions owners ask"],
-                ["/login", "Sign in to manage your site"],
-              ].map(([href, label]) => (
+              {[["#find", "Find your website"], ["/get-started", "Get a free website"], ["#how-it-works", "How it works"],
+                ["#questions", "Questions owners ask"], ["/login", "Sign in to manage your site"]].map(([href, label]) => (
                 <li key={href}>
-                  <a href={href} className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 text-base text-cocoa-700 underline-offset-4 hover:text-cocoa-900 hover:underline">
-                    {label}
-                  </a>
+                  <a href={href} className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 text-base text-dawn-200 underline-offset-4 hover:text-dawn-50 hover:underline">{label}</a>
                 </li>
               ))}
             </ul>
           </nav>
-
-          <div className="self-start rounded-xl bg-cream-50 p-5 ring-1 ring-cream-200">
-            <h2 className="text-sm font-semibold text-cocoa-900">Not interested?</h2>
-            <p className="mt-2 text-sm leading-relaxed text-cocoa-700">
-              You don&apos;t need to do anything. To stop our emails, use the unsubscribe link at the bottom of any
-              email we sent you.
-            </p>
+          <div className="self-start rounded-xl bg-night-800 p-5 ring-1 ring-white/10">
+            <h2 className="text-sm font-semibold text-dawn-50">Not interested?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-dawn-200">You don&apos;t need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you.</p>
           </div>
         </div>
-
-        <div className="border-t border-cream-200">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-sm text-cocoa-600">
-            <p>© {new Date().getFullYear()} Gumazeus · Part of Guma One</p>
-            <a href="#top" className="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium text-cocoa-700 hover:text-cocoa-900">
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-sm text-dawn-400">
+            <p>© {new Date().getFullYear()} GumaWeb · Part of Guma One</p>
+            <a href="#top" className="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium text-dawn-200 hover:text-dawn-50">
               Back to top
-              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
-                <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </a>
           </div>
         </div>

@@ -136,7 +136,7 @@ class AutomationService:
     def _owner_email(self, business_id: uuid.UUID) -> str | None:
         customer = self.db.scalar(select(Customer).where(Customer.business_id == business_id))
         user = self.db.get(User, customer.user_id) if customer else None
-        if user:
+        if user and user.email:
             return user.email
         business = self.db.get(Business, business_id)
         return business.email if business else None

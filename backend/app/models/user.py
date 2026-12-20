@@ -15,7 +15,8 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("oauth_provider", "oauth_subject"),)
 
-    email: Mapped[str] = mapped_column(String(320), unique=True, index=True)
+    # Null for an owner who claimed by SMS code alone: they sign in with their mobile number (`phone`).
+    email: Mapped[str | None] = mapped_column(String(320), unique=True, index=True)
     password_hash: Mapped[str | None] = mapped_column(String(255))  # null for OAuth-only accounts
     full_name: Mapped[str | None] = mapped_column(String(200))
     phone: Mapped[str | None] = mapped_column(String(32))

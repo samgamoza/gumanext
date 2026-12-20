@@ -40,6 +40,13 @@ class UserRepository(Repository[User]):
     def by_email(self, email: str) -> User | None:
         return self.db.scalar(select(User).where(User.email == email.lower()))
 
+    def by_phone(self, phone: str | None) -> User | None:
+        """The account that signs in with this mobile number: one created without an email."""
+        if not phone:
+            return None
+        return self.db.scalar(select(User).where(User.phone == phone, User.email.is_(None))
+                              .order_by(User.created_at).limit(1))
+
 
 class BusinessRepository(Repository[Business]):
     model = Business

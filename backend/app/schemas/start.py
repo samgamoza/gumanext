@@ -52,7 +52,7 @@ class StartDetailsUpdate(BaseModel):
 
 class StartClaim(BaseModel):
     claimant_name: str = Field(min_length=2, max_length=200)
-    claimant_email: EmailStr
+    claimant_email: EmailStr | None = None  # optional when verifying by SMS code
     claimant_phone: str | None = Field(None, max_length=32)
     method: Literal[VerificationMethod.EMAIL, VerificationMethod.SMS] = VerificationMethod.EMAIL
     website: str | None = Field(None, description="Honeypot: must be empty")
@@ -61,6 +61,8 @@ class StartClaim(BaseModel):
     def _phone_for_sms(self) -> StartClaim:
         if self.method == VerificationMethod.SMS and not self.claimant_phone:
             raise ValueError("claimant_phone is required for SMS verification")
+        if self.method != VerificationMethod.SMS and not self.claimant_email:
+            raise ValueError("claimant_email is required unless you verify by SMS code")
         return self
 
 

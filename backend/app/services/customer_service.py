@@ -306,7 +306,7 @@ class BillingService:
         portal = self.settings.frontend_url.rstrip("/")
         checkout = self.gateway.create_checkout(
             reference=str(payment.id),
-            description=f"Gumazeus {plan.name} plan, {self.settings.billing_period_days} days",
+            description=f"GumaWeb {plan.name} plan, {self.settings.billing_period_days} days",
             amount_cents=payment.amount_cents, currency=payment.currency, email=customer.user.email,
             success_url=f"{portal}/portal?payment={payment.id}", cancel_url=f"{portal}/portal?payment=cancelled")
         payment.provider_ref, payment.checkout_url = checkout.ref, checkout.url
@@ -415,8 +415,11 @@ class BillingService:
 
     def _email(self, customer: Customer, subject: str, text: str) -> None:
         try:
-            providers.email.send(EmailMessage(to=customer.user.email, subject=subject,
-                                              text=f"{text}\n\nGumazeus"))
+            if customer.user.email:
+                providers.email.send(EmailMessage(to=customer.user.email, subject=subject,
+                                                  text=f"{text}\n\nGumaWeb"))
+            elif customer.user.phone:  # an SMS-only account: the same notice, by text
+                providers.sms.send(customer.user.phone, f"GumaWeb: {subject}. {text}"[:480])
         except Exception:  # noqa: BLE001 - a notice that fails must not undo the billing change
             logger.exception("billing: email to customer %s failed", customer.id)
 

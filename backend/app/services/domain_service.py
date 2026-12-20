@@ -69,7 +69,7 @@ class DomainService:
             stale = (existing.status != DomainStatus.VERIFIED and _aware(existing.created_at) <
                      datetime.now(UTC) - timedelta(days=self.settings.domain_pending_days))
             if not stale:
-                raise ConflictError("That domain is already connected to another Gumazeus account")
+                raise ConflictError("That domain is already connected to another GumaWeb account")
             self.db.delete(existing)  # an abandoned, never-verified claim on the name
             self.db.flush()
         row = CustomDomain(business_id=business_id, domain=domain, verification_token=secrets.token_hex(16))
@@ -205,6 +205,6 @@ class DomainService:
             providers.email.send(EmailMessage(
                 to=business.email, subject=f"{row.domain} is no longer connected to your website",
                 text=(f"We could no longer find the verification record for {row.domain}, so your website is "
-                      f"back on its Gumazeus address. Add the record again and re-verify the domain in your "
+                      f"back on its gumazeus.io address. Add the record again and re-verify the domain in your "
                       f"portal to reconnect it."),
             ))

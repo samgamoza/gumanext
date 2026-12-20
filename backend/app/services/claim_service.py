@@ -25,7 +25,7 @@ from app.domains.audit.actions import AuditAction
 from app.domains.billing.enums import PlanCode
 from app.domains.business_discovery.enums import BusinessStatus
 from app.domains.business_discovery.lifecycle import advance
-from app.domains.business_discovery.normalization import normalize_phone
+from app.domains.business_discovery.normalization import is_mobile, normalize_phone
 from app.domains.claims.enums import ACTIVE_CLAIM_STATUSES, ClaimStatus, VerificationMethod
 from app.domains.claims.risk import RiskInput, assess_claim_risk
 from app.domains.customers.enums import UserRole
@@ -56,6 +56,15 @@ CLAIMABLE_DRAFT_STATES = (WebsiteStatus.BLUEPRINT_READY, WebsiteStatus.BUILT)
 PUBLISH_AT_CLAIM_STATES = (WebsiteStatus.PUBLISHED, *CLAIMABLE_DRAFT_STATES)
 
 
+LINK_USED = "This link has already been used, or it has expired."
+STATUS_MESSAGES = {
+    ClaimStatus.MANUAL_REVIEW: "This claim is already confirmed and is with our team for a quick check.",
+    ClaimStatus.APPROVED: "This website has already been claimed. Sign in to manage it.",
+    ClaimStatus.REJECTED: "This claim was not approved. Contact us if you think that is a mistake.",
+    ClaimStatus.EXPIRED: "This code or link has expired. Start again to get a new one.",
+}
+
+
 class ClaimService:
     def __init__(self, db: Session, settings: Settings) -> None:
         self.db = db
@@ -76,10 +85,19 @@ class ClaimService:
         if website.is_claimed or self.claims.approved_for_business(website.business_id):
             raise ConflictError("This website has already been claimed", code="already_claimed")
 
-        email = data.claimant_email.lower()
+        email = data.claimant_email.lower() if data.claimant_email else None
         phone = normalize_phone(data.claimant_phone, self.settings.default_country_code)
+        if data.method == VerificationMethod.SMS and not is_mobile(phone, self.settings.default_country_code):
+            raise ValidationFailedError("Enter a mobile number that can receive texts, like 0917 123 4567",
+                                        code="invalid_mobile")
         active = self.claims.active_for_business(website.business_id)
-        existing = next((c for c in active if c.claimant_email == email), None)
+
+        def same(claim: Claim) -> bool:  # the same person claiming again: by email, or by number when SMS-only
+            if email:
+                return claim.claimant_email == email
+            return claim.claimant_email is None and claim.claimant_phone == phone
+
+        existing = next((c for c in active if same(c)), None)
         if existing and existing.status == ClaimStatus.MANUAL_REVIEW:
             return existing  # duplicate claim: already awaiting review
 
@@ -87,10 +105,10 @@ class ClaimService:
         since = datetime.now(UTC) - timedelta(hours=24)
         risk = assess_claim_risk(
             RiskInput(
-                method=data.method, claimant_email=email, claimant_phone=phone, business_email=business.email,
+                method=data.method, claimant_email=email or "", claimant_phone=phone, business_email=business.email,
                 business_phone=business.phone, business_website=business.website,
                 recent_claims_from_ip=(self.claims.count_from_ip_since(actor.ip, since) + 1) if actor.ip else 1,
-                competing_active_claims=len([c for c in active if c.claimant_email != email]),
+                competing_active_claims=len([c for c in active if not same(c)]),
                 private_draft=private_draft,
             )
         )
@@ -114,7 +132,7 @@ class ClaimService:
             claim.otp_hash = hash_token(otp)
             claim.verification_token_hash = None
             self.db.flush()
-            providers.sms.send(phone or "", f"Your Gumazeus verification code is {otp}. It expires in "
+            providers.sms.send(phone or "", f"Your GumaWeb verification code is {otp}. It expires in "
                                             f"{self.settings.claim_token_ttl_hours} hours.")
         else:  # email link; business_identity also proves email ownership before review
             token = generate_url_token()
@@ -129,7 +147,7 @@ class ClaimService:
                     text=(
                         f"Hi {data.claimant_name},\n\nConfirm that you own {business.name} by opening this "
                         f"link:\n{link}\n\nThe link expires in {self.settings.claim_token_ttl_hours} hours. "
-                        "If you did not request this, ignore this email.\n\nGumazeus"
+                        "If you did not request this, ignore this email.\n\nGumaWeb"
                     ),
                 )
             )
@@ -147,13 +165,15 @@ class ClaimService:
     def verify(self, data: ClaimVerify, actor: Actor) -> tuple[Claim, User | None]:
         claim = self._locate_for_verification(data)
         if claim.status != ClaimStatus.PENDING_VERIFICATION:
-            raise ConflictError(f"Claim is {claim.status.value}")
+            raise ConflictError(STATUS_MESSAGES.get(claim.status, "This claim can no longer be confirmed."),
+                                code=f"claim_{claim.status.value}")
         if claim.expires_at.replace(tzinfo=claim.expires_at.tzinfo or UTC) < datetime.now(UTC):
             claim.status = ClaimStatus.EXPIRED
             self.db.commit()
-            raise ValidationFailedError("This verification has expired; please start a new claim")
+            raise ValidationFailedError("This code or link has expired. Start again to get a new one.",
+                                        code="claim_expired")
 
-        user = self.users.by_email(claim.claimant_email)
+        user = self.account_for(claim)
         if user is None:
             if not data.password:
                 raise ValidationFailedError("Choose a password (min. 10 characters) to create your account",
@@ -182,11 +202,28 @@ class ClaimService:
         self._transfer_ownership(claim, user, Actor(user=user, ip=actor.ip))
         return claim, user
 
+    def account_for(self, claim: Claim) -> User | None:
+        """The account this claim will join: by email, or by mobile number for an SMS-only claim."""
+        if claim.claimant_email:
+            return self.users.by_email(claim.claimant_email)
+        return self.users.by_phone(claim.claimant_phone)
+
+    def by_link(self, token: str) -> Claim:
+        """The pending claim an emailed link points to (for showing what confirming will do)."""
+        claim = self.claims.by_token_hash(hash_token(token))
+        if claim is None or claim.status != ClaimStatus.PENDING_VERIFICATION:
+            raise NotFoundError(LINK_USED, code="link_used")
+        return claim
+
+    def needs_review(self, claim: Claim) -> bool:
+        return claim.method == VerificationMethod.BUSINESS_IDENTITY or (
+            claim.risk_score >= self.settings.claim_manual_review_threshold)
+
     def _locate_for_verification(self, data: ClaimVerify) -> Claim:
         if data.token:
             claim = self.claims.by_token_hash(hash_token(data.token))
             if claim is None:
-                raise NotFoundError("Invalid or already used verification link")
+                raise NotFoundError(LINK_USED, code="link_used")
             return claim
         claim = self.claims.get(data.claim_id)
         if claim is None or claim.method != VerificationMethod.SMS:
@@ -194,11 +231,15 @@ class ClaimService:
         if claim.verification_attempts >= self.settings.claim_max_verification_attempts:
             claim.status = ClaimStatus.EXPIRED
             self.db.commit()
-            raise PermissionDeniedError("Too many attempts; please start a new claim")
+            raise PermissionDeniedError("Too many wrong codes. Ask for a new code and try again.",
+                                        code="too_many_attempts")
         if not tokens_match(data.otp or "", claim.otp_hash):
             claim.verification_attempts += 1
             self.db.commit()
-            raise ValidationFailedError("Incorrect verification code")
+            left = self.settings.claim_max_verification_attempts - claim.verification_attempts
+            raise ValidationFailedError(
+                f"That code doesn't match. {left} {'try' if left == 1 else 'tries'} left." if left > 0
+                else "That code doesn't match. Ask for a new code and try again.", code="wrong_code")
         return claim
 
     # --- Review (staff) -------------------------------------------------------------
@@ -210,10 +251,13 @@ class ClaimService:
         claim.review_notes = notes
         user = self.users.get_or_404(claim.user_id)
         self._transfer_ownership(claim, user, actor)
-        providers.email.send(EmailMessage(
-            to=claim.claimant_email, subject="Your website claim was approved",
-            text=f"Good news! You now manage your website. Sign in at {self.settings.frontend_url}/login",
-        ))
+        login = f"{self.settings.frontend_url.rstrip('/')}/login"
+        if claim.claimant_email:
+            providers.email.send(EmailMessage(
+                to=claim.claimant_email, subject="Your website claim was approved",
+                text=f"Good news! You now manage your website. Sign in at {login}\n\nGumaWeb"))
+        elif claim.claimant_phone:
+            providers.sms.send(claim.claimant_phone, f"GumaWeb: your website claim was approved. Sign in at {login}")
         return claim
 
     def reject(self, claim: Claim, actor: Actor, notes: str | None) -> Claim:

@@ -47,20 +47,61 @@
   --color-cocoa-900: #22190f;
   --color-mango-300: #f7cf6a;
   --color-mango-400: #f1b93b;
+
+  /* GumaWeb landing page: a night ground drawn from the logo's violet, warm type, mango for every action,
+     and the logo's coral-to-violet ribbon kept for artwork. */
+  --color-night-950: #0c0518;
+  --color-night-900: #130727;
+  --color-night-800: #1c0c3a;
+  --color-night-700: #2a1454;
+  --color-night-600: #3b2073;
+  --color-night-500: #55359a;
+  --color-dawn-50: #fbf5ec;
+  --color-dawn-200: #ddd2ee;
+  --color-dawn-300: #c3b5dd;
+  --color-dawn-400: #a493c6;
+  --color-ribbon-coral: #f0785a;
+  --color-ribbon-rose: #cf4a66;
+  --color-ribbon-violet: #7440e6;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /*
- * The Gumazeus logo's slate navy ("zeus") as the accent for everything owners and visitors see (public pages
- * and the customer portal). Utilities read these variables where they're used, so the staff console, which
- * sits outside .theme-gz, keeps the original green.
+ * The GumaWeb logo's violet as the accent for everything owners and visitors see (claim pages, sign-in and the
+ * customer portal): the light companion of the dark landing page. Utilities read these variables where they're
+ * used, so the staff console, which sits outside .theme-gz, keeps the original green.
  */
 .theme-gz {
-  --color-brand-50: #eef3f8;
-  --color-brand-100: #dae4ef;
-  --color-brand-500: #4a6a90;
-  --color-brand-600: #344e6e;
-  --color-brand-700: #283d57;
-  --color-brand-900: #17243a;
+  --color-brand-50: #f4f0fb;
+  --color-brand-100: #e3d9f5;
+  --color-brand-500: #6d49c4;
+  --color-brand-600: #4f2ea3;
+  --color-brand-700: #3b2073;
+  --color-brand-900: #1c0c3a;
+  caret-color: var(--color-brand-600);
+}
+
+.theme-gz ::selection {
+  background: var(--color-mango-300);
+  color: var(--color-night-950);
+}
+
+/* Owner-facing forms, read on a phone in daylight: 16px text (smaller makes iPhones zoom on focus), 48px
+   fields, a border that can be seen, and a focus ring that survives `focus:outline-none` in the shared kit. */
+.theme-gz :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+  min-height: 3rem;
+  border-color: #8f85a3;
+  font-size: 1rem;
+}
+
+.theme-gz :is(input, select, textarea)::placeholder {
+  color: #6b6478;
+}
+
+.theme-gz :is(input, select, textarea, button, a, summary):focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
 }
 
 html {
@@ -77,8 +118,91 @@ body {
   outline-offset: 2px;
 }
 
+/* Reduced motion means gentler, not none: colour and opacity still ease, movement and resizing do not. */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  *, ::before, ::after {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill,
+      stroke, opacity, box-shadow !important;
   }
+}
+
+/* --- GumaWeb landing page ------------------------------------------------------------------- */
+.gw-landing {
+  color-scheme: dark;
+  scrollbar-color: var(--color-night-600) var(--color-night-950);
+  caret-color: var(--color-mango-400);
+}
+
+.gw-landing :focus-visible {
+  outline: 2px solid var(--color-mango-400);
+  outline-offset: 3px;
+}
+
+/* Mango disappears on the light capsule and logo chip: use the night ink there. */
+.gw-landing .gw-on-light :focus-visible {
+  outline-color: var(--color-night-900);
+}
+
+/* The hero's one authored moment: a text arrives, and the link in it opens into the owner's site.
+   Without motion the resting state is the message with its link preview, which is complete on its own. */
+.gw-bubble { transform-origin: 0 100%; }
+.gw-site { clip-path: inset(47% 7% 25% 7% round 0.9rem); }
+.gw-tap { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .gw-bubble { animation: gw-bubble 11s var(--ease-out-expo) infinite both; }
+  .gw-site { animation: gw-open 11s var(--ease-out-expo) infinite both; }
+  .gw-tap { animation: gw-tap 11s ease-out infinite both; }
+  .gw-ticker { animation: gw-ticker 48s linear infinite; }
+  .gw-caret { animation: gw-caret 1.1s steps(1) infinite; }
+  .gw-card { animation: gw-card 0.3s var(--ease-out-expo) backwards; }
+  /* The hero's loop rests while the hero is off screen. */
+  .gw-paused :is(.gw-bubble, .gw-site, .gw-tap) { animation-play-state: paused; }
+}
+
+/* A tap counts as a hover on a phone, where it would leave the strip frozen: pause only for a real pointer. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .gw-ticker:hover { animation-play-state: paused; }
+}
+
+/* Every pressable thing answers the press. */
+.gw-press {
+  transition: transform 160ms var(--ease-out-expo), background-color 150ms ease, color 150ms ease,
+    box-shadow 150ms ease;
+}
+.gw-press:active { transform: scale(0.97); }
+
+/* A globe card grows out of the dot it points at, and leaves faster than it arrived. */
+.gw-card { transition: opacity 180ms ease-out, scale 180ms ease-out; }
+.gw-card[data-leaving] { opacity: 0; scale: 0.96; }
+
+@keyframes gw-bubble {
+  0%, 4% { opacity: 0; transform: translateY(0.75rem) scale(0.92); filter: blur(4px); }
+  12%, 95% { opacity: 1; transform: none; filter: blur(0); }
+  100% { opacity: 0; transform: none; filter: blur(0); } /* leaves softly before the loop starts again */
+}
+
+@keyframes gw-open {
+  0%, 10% { clip-path: inset(60% 50% 34% 50% round 0.9rem); opacity: 0; }
+  20%, 36% { clip-path: inset(47% 7% 25% 7% round 0.9rem); opacity: 1; }
+  50%, 90% { clip-path: inset(0 0 0 0 round 0rem); opacity: 1; }
+  97%, 100% { clip-path: inset(47% 7% 25% 7% round 0.9rem); opacity: 0; }
+}
+
+@keyframes gw-tap {
+  0%, 28% { opacity: 0; transform: scale(0.4); }
+  33% { opacity: 0.9; transform: scale(1); }
+  42%, 100% { opacity: 0; transform: scale(1.9); }
+}
+
+@keyframes gw-card {
+  from { opacity: 0; scale: 0.94; filter: blur(2px); }
+}
+
+@keyframes gw-ticker {
+  to { transform: translateX(-50%); }
+}
+
+@keyframes gw-caret {
+  50% { opacity: 0; }
 }

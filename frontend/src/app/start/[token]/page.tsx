@@ -1,20 +1,20 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ClaimAssistant } from "@/components/claim-assistant";
+import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
+import { display } from "@/components/landing-font";
 import { WhyThisSite } from "@/components/claim-trust";
 import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
-import { Alert, Button, Card, Field, Input, Textarea } from "@/components/ui";
-import { ApiError, api, problemMessage, tokens } from "@/lib/api";
-import type { StartDetails, StartInfo, TokenPair } from "@/lib/types";
+import { Alert, Button, Field, Input, Textarea, cx } from "@/components/ui";
+import { ApiError, api, problemMessage } from "@/lib/api";
+import type { StartDetails, StartInfo } from "@/lib/types";
 
 // Private claim link (owner-triggered publishing): the owner sees their private draft, confirms their details,
 // and claims it. Verifying with the email or phone we have on record publishes the site at once.
-
-type Method = "email" | "sms";
-interface Started { claim_id: string; status: string; method: Method; message: string }
 
 interface DetailsForm { name: string; description: string; address: string; facebook: string; services: string; phone: string; email: string }
 
@@ -43,32 +43,25 @@ interface LoadFailure { title: string; message: string; retry: boolean }
 
 function loadFailure(err: unknown): LoadFailure {
   if (err instanceof ApiError && err.status === 410) {
-    return { title: "This link has expired", message: "Reply to our email and we'll send you a new one.", retry: false };
+    return { title: "This link has expired", message: "Private links work for a few weeks. Your website is still saved: ask for a new link below, or reply to the text or email we sent you.", retry: false };
   }
   if (err instanceof ApiError && err.status === 404) {
-    return { title: "We couldn't find this link", message: "Please check that you copied all of it from our email.", retry: false };
+    return { title: "We couldn't find this link", message: "Part of the link may be missing. Open it again from the text or email we sent you.", retry: false };
   }
   return { title: "We couldn't open your website", message: problemMessage(err), retry: true };
 }
 
 export default function StartPage() {
   const { token } = useParams<{ token: string }>();
-  const router = useRouter();
   const [info, setInfo] = useState<StartInfo | null>(null);
   const [loadError, setLoadError] = useState<LoadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [details, setDetails] = useState<DetailsForm | null>(null);
   const [saved, setSaved] = useState<DetailsForm | null>(null);
   const [previewKey, setPreviewKey] = useState(0);
-  const [claimant, setClaimant] = useState({ name: "", email: "", phone: "" });
-  const [method, setMethod] = useState<Method>("email");
-  const [started, setStarted] = useState<Started | null>(null);
-  const [otp, setOtp] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [detailsError, setDetailsError] = useState("");
-  const [busy, setBusy] = useState<"" | "save" | "claim" | "verify">("");
+  const [busy, setBusy] = useState<"" | "save">("");
   const claimRef = useRef<HTMLDivElement>(null);
   const [claimInView, setClaimInView] = useState(false);
 
@@ -101,7 +94,7 @@ export default function StartPage() {
   async function saveDetails(e: React.FormEvent) {
     e.preventDefault();
     if (!details || !saved) return;
-    if (!Object.keys(changedFields(details, saved)).length) { setNotice("Nothing has changed yet."); return; }
+    if (!Object.keys(changedFields(details, saved)).length) { setNotice(""); setDetailsError("Nothing has changed yet. Edit a field, then save."); return; }
     setBusy("save"); setDetailsError(""); setNotice("");
     try {
       await persistDetails();
@@ -113,56 +106,18 @@ export default function StartPage() {
     }
   }
 
-  async function claim(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy("claim"); setError("");
-    // Edits the owner made but didn't save go out with the claim instead of being dropped.
-    try {
-      await persistDetails();
-    } catch (err) {
-      setError(`We couldn't save your changes to the details: ${problemMessage(err)}`);
-      setBusy("");
-      return;
-    }
-    try {
-      setStarted(await api<Started>(`/public/start/${token}/claim`, {
-        auth: false, timeoutMs: TIMEOUT,
-        body: { claimant_name: claimant.name, claimant_email: claimant.email, claimant_phone: claimant.phone || null, method },
-      }));
-    } catch (err) {
-      setError(problemMessage(err));
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function verifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    if (!started) return;
-    setBusy("verify"); setError("");
-    try {
-      const result = await api<{ status: string; message: string; tokens: TokenPair | null }>("/claims/verify", {
-        auth: false, timeoutMs: TIMEOUT, body: { claim_id: started.claim_id, otp, password: password || null },
-      });
-      if (result.tokens) {
-        tokens.set(result.tokens);
-        router.replace("/portal");
-      } else {
-        setStarted({ ...started, status: result.status, message: result.message });
-      }
-    } catch (err) {
-      setError(problemMessage(err));
-    } finally {
-      setBusy("");
-    }
-  }
-
   if (loadError) {
     return (
-      <div className="theme-gz mx-auto max-w-xl px-5 py-10">
+      <div className={cx(display.variable, "theme-gz mx-auto max-w-xl px-5 py-10")}>
         <BrandLogo />
         <div className="mt-10">
           <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
+          {!loadError.retry && (
+            <div className="mt-4 flex flex-wrap gap-x-5 text-base font-medium">
+              <Link href="/get-started" className="inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2">Ask for a new link</Link>
+              <Link href="/#find" className="inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2">Find my website</Link>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -177,7 +132,7 @@ export default function StartPage() {
               <Bone className="h-10 w-4/5 max-w-xl" />
               <Bone className="h-5 w-40" />
               <Bone className="h-12 w-full" />
-              <Bone className="h-[58svh] w-full rounded-xl lg:h-[calc(100dvh-16rem)]" />
+              <Bone className="h-[44svh] w-full rounded-xl lg:h-[calc(100dvh-16rem)]" />
             </div>
             <Bone className="hidden h-96 rounded-xl lg:block" />
           </div>
@@ -191,10 +146,10 @@ export default function StartPage() {
     setDetails({ ...details, [key]: e.target.value });
   const claimed = info.status === "claimed";
   const unsaved = Object.keys(changedFields(details, saved)).length > 0;
-  const showClaimBar = !claimed && !started && !claimInView;
+  const showClaimBar = !claimed && !claimInView;
 
   return (
-    <div className="theme-gz mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10">
+    <div className={cx(display.variable, "theme-gz mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10")}>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <BrandLogo />
         <span className="inline-flex items-center gap-1.5 text-xs text-stone-600">
@@ -208,7 +163,7 @@ export default function StartPage() {
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
         <div className="grid content-start gap-5">
           <div>
-            <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h1 className="text-balance font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
               {claimed ? `${info.business_name} is claimed` : `Your website is ready, ${info.business_name}`}
             </h1>
             {place && <p className="mt-1.5 text-stone-600">{place}</p>}
@@ -222,10 +177,10 @@ export default function StartPage() {
           {!claimed && <WhyThisSite expiresAt={info.expires_at} />}
 
           <div className="overflow-hidden rounded-xl border border-line bg-white">
-            <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 text-xs text-stone-600">
+            <div className="flex items-center justify-between gap-3 border-b border-line px-4 text-sm text-stone-600">
               <span className="truncate">Preview of your website</span>
               <a href={info.preview_url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded py-1 font-medium text-brand-700 hover:underline">
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-sm font-medium text-brand-700 hover:underline">
                 Open full size
                 <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
                   <path d="M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.5 3.5 7.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -236,7 +191,7 @@ export default function StartPage() {
               key={previewKey}
               src={info.preview_url}
               title={`Preview of the ${info.business_name} website`}
-              className="block h-[58svh] w-full lg:h-[calc(100dvh-16rem)] lg:min-h-[32rem]"
+              className="block h-[44svh] w-full lg:h-[calc(100dvh-16rem)] lg:min-h-[32rem]"
               sandbox="allow-same-origin allow-scripts"
               referrerPolicy="no-referrer"
             />
@@ -249,55 +204,28 @@ export default function StartPage() {
           ) : (
             <>
               <div ref={claimRef} id="claim" className="scroll-mt-6">
-                <Card title="Claim your website">
-                  {info.pending_claim && !started && (
-                    <div className="mb-4"><Alert tone="amber">A claim for this business is already in progress. Check your email or phone.</Alert></div>
-                  )}
-                  {!started ? (
-                    <form onSubmit={claim} className="grid gap-3">
-                      <Field label="Your name">
-                        <Input required minLength={2} autoComplete="name" value={claimant.name} onChange={(e) => setClaimant({ ...claimant, name: e.target.value })} />
-                      </Field>
-                      <Field label="Your email" hint={info.masked_email ? `Use ${info.masked_email} (the address we wrote to) and your site goes live right away.` : undefined}>
-                        <Input type="email" required autoComplete="email" value={claimant.email} onChange={(e) => setClaimant({ ...claimant, email: e.target.value })} />
-                      </Field>
-                      <fieldset className="grid gap-2 text-sm">
-                        <legend className="mb-1.5 font-medium">Confirm it&apos;s you by</legend>
-                        {([["email", "Email link"], ["sms", `SMS code${info.masked_phone ? ` to the number ending ${info.masked_phone.slice(-4)}` : ""}`]] as [Method, string][]).map(([value, label]) => (
-                          <label key={value} className="flex min-h-9 items-center gap-2.5">
-                            <input type="radio" name="method" value={value} checked={method === value} onChange={() => setMethod(value)} className="size-4 accent-brand-600" />
-                            {label}
-                          </label>
-                        ))}
-                      </fieldset>
-                      {method === "sms" && (
-                        <Field label="Mobile number">
-                          <Input type="tel" required autoComplete="tel" value={claimant.phone} onChange={(e) => setClaimant({ ...claimant, phone: e.target.value })} />
-                        </Field>
-                      )}
-                      {unsaved && (
-                        <p className="text-xs text-stone-600">Your changes to the details below will be saved when you claim.</p>
-                      )}
-                      <Alert>{error}</Alert>
-                      <Button type="submit" busy={busy === "claim"} className="h-11">Claim my website</Button>
-                      <p className="text-xs text-stone-600">Free. Your website goes live when you claim it, and you can change anything afterwards.</p>
-                    </form>
-                  ) : started.method === "sms" && started.status === "pending_verification" ? (
-                    <form onSubmit={verifyOtp} className="grid gap-3">
-                      <p className="text-sm text-stone-600">{started.message}</p>
-                      <Field label="6-digit code">
-                        <Input inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={otp} onChange={(e) => setOtp(e.target.value)} />
-                      </Field>
-                      <Field label="Create a password" hint="At least 10 characters. Already have a Gumazeus account? Leave this empty.">
-                        <Input type="password" minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-                      </Field>
-                      <Alert>{error}</Alert>
-                      <Button type="submit" busy={busy === "verify"} className="h-11">Verify and publish</Button>
-                    </form>
-                  ) : (
-                    <Alert tone="green">{started.message}</Alert>
-                  )}
-                </Card>
+                {info.pending_claim && (
+                  <div className="mb-4">
+                    <Alert tone="amber">
+                      A claim for this business was already started. If that was you, carry on below: sending a new
+                      code or link replaces the old one. If it wasn&apos;t you, ask our assistant for a person.
+                    </Alert>
+                  </div>
+                )}
+                <ClaimForm
+                  storageKey={`gw-claim:${token}`}
+                  methods={info.masked_phone ? ["sms", "email"] : ["email", "sms"]}
+                  maskedEmail={info.masked_email}
+                  maskedPhone={info.masked_phone}
+                  willPublish
+                  beforeStart={async () => {
+                    // Edits the owner made but didn't save go out with the claim instead of being dropped.
+                    try { await persistDetails(); }
+                    catch (err) { throw new Error(`We couldn't save your changes to the details: ${problemMessage(err)}`); }
+                  }}
+                  start={(body) => api<ClaimStarted>(`/public/start/${token}/claim`, { auth: false, timeoutMs: TIMEOUT, body })}
+                  note={unsaved ? <p className="text-sm text-stone-600">Your changes to the details below will be saved when you continue.</p> : undefined}
+                />
               </div>
 
               <ClaimAssistant token={token} />
@@ -336,7 +264,7 @@ export default function StartPage() {
 
       {showClaimBar && (
         <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
-          <a href="#claim" className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-sm font-medium text-white hover:bg-brand-700">
+          <a href="#claim" className="flex h-12 w-full items-center justify-center rounded-xl bg-mango-400 text-base font-semibold text-night-950 hover:bg-mango-300">
             Claim my website, free
           </a>
         </div>
