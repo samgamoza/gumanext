@@ -17,6 +17,7 @@ from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import GumaNextError
 from app.core.logging import configure_logging
+from app.core.validation_messages import plain_errors
 
 logger = logging.getLogger("gumanext.api")
 
@@ -67,8 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
-        errors = [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
-        return JSONResponse(status_code=422, content={"error": "validation_failed", "detail": errors})
+        return JSONResponse(status_code=422,
+                            content={"error": "validation_failed", "detail": plain_errors(list(exc.errors()))})
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 

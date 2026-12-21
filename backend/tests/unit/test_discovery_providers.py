@@ -119,7 +119,7 @@ def test_query_uses_a_bounding_box_for_known_cities():
 
 def test_query_looks_up_other_cities_as_a_philippine_boundary_with_name_variants():
     ql = build_query(DiscoveryQuery(category="plumber", city='Angeles "City"'))
-    assert 'area["ISO3166-1"="PH"]["admin_level"="2"]->.ph;' in ql
+    assert 'area["ISO3166-1"="PH"]["admin_level"="2"]->.country;' in ql
     assert '["name"~"^(Angeles City|Angeles|City of Angeles)$",i];' in ql
     assert "map_to_area->.city;" in ql
     assert 'nwr["craft"="plumber"](area.city);' in ql
@@ -261,6 +261,7 @@ def test_sources_reflect_configuration():
     assert describe_sources(DiscoveryConfig(google_maps_api_key="k"))[1].configured
     labels = {s.id: s.discovery_source for s in describe_sources(DiscoveryConfig(allow_fixture=True))}
     assert labels == {"osm": DiscoverySource.OSM, "google_places": DiscoverySource.GOOGLE_BUSINESS,
+                      "brreg": DiscoverySource.BRREG, "overture": DiscoverySource.OVERTURE,
                       "fixture": DiscoverySource.FIXTURE}
 
 

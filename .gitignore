@@ -27,3 +27,7 @@ generated-sites/*
 .idea/
 .vscode/
 frontend/tsconfig.tsbuildinfo
+
+# End-to-end tests (frontend/e2e): the test stack and its build folder
+frontend/e2e/.tmp/
+frontend/.next-e2e/

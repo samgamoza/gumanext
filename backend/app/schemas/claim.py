@@ -81,6 +81,8 @@ class ClaimVerified(BaseModel):
 class ClaimRead(ORMModel):
     id: uuid.UUID
     business_id: uuid.UUID
+    business_name: str
+    business_city: str | None
     website_id: uuid.UUID | None
     user_id: uuid.UUID | None
     claimant_name: str

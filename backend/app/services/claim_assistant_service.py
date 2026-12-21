@@ -28,8 +28,9 @@ from app.domains.chatbot.guardrails import MAX_TURNS_PER_CONVERSATION, clean_mes
 from app.domains.chatbot.knowledge import KnowledgeItem
 from app.domains.claims import assistant as facts
 from app.domains.sales import ActivitySource, ActivityType
-from app.models import ChatConversation, ChatMessage, ClaimLink, Plan, ProspectTask, Website
+from app.models import ChatConversation, ChatMessage, ClaimLink, ProspectTask, Website
 from app.services.claim_link_service import ClaimLinkService
+from app.services.pricing_service import PricingService
 from app.services.prospect_service import ProspectService
 
 CHANNEL = "claim"
@@ -113,9 +114,10 @@ class ClaimAssistantService:
 
     def _knowledge(self, link: ClaimLink, website: Website) -> list[KnowledgeItem]:
         business = website.business
+        pricing = PricingService(self.db)
         plans = [{"code": p.code.value, "name": p.name, "description": p.description,
                   "price_monthly_cents": p.price_monthly_cents, "currency": p.currency}
-                 for p in self.db.scalars(select(Plan).where(Plan.is_active.is_(True)).order_by(Plan.sort_order))]
+                 for p in pricing.catalog(pricing.for_business(business.id))]
         profile = business.profile
         items = [
             *facts.platform_facts(expires_at=link.expires_at, has_email=bool(business.email),

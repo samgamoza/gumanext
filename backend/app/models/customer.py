@@ -42,10 +42,23 @@ class Plan(TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(100))
     description: Mapped[str | None] = mapped_column(Text)
     price_monthly_cents: Mapped[int] = mapped_column(Integer, default=0)
-    currency: Mapped[str] = mapped_column(String(3), default="PHP")
+    currency: Mapped[str] = mapped_column(String(3), default="PHP")  # of `price_monthly_cents`
+    other_prices: Mapped[dict[str, Any]] = mapped_column(default=dict, server_default="{}")  # {"USD": cents}
     features: Mapped[dict[str, Any]] = mapped_column(default=dict)
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class BillingSettings(TimestampMixin, Base):
+    """One row (id 1): the currencies plans are offered in. Read and written by PricingService."""
+
+    __tablename__ = "billing_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    enabled_currencies: Mapped[list[Any]] = mapped_column(default=list)
+    default_currency: Mapped[str] = mapped_column(String(3))
+    centavos_per_usd: Mapped[int] = mapped_column(Integer)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class Subscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -65,6 +78,7 @@ class Subscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[SubscriptionStatus] = mapped_column(
         enum_type(SubscriptionStatus), default=SubscriptionStatus.ACTIVE
     )
+    currency: Mapped[str] = mapped_column(String(3), default="PHP", server_default="PHP")  # kept while it lasts
     provider: Mapped[str] = mapped_column(String(32), default="manual")
     provider_ref: Mapped[str | None] = mapped_column(String(255))
     current_period_start: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -99,8 +113,10 @@ class Payment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     plan_code: Mapped[PlanCode] = mapped_column(enum_type(PlanCode), ForeignKey("plans.code"))
     purpose: Mapped[PaymentPurpose] = mapped_column(enum_type(PaymentPurpose))
     status: Mapped[PaymentStatus] = mapped_column(enum_type(PaymentStatus), default=PaymentStatus.PENDING)
-    amount_cents: Mapped[int] = mapped_column(Integer)
+    amount_cents: Mapped[int] = mapped_column(Integer)  # what the gateway charges
     currency: Mapped[str] = mapped_column(String(3), default="PHP")
+    price_cents: Mapped[int | None] = mapped_column(Integer)  # the plan's price, when it is in another currency
+    price_currency: Mapped[str | None] = mapped_column(String(3))
     provider: Mapped[str] = mapped_column(String(32))
     provider_ref: Mapped[str | None] = mapped_column(String(255), unique=True)  # the gateway's checkout id
     checkout_url: Mapped[str | None] = mapped_column(String(1000))

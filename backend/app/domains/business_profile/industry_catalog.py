@@ -1,7 +1,7 @@
-"""Industry knowledge base driving classification, scoring, templates and copy.
+"""What each site-factory industry means for a website: its copy, services, audience, tone, value and schema type.
 
-This is the deterministic (Phase 1) substitute for the Industry/Service/Brand
-agents. AI agents (Phase 2) consume and enrich the same structure.
+Which industry a business is in is decided by the business taxonomy (app/domains/taxonomy): every category there
+points at one of these. The words sellers use live only in the taxonomy.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ class IndustrySpec:
     key: str
     label: str
     category: str  # template master category (06-template-factory)
-    keywords: tuple[str, ...]
     services: tuple[tuple[str, str], ...]  # (name, description)
     target_audience: str
     brand_tone: str
@@ -28,8 +27,6 @@ CATALOG: dict[str, IndustrySpec] = {
     for spec in [
         IndustrySpec(
             "construction", "Construction", "construction",
-            ("construction", "builders", "builder", "contractor", "contractors", "engineering", "roofing",
-             "renovation", "steel", "concrete"),
             (("General Construction", "Residential and commercial building projects managed end to end."),
              ("Renovation & Remodeling", "Upgrades for kitchens, bathrooms, and full interiors."),
              ("Roofing", "Roof installation, repair, and waterproofing."),
@@ -41,7 +38,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "plumbing", "Plumbing", "construction",
-            ("plumbing", "plumber", "plumbers", "drainage", "septic", "declogging"),
             (("Leak Repairs", "Fast detection and repair of leaking pipes and fixtures."),
              ("Pipe Installation", "New water lines and replacement of old piping."),
              ("Drain Cleaning", "Clearing blocked sinks, toilets, and main drains."),
@@ -51,7 +47,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "electrical", "Electrical Services", "construction",
-            ("electrical", "electrician", "electric", "wiring", "solar"),
             (("Electrical Wiring", "Safe installation and rewiring for homes and offices."),
              ("Troubleshooting", "Diagnosis and repair of electrical faults."),
              ("Lighting Installation", "Indoor and outdoor lighting setups."),
@@ -60,8 +55,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "restaurant", "Restaurant", "restaurant",
-            ("restaurant", "grill", "kitchen", "bistro", "eatery", "diner", "cafe", "coffee", "bakery",
-             "carinderia", "lechon", "pizza", "bbq", "food", "kainan", "tea"),
             (("Dine-In", "Enjoy freshly prepared dishes in a welcoming setting."),
              ("Takeout", "Order ahead and pick up your favorites."),
              ("Catering", "Food packages for parties, offices, and events."),
@@ -72,8 +65,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "medical_clinic", "Medical Clinic", "medical",
-            ("clinic", "medical", "health", "diagnostic", "diagnostics", "laboratory", "hospital", "pediatric",
-             "maternity", "physician", "doctor"),
             (("General Consultation", "Check-ups and consultations for patients of all ages."),
              ("Laboratory Services", "Routine diagnostic tests and screenings."),
              ("Preventive Care", "Vaccinations and annual physical exams."),
@@ -84,7 +75,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "dental", "Dental Clinic", "medical",
-            ("dental", "dentist", "dentistry", "orthodontic", "orthodontics", "smile"),
             (("Dental Check-ups", "Routine examinations and cleaning."),
              ("Tooth Extraction", "Safe and comfortable extractions."),
              ("Orthodontics", "Braces and teeth alignment treatments."),
@@ -94,7 +84,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "legal", "Law Firm", "legal",
-            ("law", "legal", "attorney", "attorneys", "lawyer", "lawyers", "notary", "notarial"),
             (("Legal Consultation", "Advice on your legal concerns and options."),
              ("Corporate Law", "Business registration, contracts, and compliance."),
              ("Family Law", "Annulment, custody, and estate matters."),
@@ -104,7 +93,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "accounting", "Accounting Firm", "legal",
-            ("accounting", "accountant", "accountants", "cpa", "bookkeeping", "tax", "audit", "payroll"),
             (("Bookkeeping", "Accurate, up-to-date financial records."),
              ("Tax Compliance", "Preparation and filing of tax returns."),
              ("Business Registration", "Assistance with registration requirements."),
@@ -113,8 +101,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "education", "School", "education",
-            ("school", "academy", "learning", "tutorial", "tutorials", "review", "college", "institute",
-             "montessori", "preschool", "training"),
             (("Academic Programs", "Structured programs that build strong foundations."),
              ("Tutoring", "Personalized support for students."),
              ("Enrichment Classes", "Skills development beyond the classroom."),
@@ -124,8 +110,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "beauty", "Beauty & Wellness", "beauty",
-            ("salon", "spa", "beauty", "barber", "barbershop", "nails", "nail", "aesthetic", "aesthetics",
-             "massage", "wellness", "lashes"),
             (("Hair Services", "Cuts, color, and styling."),
              ("Nail Care", "Manicure and pedicure services."),
              ("Skin Care", "Facials and skin treatments."),
@@ -135,7 +119,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "resort", "Resort & Hospitality", "resort",
-            ("resort", "hotel", "inn", "lodge", "beach", "villa", "villas", "hostel", "pension", "staycation"),
             (("Accommodation", "Comfortable rooms for couples, families, and groups."),
              ("Day Tours", "Day-use access to our facilities."),
              ("Events & Functions", "Venue packages for weddings and celebrations."),
@@ -145,8 +128,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "retail", "Retail Store", "retail",
-            ("store", "shop", "trading", "mart", "minimart", "hardware", "boutique", "supply", "supplies",
-             "merchandise", "pharmacy", "sari-sari"),
             (("In-Store Shopping", "Browse our selection in person."),
              ("Bulk Orders", "Volume pricing for businesses and resellers."),
              ("Delivery", "Delivery within our service area."),
@@ -155,8 +136,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "auto_repair", "Auto Repair", "general",
-            ("auto", "automotive", "motor", "motors", "car", "vulcanizing", "talyer", "motorcycle", "tire",
-             "casa"),
             (("Preventive Maintenance", "Oil changes and scheduled maintenance."),
              ("Engine Repair", "Diagnosis and repair of engine problems."),
              ("Tire Services", "Tire replacement, vulcanizing, and alignment."),
@@ -165,7 +144,6 @@ CATALOG: dict[str, IndustrySpec] = {
         ),
         IndustrySpec(
             "general", "Local Business", "general",
-            (),
             (("Products & Services", "Quality offerings for our community."),
              ("Customer Support", "Friendly assistance when you need it."),
              ("Consultation", "Talk to us about what you need.")),
@@ -175,11 +153,6 @@ CATALOG: dict[str, IndustrySpec] = {
 }
 
 GENERAL = CATALOG["general"]
-
-# Broad words that appear in many industries ("Dental Clinic", "Auto Supply Shop") weigh half,
-# so the specific keyword decides.
-GENERIC_KEYWORDS = frozenset({"clinic", "shop", "store", "supply", "supplies", "center", "food", "health",
-                              "services", "trading", "kitchen", "review", "training"})
 
 # Common FAQ entries applied to every industry (target: 10-20 entries per site).
 COMMON_FAQ: tuple[tuple[str, str], ...] = (
@@ -199,25 +172,12 @@ def get_industry(key: str | None) -> IndustrySpec:
 
 
 def classify(name: str, hint: str | None = None, description: str | None = None) -> tuple[IndustrySpec, float]:
-    """Return (industry, confidence). Explicit hints win, then keyword matches on name/description."""
-    import re
+    """Return (industry, confidence) from a listing's name and category label.
 
-    if hint:
-        hint_key = re.sub(r"[^a-z0-9]+", "_", hint.lower()).strip("_")
-        if hint_key in CATALOG:
-            return CATALOG[hint_key], 0.95
-        hint_tokens = set(re.findall(r"[a-z]+", hint.lower()))
-        for spec in CATALOG.values():
-            if hint_tokens & set(spec.keywords):
-                return spec, 0.9
+    The words live in the business taxonomy (app/domains/taxonomy/taxonomy_seed.json), not here: this is the
+    taxonomy's name-only guess, reduced to the industry the site factory needs. Code with a database at hand uses
+    `TaxonomyService.index()` instead, which includes staff edits."""
+    from app.domains.taxonomy.seed import seed_index
 
-    text = f"{name} {description or ''}".lower()
-    tokens = set(re.findall(r"[a-z\-]+", text))
-    best: tuple[IndustrySpec, float] | None = None
-    for spec in CATALOG.values():
-        hits = sum(0.5 if t in GENERIC_KEYWORDS else 1.0 for t in tokens & set(spec.keywords))
-        if hits and (best is None or hits > best[1]):
-            best = (spec, hits)
-    if best:
-        return best[0], min(0.85, 0.6 + 0.1 * best[1])
-    return GENERAL, 0.3
+    _, industry, confidence = seed_index().classify_name(name, hint, description)
+    return get_industry(industry), confidence

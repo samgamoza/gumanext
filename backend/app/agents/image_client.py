@@ -47,7 +47,7 @@ class HttpImageGenerator:
     def generate(self, req: ImageRequest) -> GeneratedImage:
         response = self._client.post("/images/generations", json={
             "model": self.model,
-            "prompt": image_prompt(req.industry, req.category),
+            "prompt": image_prompt(req.industry, req.category, scene=req.scene),
             "negative_prompt": NEGATIVE_PROMPT,
             "size": f"{req.width}x{req.height}",
             "seed": req.seed,

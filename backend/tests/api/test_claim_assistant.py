@@ -50,7 +50,7 @@ def test_the_assistant_answers_from_platform_facts_and_says_it_is_an_ai(client, 
 def test_prices_come_from_the_plan_catalogue(client, draft, engine_settings, db):
     token = emailed_token(db, engine_settings)
     reply = ask(client, token, "How much is the Professional plan?")["reply"]
-    assert "₱499 per month" in reply
+    assert "₱649 per month" in reply
 
 
 def test_an_unanswerable_question_hands_off_honestly_without_guessing(client, draft, engine_settings, db):

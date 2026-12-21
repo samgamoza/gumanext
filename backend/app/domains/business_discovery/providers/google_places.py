@@ -18,6 +18,8 @@ from app.domains.business_discovery.providers.base import (
     DiscoveryQuery,
     DiscoveryQuotaExceeded,
 )
+from app.domains.geo.countries import get_country
+from app.domains.geo.regions import region_name, split_place
 
 PLACES_ENDPOINT = "https://places.googleapis.com/v1/places:searchText"
 FIELD_MASK = ",".join(f"places.{f}" for f in (
@@ -27,10 +29,11 @@ FIELD_MASK = ",".join(f"places.{f}" for f in (
 MAX_RESULTS_PER_REQUEST = 20  # Places Text Search page size cap
 
 
-def text_query(query: DiscoveryQuery, country: str = "Philippines") -> str:
-    """e.g. "dental clinic in Quezon City, Philippines"."""
+def text_query(query: DiscoveryQuery, country: str | None = None) -> str:
+    """e.g. "dental clinic in Quezon City, Philippines" or "bakery in Oslo, Norway"."""
     if query.query:
         return query.query
+    country = country or get_country(query.country).name
     return f"{' in '.join(p for p in (query.category, query.city) if p)}, {country}"
 
 
@@ -44,7 +47,8 @@ def map_place(place: dict[str, Any], query: DiscoveryQuery) -> DiscoveredBusines
         source="google_places",
         category=query.category or (place.get("primaryTypeDisplayName") or {}).get("text") or place.get("primaryType"),
         address=place.get("formattedAddress"),
-        city=query.city,
+        city=split_place(query.city, query.country)[0],
+        province=region_name(query.country, split_place(query.city, query.country)[1]),
         phone=place.get("nationalPhoneNumber"),
         website=place.get("websiteUri"),
         rating=place.get("rating"),
@@ -52,6 +56,7 @@ def map_place(place: dict[str, Any], query: DiscoveryQuery) -> DiscoveredBusines
         latitude=location.get("latitude"),
         longitude=location.get("longitude"),
         place_id=place.get("id"),
+        country=query.country.upper(),
     )
 
 
@@ -70,7 +75,9 @@ class GooglePlacesDiscoveryProvider:
         self.timeout = timeout
 
     def discover(self, query: DiscoveryQuery) -> list[DiscoveredBusiness]:
-        body = {"textQuery": text_query(query), "regionCode": self.region_code,
+        # The campaign's country, unless this provider was built for a fixed region.
+        region = query.country.upper() if self.region_code == "PH" else self.region_code
+        body = {"textQuery": text_query(query), "regionCode": region,
                 "pageSize": min(query.limit, MAX_RESULTS_PER_REQUEST)}
         headers = {"X-Goog-Api-Key": self.api_key, "X-Goog-FieldMask": FIELD_MASK}
         try:

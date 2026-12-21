@@ -29,10 +29,12 @@ from app.core.config import Settings
 from app.core.exceptions import ValidationFailedError
 from app.domains.business_discovery.contacts import ContactKind, ContactObservation, ValueType, VerificationStatus
 from app.domains.business_discovery.normalization import normalize_email, normalize_phone
+from app.domains.compliance.contact_rules import ConsentSource, ContactChannel
 from app.domains.dialer import CallOutcome, DialerEvent
 from app.domains.outreach.suppression import SuppressionKind, SuppressionReason
 from app.domains.sales import CONVERTED_STAGES, ActivitySource, ActivityType, ProspectStage, auto_advance
 from app.models import Business, BusinessContact, IntegrationCursor, OutreachMessage, Prospect, ProspectTask
+from app.services.contact_policy_service import ContactPolicyService
 from app.services.contact_service import ContactService
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
@@ -105,9 +107,29 @@ class DialerOutcomes:
         }.get(event.outcome) if event.outcome else None
         if handler is not None and prospect is not None:
             handler(prospect, business, event)
+        self._consent(business, event)
         self.db.flush()
         self.prospects.rescore(business.id)
         return "applied"
+
+    def _consent(self, business: Business, event: DialerEvent) -> None:
+        """What the call put on record about consent (app.domains.compliance.contact_rules)."""
+        policy = ContactPolicyService(self.db)
+        evidence = f"Dialer event {event.id} at {event.occurred_at.isoformat()}: {(event.notes or '')[:300]}".strip()
+        if event.outcome is CallOutcome.DO_NOT_CALL:
+            policy.withdraw(business.id, SYSTEM, "asked on a call not to be contacted")
+            return
+        given: dict[ContactChannel, ConsentSource] = {}
+        if event.outcome is CallOutcome.CALLBACK_REQUESTED:
+            given[ContactChannel.HUMAN_CALL] = ConsentSource.CALLBACK_REQUEST  # a person calls back
+        if event.outcome is CallOutcome.INTERESTED:  # they asked for the link: send it as promised
+            given[ContactChannel.SMS] = ConsentSource.INTERESTED_ON_CALL
+            if event.captured_email:
+                given[ContactChannel.EMAIL] = ConsentSource.INTERESTED_ON_CALL
+        for name in event.consented_channels:
+            given[ContactChannel(name)] = ConsentSource.DIALER_RECORDED
+        for channel, source in given.items():
+            policy.record_consent(business, channel, source, SYSTEM, evidence=evidence, at=event.occurred_at)
 
     def _interested(self, prospect: Prospect, business: Business, event: DialerEvent) -> None:
         stage = auto_advance(prospect.stage, ProspectStage.CONVERSATION)

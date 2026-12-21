@@ -4,6 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 
 from app.api.deps import AppSettings, DbSession, Pagination, Staff, StaffReader, actor_for, client_ip
 from app.core.exceptions import NotFoundError, ValidationFailedError
@@ -93,7 +94,7 @@ def verify_claim(body: ClaimVerify, request: Request, db: DbSession, settings: A
 @router.get("", response_model=Page[ClaimRead])
 def list_claims(_: StaffReader, db: DbSession, paging: Pagination,
                 status_filter: ClaimStatus | None = None) -> Page[ClaimRead]:
-    stmt = select(Claim).order_by(Claim.created_at.desc())
+    stmt = select(Claim).options(joinedload(Claim.business)).order_by(Claim.created_at.desc())
     if status_filter:
         stmt = stmt.where(Claim.status == status_filter)
     repo = ClaimRepository(db)

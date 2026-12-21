@@ -31,7 +31,7 @@ export function DailyColumns({ data, label, mark = "brand-600" }: {
         <div className="text-sm text-stone-600">
           <span className="text-2xl font-semibold tabular-nums text-ink">{total}</span> {label.toLowerCase()} in {data.length} days
         </div>
-        <button onClick={() => setAsTable((v) => !v)} className="text-xs font-medium text-stone-500 hover:text-ink">
+        <button onClick={() => setAsTable((v) => !v)} className="-mr-2 inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-ink max-sm:min-h-11">
           {asTable ? "View as chart" : "View as table"}
         </button>
       </div>

@@ -87,6 +87,7 @@ worker (`run_campaign` job) with live counters in `progress`. **One sweep runs a
 | GET / POST | `/discovery/campaigns` | reader / staff | List (each with `last_run`) / create `{name, description?, cities[], categories[], sources[], enrichment_tiers?, target ≤ 5000, per_query ≤ 500}` |
 | GET / PUT | `/discovery/campaigns/{id}` | reader / staff | Read / replace. Sources must be configured; tiers must be enabled. `enrichment_tiers`: omitted/null = every enabled tier, `[]` = none |
 | DELETE | `/discovery/campaigns/{id}` | admin | Delete; past runs are kept (`campaign_id` cleared). `409` while it runs |
+| PUT | `/discovery/campaigns/{id}/currency` | admin | `{currency}`: plan prices for the businesses it finds; `null` follows the default |
 | POST | `/discovery/campaigns/{id}/run` | staff | `202` with the queued run |
 | GET | `/discovery/campaigns/{id}/runs` | reader | Run history, newest first |
 | GET | `/discovery/runs/{id}` | reader | Poll: `status` (queued/running/completed/failed/cancelled), `progress {queries_done, queries_planned, found, prospects, target, sources, current, warnings}` |
@@ -143,6 +144,7 @@ Status flow: `pending_verification → (approved | manual_review → approved | 
 | GET / PUT | `/customer/content` | customer | Edit allow-listed fields (`hero, about, services, faq, cta, contact, testimonials`); republishes |
 | PUT | `/customer/profile` | customer | Name, description, phone, email, address, Facebook; syncs the contact section and republishes |
 | GET | `/customer/leads` | customer | Contact-form submissions |
+| GET | `/customer/plans` | customer | Plans at this customer's prices; `charge` is the peso amount when the gateway doesn't take their currency |
 | GET / POST | `/customer/subscription` | customer | Current plan / `{plan}` to change (emits `customer_upgraded`) |
 | GET / POST | `/customer/media` | customer | List / upload images (multipart `file`, optional `alt_text`; JPEG/PNG/WebP ≤ 5 MB; SVG refused) |
 | GET | `/customer/media/{id}/file` | customer | Image bytes for portal previews |
@@ -267,6 +269,11 @@ site) and `/public/outreach/unsubscribe/{token}`. The SMS gateway forwards repli
 `POST /public/outreach/sms/inbound` (`{from, text}`, header `X-Sms-Gateway-Token`): a STOP reply puts the number on
 the do-not-contact list (kind `phone`).
 
+**Currencies.** Plans are priced in pesos and in dollars (admin **Settings**). A business sees, first match wins:
+the currency its paid plan already uses, the currency of the campaign that found it (while that is turned on), US
+dollars outside the Philippines, the default (pesos). A dollar price is charged through PayMongo as its value in pesos at the saved rate; the payment keeps both.
+The rate is entered by an admin and never updates by itself.
+
 **Payments.** `GET /customer/billing` (owner): plan in force, the checkout waiting to be paid, and paid receipts.
 `POST /customer/billing/checkout` `{plan}` opens a checkout and returns its `checkout_url`;
 `POST /customer/billing/payments/{id}/confirm` checks it after the owner returns. With a gateway configured,
@@ -277,6 +284,12 @@ the do-not-contact list (kind `phone`).
 `POST /public/dialer/outcomes` (`{event_id, outcome, lead_code | external_ref | phone, notes?, captured_email?,
 owner_name?, callback_at?}`, header `X-Dialer-Token`) or, for VICIdial's Dispo Call URL,
 `GET /public/dialer/vicidial?token=…&vendor_lead_code=…&dispo=…`.
+
+**English-market email test.** `GET /pipeline/email-test` (reader) returns the test's health (bounce and complaint
+rates against the stop rules), each mailbox's cap and use today, and counts by step, country and category: sent,
+bounced, complaints, unsubscribed, clicked, claims started and completed, paid. Emails carry `List-Unsubscribe` and
+`List-Unsubscribe-Post` headers; `POST /public/outreach/unsubscribe/{token}` is the one-click endpoint (the GET link
+still shows a page). See `founder/email-test-plan.md`.
 
 **Do-not-contact list.** A suppression is one email address or a whole domain (`acme.ph` blocks every address at
 exactly that domain, not its subdomains). Enrollment, dispatch and contact enrichment all check both. Any staff
@@ -300,7 +313,8 @@ CLI: `python -m app.cli suppress add|remove|check|list [VALUE] [--domain] [--rea
 
 | Method | Path | Access | Description |
 |---|---|---|---|
-| GET | `/billing/plans` | public | Plan catalog (free, professional, business, ai, voice_ai) |
+| GET | `/billing/plans` | public | Plans on offer (free, professional, business), in the default currency |
+| GET / PUT | `/billing/settings` | reader / admin | Currencies on or off, the default, pesos per dollar, and each plan's price per currency (cents) |
 | GET | `/analytics/overview` | reader | KPIs (generated, published, claimed, paid, MRR, ARPB, claim rate) and the funnel |
 | GET | `/analytics/websites/{id}?days=30` | reader | Daily page views, event totals, leads |
 | GET | `/analytics/timeseries?days=30` | reader | Daily discovered, generated, published, claims started/completed, page views, leads |

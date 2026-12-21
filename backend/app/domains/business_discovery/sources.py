@@ -37,6 +37,13 @@ class RawBusinessRecord:
     source_ref: str | None = None
     latitude: str | None = None
     longitude: str | None = None
+    country: str | None = None
+    registry_id: str | None = None
+    legal_form: str | None = None
+    sole_trader: str | None = None
+    activity_code: str | None = None
+    source_license: str | None = None
+    registry_match: str | None = None
 
     @classmethod
     def from_mapping(cls, row: dict[str, object]) -> RawBusinessRecord:

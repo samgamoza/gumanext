@@ -60,8 +60,8 @@ export default function OverviewPage() {
         <Stat label="Sites claimed" value={k.claimed_sites} hint={`claim rate ${pct(k.claim_rate)}`} />
         <Stat label="Pending reviews" value={k.pending_claims} />
         <Stat label="Paying customers" value={k.paid_sites} hint={`conversion ${pct(k.paid_conversion_rate)}`} />
-        <Stat label="MRR" value={money(k.monthly_recurring_revenue_cents)} />
-        <Stat label="ARPB" value={money(k.average_revenue_per_business_cents)} hint="per paying business" />
+        <Stat label="MRR" value={money(k.monthly_recurring_revenue_cents, k.currency)} />
+        <Stat label="ARPB" value={money(k.average_revenue_per_business_cents, k.currency)} hint="per paying business" />
         <Stat label="Site visits (30d)" value={data.page_views_30d} />
       </div>
 

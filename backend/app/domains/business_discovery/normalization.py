@@ -35,19 +35,33 @@ def normalize_name_key(name: str) -> str:
     return " ".join(meaningful or tokens)
 
 
-def normalize_phone(phone: str | None, default_country_code: str = "63") -> str | None:
-    """Return digits in international format without '+', e.g. '639171234567'."""
+_EXTRA_TRUNKS = {"370": ("8",)}  # Lithuania still sees numbers written with its old "8" trunk prefix
+
+
+def normalize_phone(phone: str | None, default_country_code: str = "63", trunk_prefix: str = "0") -> str | None:
+    """Return digits in international format without '+', e.g. '639171234567' or '4722123456'.
+
+    A number written with "+" or "00" is already international and is kept as it is. Otherwise it is a
+    national number of the country whose calling code is `default_country_code`: its trunk prefix (the "0"
+    dialled inside most European countries; none in Norway or Italy) is dropped and the calling code added."""
     if not phone:
         return None
+    international = phone.strip().startswith("+")
     digits = re.sub(r"\D", "", phone)
     if not digits:
         return None
-    if digits.startswith("00"):
+    if international:
+        pass
+    elif digits.startswith("00"):
         digits = digits[2:]
-    elif digits.startswith("0"):
+    elif trunk_prefix and digits.startswith(trunk_prefix):
+        digits = default_country_code + digits[len(trunk_prefix):]
+    elif any(digits.startswith(t) for t in _EXTRA_TRUNKS.get(default_country_code, ())):
         digits = default_country_code + digits[1:]
     elif len(digits) <= 10 and not digits.startswith(default_country_code):
         digits = default_country_code + digits
+    elif not trunk_prefix and not digits.startswith(default_country_code):
+        digits = default_country_code + digits  # e.g. an Italian landline "06 1234 5678"
     return digits if 8 <= len(digits) <= 15 else None
 
 
@@ -109,7 +123,12 @@ def slugify(value: str, max_length: int = 63) -> str:
     return slug or "business"
 
 
-def build_dedupe_key(name: str, city: str | None, phone: str | None) -> str:
-    """Records with the same canonical name+city (or name+phone) are the same business."""
+def build_dedupe_key(name: str, city: str | None, phone: str | None, country: str | None = None) -> str:
+    """Records with the same canonical name+city (or name+phone) are the same business. Outside the home
+    country the country is part of the key, so a "Bakery" in Basel and one in a same-named town elsewhere
+    stay apart; home-country keys keep their old form, so existing businesses still match."""
     city_key = normalize_name_key(city) if city else ""
-    return f"{normalize_name_key(name)}|{city_key}|{phone or ''}"[:255]
+    key = f"{normalize_name_key(name)}|{city_key}|{phone or ''}"
+    if country and country.upper() != "PH":
+        key += f"|{country.upper()}"
+    return key[:255]

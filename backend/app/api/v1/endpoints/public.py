@@ -7,7 +7,7 @@ import hmac
 import json
 from datetime import UTC, datetime
 from datetime import date as date_type
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Form, Header, Query, Request, Response, status
@@ -27,7 +27,7 @@ from app.domains.sales.playbooks import PH_TIME
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import ProspectTask
 from app.repositories.repositories import WebsiteRepository
-from app.schemas.analytics import PublicSiteInfo, SiteEventIn
+from app.schemas.analytics import PrivateLinkSent, PublicSiteInfo, SiteEventIn
 from app.schemas.claim import ClaimStarted, RemovalRequest
 from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Slot
 from app.schemas.site_request import SiteRequest, SiteRequestAccepted
@@ -37,7 +37,7 @@ from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
 from app.services.claim_assistant_service import ClaimAssistantService
 from app.services.claim_link_service import ClaimLinkService
-from app.services.claim_service import ClaimService
+from app.services.claim_service import CLAIMABLE_DRAFT_STATES, ClaimService
 from app.services.customer_service import BillingService
 from app.services.dialer_outcomes import DialerOutcomes
 from app.services.dialers import vicidial_outcome
@@ -67,16 +67,43 @@ def _mask_phone(phone: str | None) -> str | None:
 
 
 @router.get("/sites/{subdomain}", response_model=PublicSiteInfo, summary="Site info for the claim page")
-def site_info(subdomain: str, db: DbSession) -> PublicSiteInfo:
+def site_info(subdomain: str, db: DbSession, settings: AppSettings) -> PublicSiteInfo:
     website = WebsiteRepository(db).by_subdomain(subdomain)
-    if website is None or website.status != WebsiteStatus.PUBLISHED:
+    private = website is not None and website.status in CLAIMABLE_DRAFT_STATES and not website.is_claimed
+    if website is None or not (website.status == WebsiteStatus.PUBLISHED or private):
         raise NotFoundError("Site not found")
     b = website.business
+    if private:
+        # A draft has no public address and is never shown here. All the lookup offers is to send its private
+        # link to the contact on record, so it names only where that link would go.
+        channel = ClaimLinkService(db, settings).link_channel(b)
+        return PublicSiteInfo(
+            subdomain=website.subdomain, business_name=b.name, industry=b.industry, city=b.city,
+            province=b.province, url=None, is_claimed=False, is_private=True, link_channel=channel,
+            masked_email=_mask_email(b.email) if channel == "email" else None,
+            masked_phone=_mask_phone(b.phone) if channel == "sms" else None,
+        )
     return PublicSiteInfo(
         subdomain=website.subdomain, business_name=b.name, industry=b.industry, city=b.city,
         province=b.province, url=website.url, is_claimed=website.is_claimed,
         masked_email=_mask_email(b.email), masked_phone=_mask_phone(b.phone),
     )
+
+
+@router.post("/sites/{subdomain}/private-link", response_model=PrivateLinkSent,
+             summary="Send an unclaimed draft's private link to the contact on record")
+def send_private_link(subdomain: str, request: Request, db: DbSession, settings: AppSettings) -> PrivateLinkSent:
+    """For an owner who lost the message, or typed their address into "Find my website". The link goes only to
+    the business's own number or email. Limited per website and per visitor, so it cannot be used to pester."""
+    limiter = get_rate_limiter()
+    limiter.check("private-link-ip", client_ip(request) or "unknown", 10)
+    website = WebsiteRepository(db).by_subdomain(subdomain)
+    if website is None:
+        raise NotFoundError("Site not found")
+    limiter.check("private-link-site", subdomain, 3)
+    channel, sent_to = ClaimLinkService(db, settings).send_private_link(website)
+    db.commit()
+    return PrivateLinkSent(channel=channel, sent_to=sent_to)
 
 
 @router.post("/sites/{subdomain}/events", status_code=status.HTTP_204_NO_CONTENT,
@@ -235,6 +262,14 @@ def outreach_unsubscribe(token: str, db: DbSession, settings: AppSettings) -> HT
     return HTMLResponse(f"<!doctype html><title>{BRAND}</title><p style='font-family:sans-serif'>{text}</p>")
 
 
+@router.post("/outreach/unsubscribe/{token}", include_in_schema=False)
+def outreach_unsubscribe_one_click(token: str, db: DbSession, settings: AppSettings) -> dict:
+    """RFC 8058 one-click unsubscribe: the mail program POSTs here when the person presses its own button."""
+    if not OutreachService(db, settings).unsubscribe(token):
+        raise NotFoundError("Link not recognized")
+    return {"unsubscribed": True}
+
+
 STOP_WORDS = frozenset({"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "OPTOUT"})
 
 
@@ -288,6 +323,9 @@ class CallResult(BaseModel):
     owner_name: str | None = Field(default=None, max_length=200)
     callback_at: datetime | None = None
     occurred_at: datetime | None = None
+    consented_channels: list[Literal["email", "sms", "human_call", "ai_call"]] = Field(
+        default_factory=list, max_length=4,
+        description="channels the person explicitly agreed to on this call, as the agent recorded it")
 
 
 def _dialer_token(settings: AppSettings, presented: str | None) -> None:
@@ -305,7 +343,7 @@ def dialer_outcome(body: CallResult, db: DbSession, settings: AppSettings,
         id=f"{providers.dialer.name}:{body.event_id}", kind="disposition.recorded", external_ref=body.external_ref,
         lead_code=body.lead_code, occurred_at=body.occurred_at or datetime.now(UTC), outcome=body.outcome,
         notes=body.notes, captured_email=body.captured_email, owner_name=body.owner_name,
-        callback_at=body.callback_at, phone_e164=body.phone))
+        callback_at=body.callback_at, phone_e164=body.phone, consented_channels=tuple(body.consented_channels)))
     db.commit()
     return {"result": result}
 

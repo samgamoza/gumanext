@@ -61,9 +61,9 @@ class VicidialDialer:
             raise DialerError(f"VICIdial {function}: {type(exc).__name__}") from exc
         return response.text.strip()
 
-    def _national(self, phone_e164: str) -> str:
+    def _national(self, phone_e164: str, code: str | None = None) -> str:
         digits = phone_e164.lstrip("+")
-        code = self.settings.default_country_code
+        code = code or self.settings.default_country_code
         return digits[len(code):] if digits.startswith(code) else digits
 
     def health(self) -> DialerHealth:
@@ -78,7 +78,8 @@ class VicidialDialer:
         results = []
         for contact in contacts:
             text = self._call(
-                "add_lead", phone_number=self._national(contact.phone_e164), phone_code=s.default_country_code,
+                "add_lead", phone_number=self._national(contact.phone_e164, contact.calling_code),
+                phone_code=contact.calling_code or s.default_country_code,
                 list_id=s.vicidial_list_id, campaign_id=s.vicidial_campaign_id,
                 vendor_lead_code=contact.lead_code[:20], source_id=contact.external_ref[:50],
                 first_name=contact.company_name[:30], city=str(contact.dossier.get("city") or "")[:50],
@@ -190,6 +191,9 @@ def _when(value: str | None) -> datetime | None:
         return None
 
 
+CONSENT_CHANNELS = ("email", "sms", "human_call", "ai_call")
+
+
 def _gumadial_event(raw: dict[str, Any]) -> DialerEvent:
     code = raw.get("code") or raw.get("disposition")
     try:
@@ -202,7 +206,8 @@ def _gumadial_event(raw: dict[str, Any]) -> DialerEvent:
         occurred_at=_when(raw.get("createdAt") or raw.get("occurredAt")) or datetime.now().astimezone(),
         outcome=outcome, notes=raw.get("notes"), captured_email=raw.get("capturedEmail"),
         owner_name=raw.get("ownerName"), callback_at=_when(raw.get("callbackAt")), phone_e164=raw.get("phoneE164"),
-        approved=raw.get("approved"))
+        approved=raw.get("approved"),
+        consented_channels=tuple(c for c in raw.get("consentedChannels") or () if c in CONSENT_CHANNELS))
 
 
 def build(settings: Settings) -> Dialer:

@@ -7,10 +7,17 @@
     python -m app.cli enqueue [--limit N] [--publish]      # queue a batch of private drafts for the workers
     python -m app.cli worker [--once]                      # factory worker: jobs + event outbox relay
     python -m app.cli dispatch-outreach
+    python -m app.cli photo-library [--industry KEY] [--redo-rejected]   # make library photographs for staff review
+    python -m app.cli taxonomy-seed                        # add the seed taxonomy's new categories; link businesses
+    python -m app.cli taxonomy-eval                        # classifier accuracy on the labeled examples
+    python -m app.cli taxonomy-import-codes --system ISIC --revision 5 --file F.csv --source URL
+    python -m app.cli taxonomy-import-mappings --file F.csv  # category,system,revision,code[,relation,note]
     python -m app.cli suppress add|remove|list [VALUE] [--domain] [--reason R] [--note TEXT]
     python -m app.cli backfill-prospects                   # build the sales CRM from history (idempotent)
     python -m app.cli rescore-prospects                    # nightly: outbound priority decays with time
     python -m app.cli outbound-tick                        # one outbound engine pass now (even if switched off)
+    python -m app.cli bounce-intake                        # read bounces and spam reports from the mailboxes now
+    python -m app.cli email-test-report                    # the English-market email test's numbers
 """
 
 from __future__ import annotations
@@ -32,6 +39,7 @@ from app.domains.publishing.enums import DeploymentStatus
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import Business, Deployment, Website
 from app.schemas.website import GenerateBatchRequest
+from app.services.asset_service import AssetService
 from app.services.auth_service import AuthService
 from app.services.crm_service import CrmService
 from app.services.outreach_service import OutreachService
@@ -113,10 +121,30 @@ def main(argv: list[str] | None = None) -> int:
     gen.add_argument("--limit", type=int, default=100)
     gen.add_argument("--publish", action="store_true")
     sub.add_parser("dispatch-outreach")
+    photos = sub.add_parser("photo-library", help="make the photographs each industry is still missing; they then "
+                                                   "wait for staff review (docs/COMFYUI.md)")
+    photos.add_argument("--industry", action="append", help="only this industry (repeatable); default: all")
+    photos.add_argument("--redo-rejected", action="store_true", help="make rejected photographs again")
+    sub.add_parser("taxonomy-seed", help="add what the seed taxonomy has and the database lacks (docs/TAXONOMY.md)")
+    sub.add_parser("taxonomy-eval", help="measure the classifier on the labeled examples")
+    codes = sub.add_parser("taxonomy-import-codes", help="import an official classification from its publisher's "
+                                                         "CSV (columns code,title[,level,parent_code])")
+    codes.add_argument("--system", required=True, help="PSIC, ISIC, NAICS, UKSIC, NACE or ANZSIC")
+    codes.add_argument("--revision", required=True, help='as published, e.g. "2019" or "5"')
+    codes.add_argument("--file", required=True)
+    codes.add_argument("--source", required=True, help="where the file came from (URL and date)")
+    codes.add_argument("--effective-from", help="YYYY-MM-DD")
+    codes.add_argument("--dry-run", action="store_true", help="check the file, write nothing")
+    maps = sub.add_parser("taxonomy-import-mappings", help="link categories to imported official codes "
+                                                           "(columns category,system,revision,code[,relation,note])")
+    maps.add_argument("--file", required=True)
+    maps.add_argument("--dry-run", action="store_true")
     sub.add_parser("rescore-leads", help="backfill/refresh lead scores without firing alerts (nightly)")
     sub.add_parser("backfill-prospects", help="build sales CRM prospects and timelines from history (idempotent)")
     sub.add_parser("rescore-prospects", help="refresh outbound priority scores; engagement decays (nightly)")
     sub.add_parser("outbound-tick", help="run one outbound engine pass now: enroll and send due playbook steps")
+    sub.add_parser("bounce-intake", help="read bounces and spam reports from the outreach mailboxes (IMAP)")
+    sub.add_parser("email-test-report", help="the English-market email test: health, sends, claims and payments")
     mail = sub.add_parser("mail-bootstrap", help="first-run setup of a fresh Stalwart mail server")
     mail.add_argument("--hostname", required=True, help="the mail server's public name, e.g. mail.gumanext.dev")
     mail.add_argument("--domain", required=True, help="the platform's own mail domain, e.g. gumanext.dev")
@@ -160,12 +188,41 @@ def main(argv: list[str] | None = None) -> int:
                                      default_domain=args.domain)
         result = {**created, "next": "Set STALWART_USERNAME/STALWART_SECRET to these values, MAIL_PROVIDER=stalwart, "
                                      "restart Stalwart, and remove STALWART_RECOVERY_ADMIN."}
+    elif args.command == "photo-library":
+        with SessionLocal() as db:
+            result = AssetService(db, settings).build_photo_library(args.industry, redo_rejected=args.redo_rejected)
     elif args.command == "generate":
         result = cmd_generate(args.limit, args.publish)
     else:
         with SessionLocal() as db:
             if args.command == "seed":
                 result = seed_all(db, settings, demo=args.demo)
+            elif args.command == "taxonomy-seed":
+                from app.services.taxonomy_service import TaxonomyService
+
+                result = TaxonomyService(db, settings).seed()
+            elif args.command == "taxonomy-eval":
+                from app.domains.taxonomy.evaluate import evaluate, load_examples
+                from app.services.taxonomy_service import TaxonomyService
+
+                result = evaluate(TaxonomyService(db, settings).engine(use_ai=False), load_examples())
+            elif args.command in ("taxonomy-import-codes", "taxonomy-import-mappings"):
+                from datetime import date
+                from pathlib import Path
+
+                from app.services.taxonomy_codes import import_codes, import_mappings
+
+                if args.command == "taxonomy-import-codes":
+                    report = import_codes(db, system=args.system, revision=args.revision, path=Path(args.file),
+                                          source=args.source, actor=SYSTEM, dry_run=args.dry_run,
+                                          effective_from=date.fromisoformat(args.effective_from)
+                                          if args.effective_from else None)
+                else:
+                    report = import_mappings(db, path=Path(args.file), actor=SYSTEM, dry_run=args.dry_run)
+                result = vars(report)
+                if report.errors:
+                    print(json.dumps(result, default=str))
+                    return 1
             elif args.command == "sync-templates":
                 result = TemplateService(db, settings).sync_from_disk(SYSTEM).model_dump()
             elif args.command == "rescore-leads":
@@ -180,6 +237,14 @@ def main(argv: list[str] | None = None) -> int:
                 from app.services.outbound_engine import OutboundEngine
 
                 result = OutboundEngine(db, settings).tick()
+            elif args.command == "bounce-intake":
+                from app.services.bounce_intake import BounceIntake
+
+                result = BounceIntake(db, settings).run()
+            elif args.command == "email-test-report":
+                from app.services.email_test import EmailTest
+
+                result = EmailTest(db, settings).report()
             elif args.command == "create-admin":
                 user = AuthService(db).ensure_admin(args.email, args.password)
                 result = {"admin": user.email}

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -67,3 +67,12 @@ class PublicSiteInfo(BaseModel):
     is_claimed: bool
     masked_email: str | None
     masked_phone: str | None
+    # A draft nobody has claimed yet. It has no public address; its owner opens it from a private link, which
+    # `link_channel` says we can send ("sms" or "email"), or None when there is nowhere to send it.
+    is_private: bool = False
+    link_channel: Literal["sms", "email"] | None = None
+
+
+class PrivateLinkSent(BaseModel):
+    channel: Literal["sms", "email"]
+    sent_to: str  # masked: the last digits of the number, or the email with its name hidden

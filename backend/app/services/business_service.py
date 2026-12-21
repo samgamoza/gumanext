@@ -6,6 +6,7 @@ from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -21,10 +22,12 @@ from app.domains.business_discovery.sources import InvalidRecord, RawBusinessRec
 from app.domains.business_profile.enums import ProfileSource
 from app.domains.business_profile.industry_catalog import classify, get_industry
 from app.domains.business_profile.profiler import ProfileInput
-from app.models import Business, BusinessProfile, DiscoveryRun
+from app.domains.geo.countries import HOME_COUNTRY, UnknownCountryError, get_country
+from app.models import Business, BusinessProfile, DiscoveryRun, TaxonomyNode
 from app.repositories.repositories import BusinessProfileRepository, BusinessRepository, DiscoveryRunRepository
 from app.schemas.business import BusinessCreate, BusinessFilters, BusinessProfileUpdate, BusinessUpdate
 from app.services.support import Actor, EventType, audit, record_event
+from app.services.taxonomy_service import TaxonomyService
 
 MAX_IMPORT_ERRORS_STORED = 100
 
@@ -37,14 +40,29 @@ class BusinessService:
         self.runs = DiscoveryRunRepository(db)
 
     # --- Normalize / deduplicate ---------------------------------------------------
-    def _normalized(self, data: dict[str, Any]) -> dict[str, Any]:
+    def _normalized(self, data: dict[str, Any], country: str | None = None) -> dict[str, Any]:
+        """Clean the fields present in `data`, and only those: an edit that changes the name leaves the phone,
+        email and links alone. Phone numbers are read in the business's own country (`country`, else the
+        record's, else the home country)."""
         out = {k: norm.clean_text(v) if isinstance(v, str) else v for k, v in data.items()}
-        out["phone"] = norm.normalize_phone(out.get("phone"), self.settings.default_country_code)
-        out["email"] = norm.normalize_email(out.get("email"))
-        out["website"] = norm.normalize_url(out.get("website"))
-        out["facebook"] = norm.normalize_url(out.get("facebook"))
-        if out.get("google_business_url"):
-            out["google_business_url"] = norm.normalize_url(out["google_business_url"])
+        if "country" in out or country is None:
+            out["country"] = (out.get("country") or country or HOME_COUNTRY).upper()
+            try:
+                get_country(out["country"])
+            except UnknownCountryError as exc:
+                raise ValidationFailedError(str(exc)) from exc
+        where = out.get("country") or country or HOME_COUNTRY
+        if "phone" in out:
+            if where == HOME_COUNTRY:
+                out["phone"] = norm.normalize_phone(out["phone"], self.settings.default_country_code)
+            else:  # a number from abroad is read in its own country's national format
+                c = get_country(where)
+                out["phone"] = norm.normalize_phone(out["phone"], c.calling_code, c.trunk_prefix)
+        if "email" in out:
+            out["email"] = norm.normalize_email(out["email"])
+        for field in ("website", "facebook", "google_business_url"):
+            if out.get(field):
+                out[field] = norm.normalize_url(out[field])
         if out.get("industry"):
             out["industry"] = out["industry"].lower()
         return out
@@ -62,7 +80,7 @@ class BusinessService:
     def create(self, data: BusinessCreate, actor: Actor, run: DiscoveryRun | None = None,
                commit: bool = True) -> Business:
         fields = self._normalized(data.model_dump(exclude={"source", "source_ref"}))
-        dedupe_key = norm.build_dedupe_key(fields["name"], fields.get("city"), fields.get("phone"))
+        dedupe_key = norm.build_dedupe_key(fields["name"], fields.get("city"), fields.get("phone"), fields["country"])
         if self.businesses.by_dedupe_key(dedupe_key):
             raise ConflictError(f"Business '{fields['name']}' already exists", code="duplicate_business")
         business = Business(
@@ -113,7 +131,7 @@ class BusinessService:
                     run.created_count += 1
                 except ConflictError:
                     run.duplicate_count += 1
-                except (ValueError, IntegrityError) as exc:
+                except (ValueError, ValidationFailedError, IntegrityError) as exc:
                     run.error_count += 1
                     if len(errors) < MAX_IMPORT_ERRORS_STORED:
                         errors.append({"row": index, "error": str(exc)[:300]})
@@ -142,10 +160,10 @@ class BusinessService:
         return run
 
     def update(self, business: Business, data: BusinessUpdate, actor: Actor) -> Business:
-        changes = self._normalized(data.model_dump(exclude_unset=True))
+        changes = self._normalized(data.model_dump(exclude_unset=True), country=business.country)
         for field, value in changes.items():
             setattr(business, field, value)
-        new_key = norm.build_dedupe_key(business.name, business.city, business.phone)
+        new_key = norm.build_dedupe_key(business.name, business.city, business.phone, business.country)
         if new_key != business.dedupe_key:
             existing = self.businesses.by_dedupe_key(new_key)
             if existing and existing.id != business.id:
@@ -202,9 +220,11 @@ class ProfileService:
         profile = self.profiles.for_business(business.id)
         if profile and (not force or profile.source == ProfileSource.MANUAL):
             return profile
+        classified, services = self._classification(business)
         result = get_profiler_agent(self.settings).run(
             ProfileInput(name=business.name, city=business.city, province=business.province,
-                         industry_hint=business.industry, description=business.description)
+                         industry_hint=business.industry, description=business.description,
+                         classified=classified, services=services)
         ).output
         if profile is None:
             profile = BusinessProfile(business=business)
@@ -223,7 +243,25 @@ class ProfileService:
         business.industry = business.industry or result.industry
         business.status = advance(business.status, BusinessStatus.PROFILED)
         self.db.flush()
+        TaxonomyService(self.db, self.settings).suggest_from_profile(business, profile)
+        self.db.flush()
         return profile
+
+    def _classification(self, business: Business) -> tuple[tuple[str, float] | None, tuple[str, ...]]:
+        """What the taxonomy says the business is: a confirmed category first, else its name-only guess. The
+        category's own services replace the industry's generic ones when the guess is a clear match."""
+        taxonomy = TaxonomyService(self.db, self.settings)
+        row = taxonomy.primary(business.id)
+        index = taxonomy.index()
+        if row is not None and row.status == "confirmed" and (node := index.node(row.node_key)) is not None:
+            return (node.industry, max(row.confidence, 0.95)), self._node_services(row.node_key)
+        key, industry, confidence = index.classify_name(business.name, business.industry, business.description)
+        services = self._node_services(key) if key and confidence >= 0.7 else ()
+        return (industry, confidence), services
+
+    def _node_services(self, key: str) -> tuple[str, ...]:
+        node = self.db.scalar(select(TaxonomyNode).where(TaxonomyNode.key == key))
+        return tuple(name for name, _ in (node.services or [])) if node else ()
 
     def update(self, business: Business, data: BusinessProfileUpdate) -> BusinessProfile:
         profile = self.ensure(business)

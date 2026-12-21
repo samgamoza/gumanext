@@ -47,6 +47,7 @@ class DialerContact:
     first_name: str | None = None
     timezone: str | None = "Asia/Manila"
     score: int | None = None  # an ordering hint for the dialer, never permission to call
+    calling_code: str | None = None  # the number's country calling code ("47"); None: the home country's
     dossier: dict[str, Any] = field(default_factory=dict)  # siteUrl, claimUrl, industry, city, reasons
 
 
@@ -72,6 +73,9 @@ class DialerEvent:
     phone_e164: str | None = None
     lead_code: str | None = None  # the `DialerContact.lead_code` this is about, when the dialer returns it
     approved: bool | None = None  # contact.reviewed
+    # Channels the person on the call explicitly agreed to be contacted on ("ai_call", "email", ...), as the
+    # agent recorded it. Only this records consent to AI calls; a callback request alone does not.
+    consented_channels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -60,7 +60,7 @@ export default function ActivityPage() {
                     <Td className="font-mono text-xs">{entry.action}</Td>
                     <Td className="text-xs text-stone-600">
                       {entry.entity_type}
-                      {entry.entity_id && <div className="max-w-40 truncate font-mono text-stone-400" title={entry.entity_id}>{entry.entity_id}</div>}
+                      {entry.entity_id && <div className="max-w-40 truncate font-mono text-stone-500" title={entry.entity_id}>{entry.entity_id}</div>}
                     </Td>
                     <Td className="max-w-md break-words text-xs text-stone-600">{summary(entry.data) || "—"}</Td>
                   </tr>

@@ -9,10 +9,17 @@ import pytest
 from sqlalchemy import text as text_sql
 
 from app.domains.integrations.webhooks import verify
-from app.models import Appointment, AutomationRun, Contact, WebhookDelivery
+from app.models import Appointment, AutomationRun, Contact, Plan, WebhookDelivery
 from app.services.automation_service import AutomationService
 from app.services.providers import providers
 from app.workers.factory_worker import FactoryWorker
+
+
+@pytest.fixture(autouse=True)
+def _voice_ai_on_sale(seeded, db) -> None:
+    """Voice AI is not offered yet (domains/billing/plans.py). What it does is still tested, as if it were."""
+    db.get(Plan, "voice_ai").is_active = True
+    db.commit()
 
 
 def _owner(client, published_site, plan="business"):

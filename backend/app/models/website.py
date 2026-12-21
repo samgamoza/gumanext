@@ -123,6 +123,12 @@ class MediaAsset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     alt_text: Mapped[str | None] = mapped_column(String(255))
     quality_score: Mapped[int | None] = mapped_column(Integer)
     source: Mapped[str] = mapped_column(String(32), default="library")  # library|generated|upload
+    # Library photographs wait for a person: pending -> approved | rejected. Only an approved one is put on a
+    # site. Artwork and owners' uploads need no review and are approved from the start.
+    review_status: Mapped[str] = mapped_column(String(16), default="approved", server_default="approved", index=True)
+    reviewed_at: Mapped[datetime | None]
+    variant: Mapped[int | None] = mapped_column(Integer)  # which of the industry's scenes (photographs only)
+    scene: Mapped[str | None] = mapped_column(String(500))  # what the photograph was asked to show
 
 
 class DraftPreview(UUIDPrimaryKeyMixin, TimestampMixin, Base):

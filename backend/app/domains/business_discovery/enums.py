@@ -35,3 +35,5 @@ class DiscoverySource(StrEnum):
     SEC = "sec"
     OSM = "osm"  # OpenStreetMap via Overpass
     FIXTURE = "fixture"  # fictional test listings; never in production
+    BRREG = "brreg"  # Norway's register of legal entities (Brønnøysundregistrene), open data
+    OVERTURE = "overture"  # Overture Maps Places, open data

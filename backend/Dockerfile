@@ -27,6 +27,9 @@ COPY --from=builder /opt/venv /opt/venv
 RUN if [ "$WITH_PREVIEWS" = "true" ]; then apt-get update && apt-get install -y --no-install-recommends libatomic1 \
     && /opt/venv/bin/playwright install --with-deps chromium-headless-shell \
     && rm -rf /var/lib/apt/lists/*; fi
+# DuckDB's httpfs extension (Overture Maps discovery), installed now so the running container needs no write access.
+ENV DUCKDB_EXTENSION_DIR=/srv/duckdb-extensions
+RUN python -c "import duckdb; duckdb.connect(config={'extension_directory': '/srv/duckdb-extensions'}).execute('INSTALL httpfs')"
 WORKDIR /app
 COPY --chown=gumanext:gumanext backend/ /app/
 COPY --chown=gumanext:gumanext templates/ /srv/templates/

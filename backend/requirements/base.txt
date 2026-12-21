@@ -14,6 +14,7 @@ pyyaml>=6.0
 python-multipart>=0.0.18
 redis>=5.2
 httpx>=0.28
+duckdb>=2.0,<3  # Overture Maps discovery: reads one city from the public dataset
 prometheus-client>=0.21
 tzdata>=2024.1  # IANA zones for booking (Windows / slim images lack a system tz database)
 pillow>=11.3  # Phase 5: social/Google Business images (PNG/JPEG) rendered locally

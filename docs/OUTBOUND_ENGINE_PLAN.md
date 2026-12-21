@@ -334,6 +334,22 @@ claimed and attributes each claim to its channel, step, variant and actor (syste
 usage-driven upsell offers they can accept and pay for in the portal. An opt-out on any channel is honored everywhere
 it should be.
 
+### English-market email test
+
+A second playbook, **"English email test"** (`EMAIL_TEST_PLAYBOOK` in `domains/sales/playbooks.py`), runs beside
+the everyday one for businesses abroad: two plain emails, no texts or calls. It is off by default and is described,
+with its stop rules and decision rule, in `founder/email-test-plan.md`. How it differs from the everyday playbook:
+
+- **Cohort:** `EMAIL_TEST_COUNTRIES` (and optionally `EMAIL_TEST_INDUSTRIES`); a country is enrolled only when its
+  email rule is reviewed and allows it (`ContactPolicyService.country_allows`); the everyday playbook skips those
+  countries while the test is on. 200 enrollments a day, 6,000 in all, business-local weekdays only.
+- **Sending:** from `EMAIL_MAILBOXES` (`services/mailboxes.py`), most room first, each with a daily cap and a warm-up
+  ramp. Any email to a business abroad needs `SENDER_NAME` and `SENDER_POSTAL_ADDRESS`; it carries them in the
+  footer, has no open pixel, and has `List-Unsubscribe` one-click headers (`POST /public/outreach/unsubscribe/{token}`).
+- **Feedback:** `services/bounce_intake.py` reads bounces (RFC 3464) and spam reports (RFC 5965) from the mailboxes'
+  inboxes and suppresses the addresses; `services/email_test.py` pauses the test when bounces or complaints are too
+  high and builds `GET /pipeline/email-test`.
+
 ## 5. Decisions
 
 | # | Question | Recommendation |

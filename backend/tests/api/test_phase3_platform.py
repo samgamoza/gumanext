@@ -149,9 +149,9 @@ def test_owner_confirms_pending_bookings(client, published_site, owner):
 
 def test_chatbot_retrieval_lead_capture_and_widget(client, published_site, owner, sites_dir):
     sub = published_site["website"]["subdomain"]
+    _plan(client, owner, "professional")
+    assert client.get("/api/v1/customer/chatbot/settings", headers=owner).status_code == 403  # the Business plan has it
     _plan(client, owner, "business")
-    assert client.get("/api/v1/customer/chatbot/settings", headers=owner).status_code == 403  # AI tier only
-    _plan(client, owner, "ai")
     enabled = client.put("/api/v1/customer/chatbot/settings", headers=owner,
                          json={"enabled": True, "greeting": "Hi! Ask us about plumbing."})
     assert enabled.status_code == 200
@@ -186,7 +186,7 @@ def test_chatbot_retrieval_lead_capture_and_widget(client, published_site, owner
 
 def test_chatbot_uses_local_llm_when_enabled(client, published_site, owner, monkeypatch, settings):
     sub = published_site["website"]["subdomain"]
-    _plan(client, owner, "ai")
+    _plan(client, owner, "business")
     client.put("/api/v1/customer/chatbot/settings", headers=owner, json={"enabled": True})
     llm = FakeLLM(raw=json.dumps({"answer": "Yes - call us for emergencies and we'll advise on timing.",
                                   "used": [1], "unknown": False}))
@@ -201,5 +201,5 @@ def test_chatbot_uses_local_llm_when_enabled(client, published_site, owner, monk
 def test_chat_unavailable_without_plan_or_switch(client, published_site, owner):
     sub = published_site["website"]["subdomain"]
     assert client.post(f"/api/v1/public/sites/{sub}/chat", json={"message": "hi"}).status_code == 404
-    _plan(client, owner, "ai")
+    _plan(client, owner, "business")
     assert client.post(f"/api/v1/public/sites/{sub}/chat", json={"message": "hi"}).status_code == 404  # not enabled

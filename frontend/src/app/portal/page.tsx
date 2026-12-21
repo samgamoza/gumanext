@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Textarea } fro
 import { ApiError, api, money } from "@/lib/api";
 import { MediaLibrary, SeoPanel, Thumb } from "@/components/media";
 import { FirstSteps, Reach } from "@/components/portal-overview";
+import { choosePlan } from "@/components/upgrade-button";
 import type { Billing, ContentBlock, CustomerDashboard, Media, PaymentRow, Plan } from "@/lib/types";
 
 const SECTION_LABELS: Record<string, string> = {
@@ -25,7 +26,13 @@ const ITEM_FIELDS: Record<string, [string, string]> = {
   services: ["name", "description"], faq: ["question", "answer"], testimonials: ["author", "quote"],
 };
 const LONG = new Set(["company_story", "subheadline", "description", "answer", "quote", "text"]);
-const label = (s: string) => s.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase());
+/** Field names an owner wouldn't recognise, in their words. Everything else is the name with spaces. */
+const FIELD_LABELS: Record<string, string> = {
+  cta_label: "Button text", button_label: "Button text", text: "Text", company_story: "Your story",
+  mission_statement: "What you stand for", service_summary: "What you offer, in one line",
+  subheadline: "Line under the headline",
+};
+const label = (s: string) => FIELD_LABELS[s] ?? s.replaceAll("_", " ").replace(/^\w/, (c) => c.toUpperCase());
 
 type ImageRef = { asset_id: string; alt: string };
 
@@ -192,7 +199,7 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
 
   const loadBilling = useCallback(() => { api<Billing>("/customer/billing").then(setBilling).catch(() => setBilling(null)); }, []);
   useEffect(() => {
-    api<Plan[]>("/billing/plans").then(setPlans);
+    api<Plan[]>("/customer/plans").then(setPlans);
     // Back from the payment page: "?payment=<id>" after paying, "?payment=cancelled" after backing out.
     const returned = new URLSearchParams(window.location.search).get("payment");
     if (!returned) { loadBilling(); return; }
@@ -217,12 +224,7 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
     setBusy(p.code);
     setNotice(null);
     try {
-      if (billing?.online_payment && p.price_monthly_cents > 0) {
-        const payment = await api<PaymentRow>("/customer/billing/checkout", { body: { plan: p.code } });
-        if (payment.checkout_url) { window.location.assign(payment.checkout_url); return; }
-        throw new ApiError(503, "error", "The payment page could not be opened. Please try again.");
-      }
-      await api("/customer/subscription", { body: { plan: p.code } });
+      if (!(await choosePlan(p.code))) return; // on the way to the payment page
       onChanged();
       loadBilling();
     } catch (err) {
@@ -261,7 +263,8 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
               {p.code === current && <Badge tone="green">current</Badge>}
             </div>
             <div className="mt-1 text-sm tabular-nums text-stone-600">{p.price_monthly_cents ? `${money(p.price_monthly_cents, p.currency)}/mo` : "Free"}</div>
-            <p className="mt-2 text-xs text-stone-500">{p.description}</p>
+            {p.charge && <div className="text-xs tabular-nums text-stone-500">Charged as {money(p.charge.amount_cents, p.charge.currency)}</div>}
+            <p className="mt-2 text-xs text-stone-600">{p.description}</p>
             {p.code !== current && (
               <Button size="sm" variant="secondary" className="mt-3" busy={busy === p.code} onClick={() => choose(p)}>
                 {pays && p.price_monthly_cents > 0 ? `Pay ${money(p.price_monthly_cents, p.currency)} and switch` : "Switch"}

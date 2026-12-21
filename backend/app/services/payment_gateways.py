@@ -42,6 +42,7 @@ class PaidCheckout:
 
 class PaymentGateway(Protocol):
     name: str
+    currencies: frozenset[str]  # what it can charge; a price in another one is charged as its value in pesos
 
     def create_checkout(self, *, reference: str, description: str, amount_cents: int, currency: str,
                         email: str | None, success_url: str, cancel_url: str) -> Checkout: ...
@@ -68,6 +69,7 @@ def _paid_from_session(session: dict[str, Any]) -> PaidCheckout | None:
 
 class PayMongoGateway:
     name = "paymongo"
+    currencies = frozenset({"PHP"})  # GCash, Maya and QR Ph are peso wallets
     SIGNATURE_TOLERANCE_SECONDS = 600
 
     def __init__(self, settings: Settings, client: httpx.Client | None = None) -> None:

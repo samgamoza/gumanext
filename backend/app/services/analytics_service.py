@@ -39,6 +39,7 @@ from app.models import (
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.analytics import DailyCount, PlatformOverview, SiteEventIn, WebsiteAnalytics
 from app.services.crm_service import CrmService
+from app.services.pricing_service import PricingService
 
 
 class AnalyticsService:
@@ -59,7 +60,12 @@ class AnalyticsService:
         return website
 
     def record_site_event(self, subdomain: str, event: SiteEventIn, ip: str | None, user_agent: str | None) -> None:
-        website = self._published_site(subdomain)
+        """Count a visit to a public site. A beacon from anything else (a private draft opened from its claim link,
+        an unknown address) is dropped without an error: it isn't a customer's visit, and a 404 would both show
+        as an error in the owner's browser and tell a stranger which addresses hold drafts."""
+        website = self.websites.by_subdomain(subdomain)
+        if website is None or website.status != WebsiteStatus.PUBLISHED:
+            return
         self.db.add(SiteEvent(website_id=website.id, event_type=event.event_type, path=event.path,
                               referrer=event.referrer, visitor_hash=self._visitor_hash(ip, user_agent)))
         self.db.commit()
@@ -83,11 +89,16 @@ class AnalyticsService:
         def count(stmt) -> int:
             return self.db.scalar(stmt) or 0
 
-        mrr = count(
-            select(func.sum(Plan.price_monthly_cents))
-            .select_from(Subscription)
-            .join(Plan, Plan.code == Subscription.plan_code)
-            .where(Subscription.status == SubscriptionStatus.ACTIVE)
+        # Customers may pay in different currencies: each at its own price, added up in the default one.
+        pricing = PricingService(self.db)
+        currency = pricing.settings().default_currency
+        mrr = sum(
+            pricing.convert(pricing.price(plan, paid_in) * customers, paid_in, currency)
+            for plan, paid_in, customers in self.db.execute(
+                select(Plan, Subscription.currency, func.count(Subscription.id))
+                .join(Subscription, Subscription.plan_code == Plan.code)
+                .where(Subscription.status == SubscriptionStatus.ACTIVE, Plan.price_monthly_cents > 0)
+                .group_by(Plan.code, Subscription.currency))
         )
         kpis = PlatformKpis(
             businesses=count(select(func.count(Business.id)).where(Business.status != BusinessStatus.ARCHIVED)),
@@ -97,6 +108,7 @@ class AnalyticsService:
             claimed_sites=count(select(func.count(Website.id)).where(Website.is_claimed.is_(True))),
             paid_sites=count(select(func.count(Customer.id)).where(Customer.plan != PlanCode.FREE)),
             monthly_recurring_revenue_cents=mrr,
+            currency=currency,
             pending_claims=count(select(func.count(Claim.id)).where(Claim.status == ClaimStatus.MANUAL_REVIEW)),
         )
         events = dict(self.db.execute(

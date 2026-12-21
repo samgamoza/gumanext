@@ -58,7 +58,7 @@
         <p class="muted">{{ business.industry_label }}{% if business.city %} &middot; {{ business.city }}{% if business.province %}, {{ business.province }}{% endif %}{% endif %}</p>
       </div>
       <div class="site-footer__contact">
-        {% if business.phone %}<p><a href="tel:{{ business.phone|tel }}">{{ business.phone|tel }}</a></p>{% endif %}
+        {% if business.phone %}<p><a href="tel:{{ business.phone|tel }}">{{ business.phone|phone }}</a></p>{% endif %}
         {% if business.email %}<p><a href="mailto:{{ business.email }}">{{ business.email }}</a></p>{% endif %}
         {% if business.facebook %}<p><a href="{{ business.facebook }}" rel="noopener" target="_blank">Facebook</a></p>{% endif %}
       </div>

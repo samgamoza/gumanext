@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import Business, Website
+from app.models import Business, SiteEvent, Website
 from app.services.outbound_engine import OutboundEngine
 from app.services.providers import providers
 from app.workers.factory_worker import FactoryWorker
@@ -115,6 +115,16 @@ def test_the_new_owners_dashboard_has_a_zero_filled_daily_visits_series(client, 
     daily = stats["page_views_daily"]
     assert len(daily) == 30 and daily == sorted(daily, key=lambda d: d["day"])
     assert daily[-1]["count"] == 2 and sum(d["count"] for d in daily) == stats["page_views_30d"] == 2
+
+
+def test_a_beacon_from_a_private_draft_is_dropped_quietly(client, db, worker):
+    client.post(REQUESTS, json=request_body())
+    worker.drain()
+    subdomain = db.scalar(select(Website.subdomain))
+    for target in (subdomain, "no-such-site"):
+        beacon = client.post(f"/api/v1/public/sites/{target}/events", content='{"event_type": "page_view"}')
+        assert beacon.status_code == 204, beacon.text
+    assert db.scalar(select(func.count(SiteEvent.id))) == 0
 
 
 def test_sending_the_form_twice_emails_one_link(client, db, worker):

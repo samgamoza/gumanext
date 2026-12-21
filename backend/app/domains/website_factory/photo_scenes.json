@@ -1,0 +1,133 @@
+{
+  "_about": "What each industry's library photographs show. One photograph is made per scene, so the scenes of an industry must be different pictures, not rewordings. Each describes only what a camera would see: no people, no readable text, no word for what the picture is used for. The first scene is the one a single-image backend uses. An industry with no entry here gets abstract artwork, never another industry's photograph.",
+  "construction": [
+    "a modern residential building under construction at golden hour, scaffolding, clean site",
+    "a new two-storey concrete house with fresh paint and a tiled roof, tropical garden, bright morning",
+    "a neat stack of hollow blocks, steel bars and bags of cement on a tidy building site, soft daylight",
+    "rolled architectural plans, a yellow hard hat and a measuring tape on a wooden table by a window",
+    "a freshly poured concrete floor with formwork and wooden supports inside an unfinished house, shafts of light",
+    "a renovated living room with new white walls, wooden floor and large windows, empty and bright",
+    "a steel roof frame against a blue sky with scattered clouds, seen from below",
+    "a row of well-kept power tools and a spirit level on a workbench in a tidy workshop"
+  ],
+  "plumbing": [
+    "a clean modern bathroom with gleaming chrome faucets, patterned tiles and a plant, soft daylight",
+    "a stainless steel kitchen sink with a curved tap and running water, tiled backsplash, morning light",
+    "neatly arranged pipe wrenches, fittings and copper pipes on a clean workbench",
+    "a bright shower area with a rain shower head and glass partition, white tiles",
+    "new white PVC and copper pipes fitted along a wall in an unfinished utility room, tidy work",
+    "a wall-mounted water heater above a tiled laundry area, clean and orderly",
+    "an outdoor garden tap with water flowing into a metal bucket, green leaves around, sunlight",
+    "a modern white wash basin with a mirror and folded towels, warm light"
+  ],
+  "electrical": [
+    "a neatly organized electrical panel with tidy colored wiring and warm interior lighting",
+    "warm pendant lamps glowing over a wooden dining table in a quiet home at dusk",
+    "coils of electrical wire, pliers, a tester and switches laid out in order on a workbench",
+    "a modern living room at night lit by recessed ceiling lights and a floor lamp",
+    "a new white wall socket and light switch on a freshly painted wall, close view",
+    "rooftop solar panels on a house under a clear blue sky",
+    "a ceiling fan with a light in a bright bedroom with wooden floors",
+    "a string of warm bulbs across a small garden patio at dusk"
+  ],
+  "restaurant": [
+    "a warm inviting Filipino restaurant table with shared dishes, shallow depth of field",
+    "a small carinderia counter with stainless trays of freshly cooked viands behind glass, morning light",
+    "a clay pot of steaming sinigang with rice on a wooden table, banana leaf, natural light",
+    "a cozy dining room with wooden tables, rattan chairs and capiz shell lamps, empty before opening",
+    "a grill of barbecue skewers over glowing charcoal, smoke rising, evening",
+    "a plate of pancit with calamansi halves on a bright table, top view",
+    "a tidy open kitchen with hanging pans, a wok over a flame and fresh vegetables on the counter",
+    "glasses of halo-halo with colorful toppings on a cafe table by a window"
+  ],
+  "medical_clinic": [
+    "a bright calm clinic reception with plants, natural light",
+    "a clean consultation room with an examination bed, a desk and a window with sheer curtains",
+    "a stethoscope and a blood pressure monitor on a tidy white desk beside a potted plant",
+    "a quiet waiting area with cushioned chairs, a water dispenser and soft daylight",
+    "a small tidy pharmacy shelf with plain white boxes and bottles arranged in rows",
+    "a spotless clinic corridor with light floors and doors on either side, morning light",
+    "a child-friendly corner of a waiting room with small chairs, wooden toys and plants",
+    "a medical trolley with neatly arranged supplies in a bright treatment room"
+  ],
+  "dental": [
+    "a modern dental treatment room with a large window, green plants and wood accents, calm atmosphere",
+    "a dental chair under an overhead lamp in a bright spotless room, seen from the doorway",
+    "sterilized dental instruments arranged in a neat row on a tray, soft light",
+    "a calm dental clinic reception with a wooden counter, plants and comfortable seating",
+    "toothbrushes in a ceramic cup beside a folded towel on a bathroom shelf, morning light",
+    "a model of teeth and a small mirror on a clean white counter",
+    "a bright corridor of a dental clinic with glass doors and potted palms",
+    "a tidy cabinet of dental supplies in plain containers, pastel walls"
+  ],
+  "legal": [
+    "an elegant law office with bookshelves and a wooden desk, soft light",
+    "a wooden gavel and a stack of leather-bound books on a polished desk",
+    "a quiet meeting room with a long table, leather chairs and tall windows",
+    "a fountain pen resting on blank paper beside a brass desk lamp",
+    "tall shelves of matching bound volumes in a wood-panelled library",
+    "a brass balance scale on a desk in front of a window with sheer curtains",
+    "a tidy reception area with dark wood furniture, a rug and a potted fern",
+    "a leather briefcase and a neat folder on a chair in a calm office"
+  ],
+  "accounting": [
+    "a tidy modern office desk with documents and a laptop, natural light",
+    "a calculator, a pen and neatly stacked folders on a wooden desk by a window",
+    "a bright small office with two desks, filing cabinets and plants",
+    "rows of plain binders in muted colors on an office shelf",
+    "a cup of coffee beside an open notebook with columns of handwritten figures out of focus",
+    "a quiet meeting corner with a round table, three chairs and a whiteboard wiped clean",
+    "a desk organizer with pens, paper clips and a stapler in soft morning light",
+    "a closed laptop and reading glasses on a clean desk at the end of the day, warm light"
+  ],
+  "education": [
+    "a cheerful sunlit classroom with wooden desks, colored pencils, building blocks and potted plants",
+    "a row of small backpacks hanging on hooks along a bright school corridor",
+    "a wooden desk with open picture books, crayons and a globe, soft daylight",
+    "a clean green chalkboard with chalk and an eraser on the ledge, empty classroom",
+    "a cozy reading corner with floor cushions and a low shelf of children's books",
+    "a school yard with a shady tree, benches and a covered walkway, morning",
+    "a science table with a microscope, glass jars and leaves, tidy and bright",
+    "an art table with pots of paint, brushes and sheets of colored paper"
+  ],
+  "beauty": [
+    "a serene salon interior with mirrors and soft warm lighting",
+    "a styling chair in front of a round mirror with a shelf of plain bottles, plants",
+    "folded white towels, a wooden comb and small glass bottles on a marble counter",
+    "a manicure table with neat rows of nail polish in soft colors",
+    "a calm spa room with a massage bed, candles and orchids",
+    "a hair wash station with a black basin and rolled towels, clean and bright",
+    "makeup brushes in a ceramic cup beside a small mirror, soft daylight",
+    "a barber's chair on a checkered floor with a tidy counter of clippers and combs"
+  ],
+  "resort": [
+    "a tropical beach resort with palm trees and clear turquoise water at sunset",
+    "a bamboo and nipa cottage on a white sand beach, calm sea, morning",
+    "an infinity pool overlooking the sea, loungers and folded towels, golden hour",
+    "a bright airy guest room with a white bed, rattan furniture and a sea view",
+    "a wooden boardwalk through coconut palms leading to the shore",
+    "an outrigger boat resting on a quiet beach with clear shallow water",
+    "an open-air dining pavilion with wooden tables, lanterns and a view of the bay",
+    "hammocks between palm trees above soft sand, late afternoon light"
+  ],
+  "retail": [
+    "a cozy neighborhood store with woven baskets of fresh produce, glass jars and folded textiles on wooden shelves",
+    "a tidy sari-sari store front with a wooden counter and rows of plain jars, morning light",
+    "wooden crates of mangoes, bananas and calamansi at a small market stall",
+    "neatly folded clothes on shelves and a rail of shirts in a small boutique",
+    "a hardware store aisle with bins of nails, coiled rope and paint cans in order",
+    "a bakery display of fresh pandesal and pastries on wooden trays behind glass",
+    "shelves of handwoven bags, hats and baskets in a craft shop",
+    "a clean checkout counter with a scale, paper bags and a potted plant"
+  ],
+  "auto_repair": [
+    "a clean auto repair garage with a car on a lift, organized tools",
+    "a wall of neatly hung wrenches and sockets above a red tool chest",
+    "an open car bonnet showing a clean engine bay in a bright workshop",
+    "stacks of new tires on racks in a tidy tire shop",
+    "a motorcycle on a service stand in a small neat workshop",
+    "a freshly washed car gleaming in a covered wash bay, water on the floor",
+    "a mechanic's workbench with an oil can, spark plugs and a torque wrench laid out in order",
+    "a car wheel removed and resting beside a brake disc, clean floor, soft light"
+  ]
+}

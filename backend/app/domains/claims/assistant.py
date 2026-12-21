@@ -15,6 +15,7 @@ from datetime import datetime
 from typing import Any
 
 from app.core.brand import BRAND
+from app.domains.billing.currencies import format_money
 
 GREETING = (f"Hi! I'm the {BRAND} assistant, an AI. Ask me anything about this website: what it costs, how "
             "claiming works, or what you can change. If you'd rather talk to a person, just say so.")
@@ -114,12 +115,6 @@ def platform_facts(*, expires_at: datetime | None, has_email: bool, has_phone: b
     ]
 
 
-def _money(cents: int, currency: str) -> str:
-    symbol = {"PHP": "₱", "USD": "$"}.get(currency.upper(), f"{currency.upper()} ")
-    amount = cents / 100
-    return f"{symbol}{amount:,.0f}" if amount == int(amount) else f"{symbol}{amount:,.2f}"
-
-
 def plan_facts(plans: list[dict[str, Any]]) -> list[Fact]:
     """One fact per active plan, plus the overview. Prices come from the plans table, never from the model."""
     if not plans:
@@ -127,7 +122,7 @@ def plan_facts(plans: list[dict[str, Any]]) -> list[Fact]:
     lines = []
     for plan in plans:
         price = "free" if not plan["price_monthly_cents"] else (
-            f"{_money(plan['price_monthly_cents'], plan.get('currency') or 'PHP')} per month")
+            f"{format_money(plan['price_monthly_cents'], plan.get('currency') or 'PHP')} per month")
         lines.append(f"{plan['name']} ({price}): {plan.get('description') or ''}".strip())
     facts = [Fact("plans", "What plans do you have? Prices. Paid plans. Upgrade. Magkano ang upgrade? Extras",
                   "All paid plans are optional. " + " ".join(lines), "plans")]

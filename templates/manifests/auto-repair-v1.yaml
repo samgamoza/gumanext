@@ -7,7 +7,7 @@ industries: [auto_repair]
 description: Bold, practical layout for garages, talyers and vulcanizing shops.
 theme:
   palette:
-    primary: "#dc2626"
+    primary: "#d52525"
     primary_contrast: "#ffffff"
     accent: "#18181b"
     background: "#ffffff"

@@ -173,6 +173,7 @@ class FactoryWorker:
         self.settings = settings
         self.worker_id = worker_id or f"{socket.gethostname()}-{os.getpid()}"
         self._stopping = False
+        self._last_bounce_check = float("-inf")
 
     def stop(self, *_: object) -> None:
         logger.info("worker %s stopping after current job", self.worker_id)
@@ -263,6 +264,11 @@ class FactoryWorker:
                 JobQueue(db).enqueue(JobKind.CHECK_DOMAINS, {}, dedupe_key=f"check_domains:{hour}", priority=150)
                 if self.settings.outbound_engine_enabled:  # one playbook pass at a time (single flight)
                     JobQueue(db).enqueue(JobKind.RUN_OUTBOUND, {}, dedupe_key="outbound", priority=120)
+                if self.settings.email_test_enabled and time.monotonic() - self._last_bounce_check > 600:
+                    from app.services.bounce_intake import BounceIntake  # every 10 minutes: bounces stop the test
+
+                    self._last_bounce_check = time.monotonic()
+                    stats.update({f"bounces_{k}": v for k, v in BounceIntake(db, self.settings).run().items()})
                 if self.settings.payment_provider != "manual":  # renewal links, overdue notices, ended plans
                     from app.services.customer_service import BillingService
 

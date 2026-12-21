@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // The end-to-end tests (playwright.config.ts) build into their own folder, beside a running dev server, and
+  // serve it with `next start`, which does not serve a standalone build.
+  output: process.env.NEXT_DIST_DIR ? undefined : "standalone",
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {

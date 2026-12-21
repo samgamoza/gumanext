@@ -12,7 +12,7 @@ export function BrandLogo({ href = "/", size = "md", on = "light", priority = tr
 }) {
   const height = { sm: 22, md: 28, lg: 38 }[size];
   return (
-    <Link href={href} aria-label={`${BRAND} home`} className="inline-flex shrink-0 items-center rounded-md">
+    <Link href={href} aria-label={`${BRAND} home`} className="inline-flex min-h-11 shrink-0 items-center rounded-md">
       <Image src={on === "dark" ? "/brand/gumanext-logo-on-dark.png" : "/brand/gumanext-logo.png"} alt={BRAND}
         width={Math.round((height * WORDMARK.w) / WORDMARK.h)} height={height} priority={priority} className="block max-w-none" />
     </Link>

@@ -28,21 +28,25 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.brand import BRAND
 from app.core.config import Settings
-from app.core.exceptions import GumaNextError, NotFoundError
+from app.core.exceptions import GumaNextError, NotFoundError, ValidationFailedError
 from app.core.security import generate_url_token, hash_token
 from app.domains.audit.actions import AuditAction
-from app.domains.business_discovery.normalization import normalize_phone, normalize_url
+from app.domains.business_discovery.normalization import is_mobile, normalize_phone, normalize_url
 from app.domains.business_profile.enums import ProfileSource
 from app.domains.outreach.enums import OutreachEventType
 from app.domains.sales import ActivityType
-from app.models import Claim, ClaimLink, OutreachMessage, Website
+from app.models import Business, Claim, ClaimLink, OutreachMessage, Website
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.claim import ClaimStart
 from app.schemas.start import StartClaim, StartDetails, StartDetailsUpdate, StartInfo
-from app.services.claim_service import ClaimService
+from app.services.claim_service import CLAIMABLE_DRAFT_STATES, ClaimService
+from app.services.notifications import EmailMessage
 from app.services.prospect_service import ProspectService
+from app.services.providers import providers
 from app.services.support import Actor, audit
+from app.services.suppression_service import SuppressionService
 
 DIRECT_FIELDS = ("name", "description", "address", "facebook")  # applied to the draft at once
 SERVICE_SECTIONS = {"hero", "services", "about", "faq"}  # generated copy that lists the services
@@ -105,6 +109,45 @@ class ClaimLinkService:
         self.db.add(link)
         self.db.flush()
         return link, token
+
+    # --- Asked for from the public lookup ("Find my website") ---------------------------------------
+    def link_channel(self, business: Business) -> str | None:
+        """How a private link can reach this business: by text to a mobile on record, else by email. A contact
+        that asked not to be contacted is never used. None when there is nowhere to send it."""
+        suppressions = SuppressionService(self.db)
+        if is_mobile(business.phone, self.settings.default_country_code) \
+                and not suppressions.is_phone_suppressed(business.phone):
+            return "sms"
+        if business.email and not suppressions.is_suppressed(business.email):
+            return "email"
+        return None
+
+    def send_private_link(self, website: Website) -> tuple[str, str]:
+        """Send a fresh private link for this unclaimed draft to the contact on record (doesn't commit).
+
+        The link goes only to the business's own number or email, never to an address the visitor types, so
+        asking for it proves nothing and reveals nothing: only the owner can open what arrives. Returns the
+        channel and the masked destination."""
+        if website.status not in CLAIMABLE_DRAFT_STATES or website.is_claimed:
+            raise NotFoundError("Site not found")
+        business = website.business
+        channel = self.link_channel(business)
+        if channel is None:
+            raise ValidationFailedError("We have no way to send this website's private link.", code="no_contact")
+        _, token = self.issue(website)
+        url = self.start_url(token)
+        if channel == "sms":
+            providers.sms.send(business.phone or "", f"{BRAND}: here is the private link to the website we made "
+                                                    f"for {business.name}: {url} Reply STOP to opt out.")
+            return channel, _mask_phone(business.phone) or ""
+        providers.email.send(EmailMessage(
+            to=business.email or "", subject=f"The private link to {business.name}'s website",
+            text=(f"Someone asked for the private link to the website we made for {business.name}.\n\n"
+                  f"Open it here to see the website and claim it:\n{url}\n\n"
+                  f"Only people with this link can see the website. If you did not ask for this, you can "
+                  f"ignore this email.\n\nRegards,\n{BRAND}"),
+        ))
+        return channel, _mask_email(business.email) or ""
 
     def resolve(self, token: str) -> tuple[ClaimLink, Website]:
         link = self.db.scalar(select(ClaimLink).where(ClaimLink.token_hash == hash_token(token)))

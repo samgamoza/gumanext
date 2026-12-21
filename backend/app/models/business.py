@@ -52,6 +52,15 @@ class Business(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     city: Mapped[str | None] = mapped_column(String(120), index=True)
     province: Mapped[str | None] = mapped_column(String(120))
     country: Mapped[str] = mapped_column(String(2), default="PH")
+    # From an official business register (Norway's Enhetsregisteret, ...), when the business came from one.
+    registry_id: Mapped[str | None] = mapped_column(String(64))
+    legal_form: Mapped[str | None] = mapped_column(String(32))
+    # A person trading in their own name. Their data is personal data, and European marketing law protects
+    # them as individuals. None: not known (treated as a sole trader where that is the stricter rule).
+    sole_trader: Mapped[bool | None] = mapped_column(Boolean)
+    activity_code: Mapped[str | None] = mapped_column(String(16))
+    registry_match: Mapped[str | None] = mapped_column(String(16))  # "register", or the proof: phone, website, postcode
+    source_license: Mapped[str | None] = mapped_column(String(120))  # e.g. "Apache-2.0, CDLA-Permissive-2.0"
     postal_code: Mapped[str | None] = mapped_column(String(16))
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
@@ -192,4 +201,6 @@ class DiscoveryCampaign(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     enrichment_tiers: Mapped[list[Any] | None]  # None: every enabled tier; []: no enrichment
     target: Mapped[int] = mapped_column(Integer, default=100)  # stop once this many unique businesses are found
     per_query: Mapped[int] = mapped_column(Integer, default=50)
+    country: Mapped[str] = mapped_column(String(2), default="PH", server_default="PH")
+    currency: Mapped[str | None] = mapped_column(String(3))  # of plan prices for what it finds; None: the default
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

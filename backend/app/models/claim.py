@@ -60,6 +60,15 @@ class Claim(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     business: Mapped[Business] = relationship()
 
+    @property
+    def business_name(self) -> str:
+        """Which business this claim is for: what a reviewer needs to see first."""
+        return self.business.name
+
+    @property
+    def business_city(self) -> str | None:
+        return self.business.city
+
 
 class ClaimLink(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     """Private claim link for a private draft (A7, owner-triggered publishing): `/start/<token>`.

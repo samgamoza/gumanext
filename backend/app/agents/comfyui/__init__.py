@@ -60,11 +60,14 @@ class ComfyUIImageGenerator:
         self.library_style = self.workflow.stem.lower()
         self.timeout = timeout
         self.poll_seconds = poll_seconds
-        self._client = httpx.Client(base_url=base_url.rstrip("/"), timeout=httpx.Timeout(30.0, connect=5.0),
-                                    transport=transport)
+        self._base_url = base_url.rstrip("/")
+        self._transport = transport
+        self._client: httpx.Client
 
     def generate(self, req: ImageRequest) -> GeneratedImage:
-        with self._client:
+        # A connection per picture: the generator is reused for a whole library, minutes apart.
+        with httpx.Client(base_url=self._base_url, timeout=httpx.Timeout(30.0, connect=5.0),
+                          transport=self._transport) as self._client:
             job_id = self._submit(req)
             data = self._fetch(self._wait(job_id))
         mime = sniff_image(data)
@@ -76,7 +79,7 @@ class ComfyUIImageGenerator:
     def _submit(self, req: ImageRequest) -> str:
         job_id = str(uuid.uuid4())
         graph = fill_workflow(json.loads(self.workflow.read_text(encoding="utf-8")), {
-            "prompt": image_prompt(req.industry, req.category), "negative_prompt": NEGATIVE_PROMPT,
+            "prompt": image_prompt(req.industry, req.category, scene=req.scene), "negative_prompt": NEGATIVE_PROMPT,
             "width": req.width // SIZE_STEP * SIZE_STEP, "height": req.height // SIZE_STEP * SIZE_STEP,
             "seed": req.seed,
         })

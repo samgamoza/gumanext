@@ -65,6 +65,35 @@ def _site_for(manifest, industry: str):
     return blueprint, content, seo
 
 
+def _contrast(a: str, b: str) -> float:
+    def luminance(hex_color: str) -> float:
+        channels = [int(hex_color.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        r, g, b = (c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+@pytest.mark.parametrize(("stored", "shown"), [
+    ("639171234567", "0917 123 4567"),   # a Philippine mobile, written the way customers dial it
+    ("6328123456", "+6328123456"),       # anything else stays international
+    ("", ""), (None, None),
+])
+def test_phone_numbers_are_shown_in_local_form(stored, shown):
+    from app.domains.publishing.renderer import display_phone
+    assert display_phone(stored) == shown
+
+
+@pytest.mark.parametrize("manifest", load_manifests(TEMPLATES), ids=lambda m: m.slug)
+def test_every_palette_is_readable(manifest):
+    """The pairs site.css draws text with: button labels, links and eyebrows on both section grounds, body text."""
+    p = manifest.theme["palette"]
+    pairs = [("primary_contrast", "primary"), ("primary", "background"), ("primary", "surface"),
+             ("text", "background"), ("text", "surface"), ("muted", "background"), ("muted", "surface")]
+    weak = {f"{a} on {b}": round(_contrast(p[a], p[b]), 2) for a, b in pairs if _contrast(p[a], p[b]) < 4.5}
+    assert not weak, f"below WCAG AA 4.5:1: {weak}"
+
+
 @pytest.mark.parametrize("manifest", load_manifests(TEMPLATES), ids=lambda m: m.slug)
 def test_every_template_renders_and_passes_quality(manifest):
     renderer = SiteRenderer(TEMPLATES)

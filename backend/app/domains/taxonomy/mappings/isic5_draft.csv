@@ -1,0 +1,158 @@
+category,system,revision,code,relation,note
+accounting,ISIC,5,6920,exact,
+aesthetic_clinic,ISIC,5,9622,exact,
+agri_supply,ISIC,5,4773,broader,"notes: retail of seeds, fertilizers and pet food"
+agri_supply,ISIC,5,4620,related,notes: wholesale of livestock feed
+agri_supply,ISIC,5,4679,related,notes: wholesale of fertilisers and agrochemicals
+aircon_service,ISIC,5,4322,narrower,installation
+aircon_service,ISIC,5,9522,narrower,household repair
+appliance_repair,ISIC,5,9522,narrower,household appliances
+appliance_repair,ISIC,5,9521,narrower,TVs and other consumer electronics
+architecture_engineering,ISIC,5,7110,exact,
+arts_school,ISIC,5,8552,narrower,"music, dance and art lessons"
+arts_school,ISIC,5,8551,narrower,sports lessons
+auto_parts,ISIC,5,4782,narrower,car parts
+auto_parts,ISIC,5,4783,narrower,motorcycle parts
+auto_repair,ISIC,5,9531,exact,Rev. 5 places motor vehicle repair in division 95
+bakery,ISIC,5,1071,exact,bakeries that sell their own bread
+bar,ISIC,5,5630,exact,
+barbershop,ISIC,5,9621,broader,the class also covers hair salons
+bigasan,ISIC,5,4721,broader,
+cafe,ISIC,5,5630,exact,notes: coffee houses and tea rooms
+cafe,ISIC,5,5610,related,cafes that mainly serve meals
+car_wash,ISIC,5,9531,broader,notes: washing and polishing; 8129 sends car washes here
+carinderia,ISIC,5,5610,broader,
+catering,ISIC,5,5621,narrower,events
+catering,ISIC,5,5629,narrower,regular catering for offices
+childcare,ISIC,5,8890,broader,notes: child day-care; 8510 sends day care here
+childcare,ISIC,5,8510,related,where the care includes preschool teaching
+cleaning_services,ISIC,5,8121,narrower,general cleaning
+cleaning_services,ISIC,5,8129,narrower,notes: disinfecting and exterminating
+clothing,ISIC,5,4771,exact,
+consulting,ISIC,5,7020,broader,
+convenience_store,ISIC,5,4711,broader,
+courier_logistics,ISIC,5,5320,narrower,parcels
+courier_logistics,ISIC,5,4923,narrower,trucking goods
+crop_farm,ISIC,5,0112,narrower,rice
+crop_farm,ISIC,5,0113,narrower,"vegetables, roots and tubers"
+crop_farm,ISIC,5,0122,narrower,tropical fruit such as mango and banana
+dental_clinic,ISIC,5,8620,broader,the class also covers doctors
+diagnostic_lab,ISIC,5,8699,broader,"notes: X-ray, imaging and blood analysis laboratories"
+electrical,ISIC,5,4321,exact,
+electronics_retail,ISIC,5,4740,narrower,phones and computers
+electronics_retail,ISIC,5,4759,narrower,appliances
+event_services,ISIC,5,9690,narrower,notes: wedding planners and organizers of private parties
+event_services,ISIC,5,7729,narrower,"notes: rental of event equipment, tableware and furniture"
+event_services,ISIC,5,8230,related,"notes: company events, conferences and trade shows"
+event_services,ISIC,5,9329,related,notes: light and sound shows
+event_venue,ISIC,5,6810,related,"Closest match: renting out owned non-residential buildings, e.g. exhibition halls"
+fishery,ISIC,5,0311,narrower,sea fishing
+fishery,ISIC,5,0312,narrower,freshwater fishing
+fishery,ISIC,5,0321,narrower,sea farming
+fishery,ISIC,5,0322,narrower,fishpond farming
+fitness,ISIC,5,9311,broader,notes: fitness centers; 8551 sends their instruction here
+fitness,ISIC,5,8551,related,independent coaches and yoga instruction
+florist,ISIC,5,4773,broader,notes: retail of flowers and plants
+food_manufacturing,ISIC,5,10,narrower,division: food products
+food_manufacturing,ISIC,5,11,narrower,division: drinks
+food_stall,ISIC,5,5610,broader,the class includes mobile food service and stands
+funeral_services,ISIC,5,9630,exact,
+furniture_home,ISIC,5,4759,broader,
+furniture_making,ISIC,5,3101,narrower,"wood, bamboo and rattan"
+furniture_making,ISIC,5,3102,narrower,metal and other
+garments,ISIC,5,1410,narrower,clothing
+garments,ISIC,5,1392,narrower,made-up textiles such as linens
+general_contractor,ISIC,5,4100,narrower,building
+general_contractor,ISIC,5,4330,narrower,renovation and finishing
+grocery,ISIC,5,4711,broader,
+hair_salon,ISIC,5,9621,broader,the class also covers barbers
+handicrafts,ISIC,5,1629,narrower,woven and plaited goods
+handicrafts,ISIC,5,3290,narrower,other crafts
+hardware,ISIC,5,4752,exact,
+home_food,ISIC,5,5610,related,meals cooked to order
+home_food,ISIC,5,1071,related,home bakers
+home_food,ISIC,5,1075,related,packed meals and dishes
+hotel_inn,ISIC,5,5510,exact,
+insurance_finance,ISIC,5,6622,narrower,insurance agents
+insurance_finance,ISIC,5,6495,narrower,notes: activities of pawnbrokers
+insurance_finance,ISIC,5,6619,narrower,Closest match: remittance; notes list electronic funds transfer providers
+insurance_finance,ISIC,5,6612,narrower,notes: bureaux de change
+interior_landscape,ISIC,5,7410,narrower,interior design
+interior_landscape,ISIC,5,8130,narrower,planting and garden upkeep
+interior_landscape,ISIC,5,7110,narrower,notes: landscape design goes to 7110
+interior_landscape,ISIC,5,4330,related,fit-out work
+internet_cafe,ISIC,5,6120,broader,notes: internet access in facilities open to the public
+internet_cafe,ISIC,5,9329,related,notes: computer rooms for playing games
+it_services,ISIC,5,9510,narrower,computer repair
+it_services,ISIC,5,6290,narrower,notes: setting up personal computers and installing software
+it_services,ISIC,5,6220,related,planning and designing computer systems and networks
+it_services,ISIC,5,8019,related,notes: installing and monitoring alarm and security systems
+it_services,ISIC,5,4321,related,network cabling
+laundry,ISIC,5,9610,exact,
+law_office,ISIC,5,6910,broader,
+livestock_poultry,ISIC,5,0141,narrower,cattle and carabao
+livestock_poultry,ISIC,5,0144,narrower,goats
+livestock_poultry,ISIC,5,0145,narrower,pigs
+livestock_poultry,ISIC,5,0146,narrower,poultry
+lpg_dealer,ISIC,5,4773,broader,notes: retail of bottled gas
+marketing_agency,ISIC,5,7310,narrower,advertising and social media
+marketing_agency,ISIC,5,7410,narrower,graphic design
+medical_clinic,ISIC,5,8620,broader,the class also covers dentists
+metal_wood_works,ISIC,5,2511,narrower,"gates, grills and steel works"
+metal_wood_works,ISIC,5,1622,narrower,"doors, windows and carpentry"
+metal_wood_works,ISIC,5,3101,related,cabinets and built-in furniture
+motorcycle_repair,ISIC,5,9532,exact,
+nail_salon,ISIC,5,9622,broader,the class covers all beauty treatments
+notary,ISIC,5,6910,broader,notarial work is a legal activity
+optical,ISIC,5,4773,broader,notes: activities of opticians
+optical,ISIC,5,8699,related,notes: optometry practitioners
+pet_grooming,ISIC,5,9690,broader,"notes: boarding, grooming, sitting and training of pets"
+pet_supplies,ISIC,5,4773,broader,notes: retail of pet animals and pet food
+pharmacy,ISIC,5,4772,broader,the class also covers cosmetics
+phone_repair,ISIC,5,9510,broader,the class also covers computers
+photo_video,ISIC,5,7420,narrower,photography
+photo_video,ISIC,5,5911,narrower,video production
+physical_therapy,ISIC,5,8699,broader,
+plumbing,ISIC,5,4322,broader,the class also covers heating and air-conditioning
+plumbing,ISIC,5,3700,related,septic tank emptying
+printing,ISIC,5,1811,broader,
+printing,ISIC,5,1812,related,layout and finishing
+produce_retail,ISIC,5,4721,broader,
+real_estate,ISIC,5,6810,narrower,renting out own property
+real_estate,ISIC,5,6821,narrower,brokers
+real_estate,ISIC,5,6829,narrower,property management
+religious_community,ISIC,5,9491,narrower,churches
+religious_community,ISIC,5,9499,narrower,associations
+religious_community,ISIC,5,8890,related,foundations doing social work
+resort,ISIC,5,5510,broader,accommodation
+resort,ISIC,5,9329,related,day-use pools and recreation
+restaurant,ISIC,5,5610,broader,the class also covers mobile food service
+saas,ISIC,5,5829,broader,Closest match: own software sold to users is publishing; 6310 excludes publishing
+sari_sari,ISIC,5,4711,broader,
+school,ISIC,5,8510,narrower,preschool
+school,ISIC,5,8520,narrower,elementary
+school,ISIC,5,8531,narrower,high school
+school,ISIC,5,8540,narrower,college
+school_office_supplies,ISIC,5,4761,exact,
+spa_massage,ISIC,5,9623,broader,notes: day spas and non-medical massage salons
+spa_massage,ISIC,5,8699,related,"notes: medical massage, shiatsu and Thai massage go to 8699"
+tailoring,ISIC,5,1410,narrower,notes: custom tailoring
+tailoring,ISIC,5,9529,narrower,notes: repair and alteration of clothing
+training_center,ISIC,5,8559,narrower,work skills and language courses
+training_center,ISIC,5,8553,narrower,driving schools
+travel_agency,ISIC,5,7911,narrower,booking travel
+travel_agency,ISIC,5,7912,narrower,running tours
+tutorial,ISIC,5,8559,broader,notes: academic tutoring and examination review courses
+ukay_ukay,ISIC,5,4774,broader,
+vehicle_rental,ISIC,5,7710,narrower,renting out cars and vans
+vehicle_rental,ISIC,5,4922,narrower,hired passenger transport such as vans for hire
+veterinary,ISIC,5,7500,exact,
+vulcanizing,ISIC,5,9531,broader,"notes: repair, fitting or replacement of tubes and tyres"
+vulcanizing,ISIC,5,4782,related,selling tires
+water_refilling,ISIC,5,1105,related,Closest match: notes: other bottled waters; 'merely bottling' is excluded
+water_refilling,ISIC,5,3600,related,notes: treatment of water and delivery by truck
+water_refilling,ISIC,5,4722,related,selling drinking water
+web_development,ISIC,5,6219,broader,
+wholesale_food,ISIC,5,4630,broader,
+wholesale_food,ISIC,5,4620,related,unprocessed farm produce
+wholesale_general,ISIC,5,4690,broader,

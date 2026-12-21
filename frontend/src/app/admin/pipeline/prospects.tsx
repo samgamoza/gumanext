@@ -120,7 +120,7 @@ function ProspectRows({ p, open, toggle }: { p: ProspectRow; open: boolean; togg
         </Td>
         <Td><Badge tone={STAGE_TONE[p.stage]}>{p.stage}</Badge></Td>
         <Td><span title={p.score_reasons.map(String).join("\n")}><ScoreBar value={p.score} /></span></Td>
-        <Td className="text-stone-600">{p.channels.length ? p.channels.map((c) => CHANNEL_LABEL[c] ?? c).join(", ") : <span className="text-stone-400">Nothing usable</span>}</Td>
+        <Td className="text-stone-600">{p.channels.length ? p.channels.map((c) => CHANNEL_LABEL[c] ?? c).join(", ") : <span className="text-stone-500">Nothing usable</span>}</Td>
         <Td className="whitespace-nowrap text-xs text-stone-500">{when(p.last_touch_at)}</Td>
         <Td className="text-right">
           <Button size="sm" variant="secondary" aria-expanded={open} onClick={toggle}>{open ? "Hide timeline" : "Timeline"}</Button>

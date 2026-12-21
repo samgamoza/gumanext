@@ -12,14 +12,23 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.brand import BRAND
-from app.core.config import Settings
+from app.core.config import Mailbox, Settings
 from app.core.exceptions import ConflictError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.enums import BusinessStatus
 from app.domains.business_discovery.normalization import is_mobile, normalize_phone
+from app.domains.compliance.contact_rules import AI_DISCLOSURE, ContactChannel, with_ai_disclosure
 from app.domains.dialer import DialerContact, PushStatus, external_ref, to_e164
+from app.domains.geo.countries import country_or_home
+from app.domains.geo.regions import zones_for
 from app.domains.outreach.enums import CampaignStatus, MessageStatus, OutreachChannel, OutreachEventType
-from app.domains.outreach.sequence import DEFAULT_SEQUENCE, EMAIL_RETRY_AFTER, render_message, validate_sequence
+from app.domains.outreach.sequence import (
+    DEFAULT_SEQUENCE,
+    EMAIL_RETRY_AFTER,
+    FOREIGN_FOOTER,
+    render_message,
+    validate_sequence,
+)
 from app.domains.outreach.suppression import SuppressionKind, SuppressionReason
 from app.domains.sales import ActivityType
 from app.domains.website_factory.enums import WebsiteStatus
@@ -32,11 +41,22 @@ from app.models import (
 )
 from app.repositories.repositories import OutreachRepository
 from app.schemas.outreach import CampaignCreate, CampaignStats, DispatchResult, LaunchResult
+from app.services.contact_policy_service import ContactPolicyService
+from app.services.mailboxes import MailboxPool
 from app.services.notifications import EmailMessage
 from app.services.prospect_service import ProspectService, outreach_external_id
 from app.services.providers import providers
 from app.services.support import SYSTEM, Actor, EventType, audit, record_event
 from app.services.suppression_service import SuppressionService, not_suppressed
+
+
+class EmailBlocked(RuntimeError):
+    """An email to a business abroad may not go out yet (sender details or mailbox missing, mailboxes full)."""
+
+    def __init__(self, reason: str, *, capacity: bool = False) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.capacity = capacity  # True: only today's mailbox room is used up; it clears tomorrow
 
 
 class OutreachService:
@@ -153,7 +173,29 @@ class OutreachService:
         self.db.commit()
         return DispatchResult(sent=sent, skipped=skipped, failed=failed)
 
-    def _deliver(self, message: OutreachMessage, now: datetime, showcase: dict[str, str] | None = None) -> bool:
+    def abroad(self, business: Business) -> bool:
+        """Is this business outside the home country? Its emails then carry the sender's name and postal address,
+        leave from a warmed-up mailbox, and have no open pixel."""
+        return country_or_home(business.country).code != country_or_home(None).code
+
+    def email_blocker(self, business: Business, now: datetime | None = None, *,
+                      require_mailbox: bool = False) -> EmailBlocked | None:
+        """Why an email to this business can't go out right now, or None. Only businesses abroad are held: the
+        sender must be named with a postal address, and when mailboxes are configured (the email test requires
+        them) one must have room today."""
+        if not self.abroad(business):
+            return None
+        if not self.settings.sender_ready:
+            return EmailBlocked("sender name and postal address are not set (SENDER_NAME, SENDER_POSTAL_ADDRESS)")
+        pool = MailboxPool(self.db, self.settings, now)
+        if not pool.configured:
+            return EmailBlocked("no mailbox is configured (EMAIL_MAILBOXES)") if require_mailbox else None
+        if pool.pick() is None:
+            return EmailBlocked("every mailbox has reached its limit for today", capacity=True)
+        return None
+
+    def _deliver(self, message: OutreachMessage, now: datetime, showcase: dict[str, str] | None = None, *,
+                 mailbox: Mailbox | None = None) -> bool:
         """Send one message (an email with its open pixel, or a text); record it. Returns False (message marked
         failed) on error.
 
@@ -164,14 +206,20 @@ class OutreachService:
             if sms:
                 providers.sms.send(message.recipient, message.body)
             else:
-                pixel = self._api(f"/public/outreach/open/{message.tracking_token}.gif")
                 text_html = (f"<div style=\"white-space:pre-wrap;font-family:sans-serif\">"
                              f"{html.escape(message.body)}</div>")
                 body_html = _showcase_html(message.subject or "", text_html, showcase) if showcase else text_html
+                if self.settings.outreach_open_tracking and mailbox is None:  # never for a business abroad
+                    pixel = self._api(f"/public/outreach/open/{message.tracking_token}.gif")
+                    body_html += f"<img src=\"{pixel}\" width=\"1\" height=\"1\" alt=\"\">"
+                unsubscribe = self._api(f"/public/outreach/unsubscribe/{message.tracking_token}")
                 providers.email.send(EmailMessage(
-                    to=message.recipient, subject=message.subject or "", text=message.body,
-                    html=f"{body_html}<img src=\"{pixel}\" width=\"1\" height=\"1\" alt=\"\">",
+                    to=message.recipient, subject=message.subject or "", text=message.body, html=body_html,
+                    headers={"List-Unsubscribe": f"<{unsubscribe}>",
+                             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"},
+                    mailbox=mailbox,
                 ))
+                message.sent_from = mailbox.address if mailbox else message.sent_from
         except Exception as exc:
             message.status = MessageStatus.FAILED
             message.error = str(exc)[:1000]
@@ -199,6 +247,10 @@ class OutreachService:
         Returns None when there is no address or number, or it is suppressed (checked again here, at send
         time); otherwise the message, whose status says whether delivery worked."""
         sms = channel is OutreachChannel.SMS
+        # The country's contact rules, checked again here at send time (the engine checks them first).
+        if not ContactPolicyService(self.db).permits(
+                business, ContactChannel.SMS if sms else ContactChannel.EMAIL).allowed:
+            return None
         if sms:
             recipient = self.sms_recipient(business)
         else:
@@ -206,6 +258,13 @@ class OutreachService:
         if not recipient or website.is_claimed:
             return None
         now = now or datetime.now(UTC)
+        abroad = not sms and self.abroad(business)
+        mailbox = None
+        if abroad:
+            blocked = self.email_blocker(business, now, require_mailbox=bool(campaign.target_filter.get("test")))
+            if blocked is not None:
+                raise blocked  # the engine checks first; this is the backstop for any other caller
+            mailbox = MailboxPool(self.db, self.settings, now).pick()
         # A retry reuses the message that failed: one message per campaign, business and step.
         message = self.db.scalar(select(OutreachMessage).where(
             OutreachMessage.campaign_id == campaign.id, OutreachMessage.business_id == business.id,
@@ -234,9 +293,12 @@ class OutreachService:
             "website_url": claim_url,
             "claim_url": claim_url,
             "unsubscribe_url": self._api(f"/public/outreach/unsubscribe/{token}"),
+            "sender_name": self.settings.sender_name,
+            "postal_address": self.settings.sender_postal_address,
         }
-        message.subject, message.body = render_message(subject, body, variables)
-        self._deliver(message, now, showcase)
+        message.subject, message.body = render_message(subject, body, variables,
+                                                       footer=FOREIGN_FOOTER if abroad else None)
+        self._deliver(message, now, showcase, mailbox=mailbox)
         return message
 
     def _claim_url(self, message: OutreachMessage, website: Website, now: datetime) -> str:
@@ -262,6 +324,10 @@ class OutreachService:
         The dialer decides whether and when the call happens. Returns None when there is no usable number;
         otherwise the message: sent (queued at the dialer), skipped (the dialer refused the number: its own
         do-not-call list, or an invalid number) or failed (the dialer could not be reached: retried)."""
+        # An AI call needs the business's prior consent wherever European rules apply: checked here again,
+        # whoever asks for the call.
+        if not ContactPolicyService(self.db).permits(business, ContactChannel.AI_CALL).allowed:
+            return None
         phone = self.call_recipient(business)
         if not phone or website.is_claimed:
             return None
@@ -279,13 +345,18 @@ class OutreachService:
             phone.lstrip("+"), MessageStatus.SCHEDULED, now, None)
         self.db.flush()
         claim_url = self._claim_url(message, website, now)
-        message.body = render_message("", script, {"brand": BRAND, "business_name": business.name,
-                                                   "city": business.city or "your area"})[1]
+        message.body = with_ai_disclosure(render_message("", script, {"brand": BRAND, "business_name": business.name,
+                                                                      "city": business.city or "your area"})[1])
+        country = country_or_home(business.country)
+        zones = zones_for(country.code, business.province)  # the dialer gets one only when it is certain
         contact = DialerContact(
             external_ref=external_ref(business.id), company_name=business.name, lead_code=message.tracking_token,
-            phone_e164=phone, score=score,
+            phone_e164=phone, score=score, timezone=zones[0] if len(zones) == 1 else None,
+            calling_code=country.calling_code,
             dossier={"claimUrl": claim_url, "city": business.city, "industry": business.industry,
-                     "script": message.body, "reasons": list(reasons or [])})
+                     "country": country.code, "script": message.body,
+                     "aiDisclosure": AI_DISCLOSURE.format(brand=BRAND).strip(),
+                     "reasons": list(reasons or [])})
         try:
             status = providers.dialer.push_batch(f"gz:call:{message.id}:{message.attempts or 0}", campaign.name,
                                                  [contact])[0].status

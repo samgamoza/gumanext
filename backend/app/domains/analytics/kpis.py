@@ -19,6 +19,7 @@ class PlatformKpis:
     paid_sites: int
     monthly_recurring_revenue_cents: int
     pending_claims: int
+    currency: str = "PHP"  # of the revenue figures
 
     @property
     def claim_rate(self) -> float:

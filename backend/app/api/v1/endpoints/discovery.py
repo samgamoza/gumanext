@@ -9,8 +9,9 @@ from fastapi import APIRouter, Request, status
 from app.api.deps import Admin, AppSettings, DbSession, Staff, StaffReader, actor_for
 from app.core.exceptions import NotFoundError
 from app.models import DiscoveryCampaign, DiscoveryRun
-from app.schemas.business import CampaignRead, CampaignWrite, DiscoveryRunRead
+from app.schemas.business import CampaignCurrency, CampaignRead, CampaignWrite, DiscoveryRunRead
 from app.services.campaign_service import CampaignService
+from app.services.pricing_service import PricingService
 
 router = APIRouter(prefix="/discovery", tags=["Discovery"])
 
@@ -52,6 +53,16 @@ def update_campaign(campaign_id: uuid.UUID, body: CampaignWrite, request: Reques
                     settings: AppSettings) -> CampaignRead:
     service = CampaignService(db, settings)
     return _read(service, service.update(service.get(campaign_id), body.model_dump(), actor_for(request, user)))
+
+
+@router.put("/campaigns/{campaign_id}/currency", response_model=CampaignRead,
+            summary="Currency of the plan prices shown to businesses this campaign found or will find (admins)")
+def set_campaign_currency(campaign_id: uuid.UUID, body: CampaignCurrency, request: Request, user: Admin,
+                          db: DbSession, settings: AppSettings) -> CampaignRead:
+    service = CampaignService(db, settings)
+    campaign = service.get(campaign_id)
+    PricingService(db).set_campaign_currency(campaign, body.currency, actor_for(request, user))
+    return _read(service, campaign)
 
 
 @router.delete("/campaigns/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT,

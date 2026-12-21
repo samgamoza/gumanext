@@ -23,6 +23,7 @@ CUSTOMER = "/api/v1/customer"
 
 class FakeGateway:
     name = "paymongo"
+    currencies = frozenset({"PHP"})
 
     def __init__(self) -> None:
         self.created: list[dict] = []
@@ -80,10 +81,10 @@ def test_a_paid_plan_starts_only_when_the_checkout_is_paid(client, owner, gatewa
     assert refused.status_code == 402 and refused.json()["error"] == "payment_required"
 
     payment = client.post(f"{CUSTOMER}/billing/checkout", headers=owner, json={"plan": "professional"}).json()
-    assert payment["status"] == "pending" and payment["amount_cents"] == 49900
+    assert payment["status"] == "pending" and payment["amount_cents"] == 64900
     assert payment["checkout_url"] == "https://checkout.example.test/cs_1"
     sent = gateway.created[0]
-    assert sent["amount_cents"] == 49900 and sent["currency"] == "PHP" and sent["reference"] == payment["id"]
+    assert sent["amount_cents"] == 64900 and sent["currency"] == "PHP" and sent["reference"] == payment["id"]
     assert sent["email"] == "santos.plumbing@gmail.com"
     assert sent["success_url"].endswith(f"/portal?payment={payment['id']}")
 
@@ -91,7 +92,7 @@ def test_a_paid_plan_starts_only_when_the_checkout_is_paid(client, owner, gatewa
     assert client.post(confirm, headers=owner).json()["status"] == "pending"  # back without paying
     assert client.get(f"{CUSTOMER}/subscription", headers=owner).json()["plan_code"] == "free"
 
-    gateway.pay("cs_1", 49900)
+    gateway.pay("cs_1", 64900)
     assert client.post(confirm, headers=owner).json()["status"] == "paid"
     billing = client.get(f"{CUSTOMER}/billing", headers=owner).json()
     assert billing["subscription"]["plan_code"] == "professional" and billing["subscription"]["provider"] == "paymongo"
@@ -103,7 +104,7 @@ def test_a_paid_plan_starts_only_when_the_checkout_is_paid(client, owner, gatewa
 def test_the_webhook_activates_the_plan_once_and_rejects_a_bad_signature(client, owner, gateway, db):
     payment = client.post(f"{CUSTOMER}/billing/checkout", headers=owner, json={"plan": "business"}).json()
     hook, body = "/api/v1/public/payments/paymongo/webhook", json.dumps({"ref": "cs_1"})
-    gateway.pay("cs_1", 149900)
+    gateway.pay("cs_1", 184900)
     assert client.post(hook, content=body, headers={"Paymongo-Signature": "forged"}).status_code == 401
     assert client.get(f"{CUSTOMER}/subscription", headers=owner).json()["plan_code"] == "free"
     assert client.post(hook, content=body, headers={"Paymongo-Signature": "good"}).json() == {"result": "applied"}
@@ -131,7 +132,7 @@ def test_a_gateway_that_is_down_charges_nothing_and_says_so(client, owner, gatew
 def test_renewal_reminder_past_due_then_back_to_free(client, owner, gateway, settings, db):
     client.post(f"{CUSTOMER}/billing/checkout", headers=owner, json={"plan": "professional"})
     service = BillingService(db, settings)
-    service.apply_paid(gateway.pay("cs_1", 49900))
+    service.apply_paid(gateway.pay("cs_1", 64900))
     start = datetime.now(UTC)
 
     assert service.renewal_tick(start + timedelta(days=10)) == {"reminded": 0, "past_due": 0, "ended": 0}
@@ -149,18 +150,18 @@ def test_renewal_reminder_past_due_then_back_to_free(client, owner, gateway, set
     assert client.get(f"{CUSTOMER}/subscription", headers=owner).json()["plan_code"] == "free"
     assert "Your Professional plan has ended" in subject_lines()
     # Paying the old renewal link after all still buys the plan: money received is never ignored.
-    assert service.apply_paid(gateway.pay("cs_2", 49900)) == "applied"
+    assert service.apply_paid(gateway.pay("cs_2", 64900)) == "applied"
     assert client.get(f"{CUSTOMER}/subscription", headers=owner).json()["plan_code"] == "professional"
 
 
 def test_paying_the_renewal_extends_the_period(client, owner, gateway, settings, db):
     client.post(f"{CUSTOMER}/billing/checkout", headers=owner, json={"plan": "professional"})
     service = BillingService(db, settings)
-    service.apply_paid(gateway.pay("cs_1", 49900))
+    service.apply_paid(gateway.pay("cs_1", 64900))
     first = client.get(f"{CUSTOMER}/subscription", headers=owner).json()
     first_end = datetime.fromisoformat(first["current_period_end"])
     service.renewal_tick(datetime.now(UTC) + timedelta(days=31))  # reminded and past due
-    assert service.apply_paid(gateway.pay("cs_2", 49900)) == "applied"
+    assert service.apply_paid(gateway.pay("cs_2", 64900)) == "applied"
     subscription = client.get(f"{CUSTOMER}/subscription", headers=owner).json()
     assert subscription["status"] == "active" and subscription["plan_code"] == "professional"
     new_end = datetime.fromisoformat(subscription["current_period_end"])
@@ -169,7 +170,7 @@ def test_paying_the_renewal_extends_the_period(client, owner, gateway, settings,
 
 def test_moving_to_free_needs_no_payment(client, owner, gateway, settings, db):
     client.post(f"{CUSTOMER}/billing/checkout", headers=owner, json={"plan": "professional"})
-    BillingService(db, settings).apply_paid(gateway.pay("cs_1", 49900))
+    BillingService(db, settings).apply_paid(gateway.pay("cs_1", 64900))
     assert client.post(f"{CUSTOMER}/subscription", headers=owner, json={"plan": "free"}).json()["plan_code"] == "free"
 
 

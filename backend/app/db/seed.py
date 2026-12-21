@@ -1,4 +1,4 @@
-"""Idempotent seed data: plan catalog, templates/components, first admin, demo businesses.
+"""Idempotent seed data: plan catalog, templates/components, first admin, business taxonomy, demo businesses.
 
 Demo businesses are fictional and use reserved example domains / test numbers.
 """
@@ -53,7 +53,9 @@ def seed_plans(db: Session) -> int:
             created += 1
         else:
             for key, value in spec.items():
-                setattr(plan, key, value)
+                if key not in ("price_monthly_cents", "other_prices"):  # prices belong to the admin (Settings)
+                    setattr(plan, key, value)
+            plan.other_prices = {**spec.get("other_prices", {}), **(plan.other_prices or {})}
     db.commit()
     return created
 
@@ -64,6 +66,15 @@ def seed_all(db: Session, settings: Settings, demo: bool = False) -> dict[str, i
     result["templates_created"] = sync.templates_created
     result["components"] = sync.components_registered
     AuthService(db).ensure_admin(settings.first_admin_email, settings.first_admin_password)
+    from app.services.taxonomy_service import TaxonomyService
+
+    taxonomy = TaxonomyService(db, settings).seed()
+    result["taxonomy_nodes_created"] = taxonomy["nodes_created"]
+    result["businesses_linked"] = taxonomy["businesses_linked"]
+    from app.services.contact_policy_service import ContactPolicyService
+
+    result["contact_rules_suggested"] = ContactPolicyService(db).seed_suggestions()  # unreviewed: no effect yet
+    db.commit()
     if demo:
         service = BusinessService(db, settings)
         created = 0

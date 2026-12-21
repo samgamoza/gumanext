@@ -1,6 +1,10 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+import uuid
+
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
+
+from app.schemas.taxonomy import OfferingIn
 
 # The trades the profiler and the template catalog know (app/domains/business_profile/industry_catalog.py).
 REQUESTABLE_INDUSTRIES = (
@@ -13,7 +17,13 @@ class SiteRequest(BaseModel):
     """A business owner asking for a website (self-serve onboarding, for businesses outreach never found)."""
 
     business_name: str = Field(min_length=2, max_length=255)
-    industry: str = Field(max_length=64)
+    # Either a taxonomy category (the smart discovery flow) or, from older clients, one of the industries.
+    category_key: str | None = Field(None, max_length=64)
+    secondary_keys: list[str] = Field(default_factory=list, max_length=3)
+    description: str | None = Field(None, max_length=2000)
+    classification_run_id: uuid.UUID | None = None
+    offerings: list[OfferingIn] = Field(default_factory=list, max_length=30)
+    industry: str | None = Field(None, max_length=64)
     city: str = Field(min_length=2, max_length=120)
     province: str | None = Field(None, max_length=120)
     owner_name: str = Field(min_length=2, max_length=200)
@@ -24,7 +34,9 @@ class SiteRequest(BaseModel):
 
     @field_validator("industry")
     @classmethod
-    def _known_industry(cls, value: str) -> str:
+    def _known_industry(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         value = value.strip().lower()
         if value not in REQUESTABLE_INDUSTRIES:
             raise ValueError("choose one of the listed types of business")
@@ -37,6 +49,13 @@ class SiteRequest(BaseModel):
         if any(len(s) > 80 for s in cleaned):
             raise ValueError("each service must be at most 80 characters")
         return cleaned
+
+
+    @model_validator(mode="after")
+    def _says_what_it_is(self) -> SiteRequest:
+        if not self.category_key and not self.industry:
+            raise ValueError("tell us what kind of business it is")
+        return self
 
 
 class SiteRequestAccepted(BaseModel):

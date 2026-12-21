@@ -25,6 +25,7 @@ class SeoInput:
     keywords: list[str]
     local_keywords: list[str]
     site_url: str
+    country: str = "PH"  # ISO code, for the structured data's postal address
 
 
 def _truncate(text: str, limit: int) -> str:
@@ -65,7 +66,7 @@ def generate_seo(data: SeoInput) -> dict[str, Any]:
             **({"streetAddress": data.address} if data.address else {}),
             **({"addressLocality": data.city} if data.city else {}),
             **({"addressRegion": data.province} if data.province else {}),
-            "addressCountry": "PH",
+            "addressCountry": data.country,
         }
     if data.facebook:
         schema["sameAs"] = [data.facebook]

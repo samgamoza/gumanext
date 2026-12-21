@@ -8,10 +8,12 @@ staff or premises - galleries show owner-uploaded photos exclusively.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import random
 import struct
 from dataclasses import dataclass
+from pathlib import Path
 
 # Doc 08 asset categories per vertical; "hero" is the one used by Phase 2 templates.
 ASSET_CATEGORIES: dict[str, tuple[str, ...]] = {
@@ -22,23 +24,21 @@ ASSET_CATEGORIES: dict[str, tuple[str, ...]] = {
     "default": ("hero", "service"),
 }
 
-_SCENES: dict[str, str] = {
-    "construction": "a modern residential building under construction at golden hour, scaffolding, clean site",
-    "plumbing": "a clean modern bathroom with gleaming chrome faucets, patterned tiles and a plant, soft daylight",
-    "electrical": "neatly organized electrical panel and warm interior lighting",
-    "restaurant": "warm inviting Filipino restaurant table with shared dishes, shallow depth of field",
-    "medical_clinic": "bright calm clinic reception with plants, natural light",
-    "dental": "a modern dental treatment room with a large window, green plants and wood accents, calm atmosphere",
-    "legal": "elegant law office with bookshelves and a wooden desk, soft light",
-    "accounting": "tidy modern office desk with documents and a laptop, natural light",
-    "education": "a cheerful sunlit classroom with wooden desks, colored pencils, building blocks and potted plants",
-    "beauty": "serene salon interior with mirrors and soft warm lighting",
-    "resort": "tropical beach resort with palm trees and clear turquoise water at sunset",
-    "retail": "a cozy neighborhood store with woven baskets of fresh produce, glass jars and folded textiles on "
-              "wooden shelves",
-    "auto_repair": "clean auto repair garage with a car on a lift, organized tools",
-    "general": "a welcoming small shop interior with wooden shelves, potted plants and morning daylight",
+# What each industry's library photographs show: several different scenes each (photo_scenes.json).
+_SCENE_FILE = Path(__file__).with_name("photo_scenes.json")
+PHOTO_SCENES: dict[str, tuple[str, ...]] = {
+    industry: tuple(scenes)
+    for industry, scenes in json.loads(_SCENE_FILE.read_text(encoding="utf-8")).items()
+    if not industry.startswith("_")
 }
+# For a backend asked for one picture of an industry that has no scenes of its own.
+_ANY_BUSINESS = "a welcoming small shop interior with wooden shelves, potted plants and morning daylight"
+
+
+def photo_scenes(industry: str) -> tuple[str, ...]:
+    """The scenes photographed for this industry. Empty: it has none, and gets artwork instead of a photograph."""
+    return PHOTO_SCENES.get(industry, ())
+
 
 NEGATIVE_PROMPT = "text, watermark, logo, signage with words, people's faces, distorted, low quality"
 
@@ -51,6 +51,7 @@ class ImageRequest:
     seed: int
     width: int = 1600
     height: int = 900
+    scene: str | None = None  # what a photograph should show; None: the industry's first scene
 
 
 @dataclass(frozen=True)
@@ -62,12 +63,12 @@ class GeneratedImage:
     model: str
 
 
-def image_prompt(industry: str, category: str, city: str | None = None) -> str:
+def image_prompt(industry: str, category: str, city: str | None = None, scene: str | None = None) -> str:
     """Location- and industry-specific prompt; no business names (images are reusable across businesses).
 
     Describes only what the camera sees. Words about the picture's use ("website", "hero", "business") make newer
     models paint menus, buttons and monitors into it, and they ignore NEGATIVE_PROMPT."""
-    scene = _SCENES.get(industry, _SCENES["general"])
+    scene = scene or next(iter(photo_scenes(industry)), _ANY_BUSINESS)
     detail = "" if category == "hero" else f", {category.replace('_', ' ')}"
     place = "a Philippine town" if city else "the Philippines"
     return (f"Editorial photograph of {scene}{detail}, in {place}. Quiet moment with nobody around. Warm, lived-in and "

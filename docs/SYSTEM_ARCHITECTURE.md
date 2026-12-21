@@ -287,7 +287,8 @@ API. The widget JavaScript is vanilla, renders everything via `textContent`, and
 ## 12. Phase 4: Automation, Voice AI and Integrations
 
 Doc 20 Phase 4 deliverables: **business automation, Voice AI, lead intelligence, Guma OS integration**. The plan
-catalog is cumulative (Free ⊂ Professional ⊂ Business Plus ⊂ AI ⊂ Voice AI). Business Plus adds lead intelligence,
+catalog is cumulative (Free ⊂ Professional ⊂ Business ⊂ Voice AI; since 2026-12-21 the AI plan is part of
+Business, and Voice AI is not offered until a phone line is connected). Business adds lead intelligence,
 automation and integrations, and Voice AI adds the receptionist.
 
 ### 12.1 One event fan-out (`services/business_events.py`)

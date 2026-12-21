@@ -23,6 +23,6 @@
       <button class="btn" type="submit">Request booking</button>
       <p class="form-status" data-booking-status role="status" aria-live="polite"></p>
     </form>
-    <p class="muted booking-fallback">{% if business.phone %}Prefer to talk? Call <a href="tel:{{ business.phone|tel }}">{{ business.phone|tel }}</a>.{% endif %}</p>
+    <p class="muted booking-fallback">{% if business.phone %}Prefer to talk? Call <a href="tel:{{ business.phone|tel }}">{{ business.phone|phone }}</a>.{% endif %}</p>
   </div>
 </section>

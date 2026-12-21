@@ -4,7 +4,7 @@
     {% if block.get('text') %}<p class="lead">{{ block.get('text') }}</p>{% endif %}
     <div class="actions actions--center">
       <a class="btn" href="{{ link(block.get('button_target')) }}">{{ block.get('button_label') }}</a>
-      {% if business.phone %}<a class="btn btn--ghost" href="tel:{{ business.phone|tel }}">{{ business.phone|tel }}</a>{% endif %}
+      {% if business.phone %}<a class="btn btn--ghost" href="tel:{{ business.phone|tel }}">{{ business.phone|phone }}</a>{% endif %}
     </div>
   </div>
 </section>

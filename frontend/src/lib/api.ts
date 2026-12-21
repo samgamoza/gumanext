@@ -33,7 +33,8 @@ export const tokens = {
 function describe(detail: unknown): string {
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail)) {
-    return detail.map((d) => `${(d.loc ?? []).slice(1).join(".")}: ${d.msg}`).join("; ");
+    // The API writes each validation message as a full sentence that names its field.
+    return [...new Set(detail.map((d) => String(d.msg)))].join(" ");
   }
   return "Request failed";
 }
@@ -128,13 +129,16 @@ export async function login(email: string, password: string): Promise<User> {
   return api<User>("/auth/me");
 }
 
-export function logout() {
+/** Sign out and go to `to`: staff go back to the staff sign-in, owners to theirs. */
+export function logout(to: "/login" | "/admin/login" = "/login") {
   tokens.clear();
-  window.location.href = "/login";
+  window.location.href = to;
 }
 
+/** "₱499", "$7.50": cents only when there are some, so a price is never rounded on screen. */
 export function money(cents: number, currency = "PHP"): string {
-  return new Intl.NumberFormat("en-PH", { style: "currency", currency, maximumFractionDigits: 0 }).format(
-    cents / 100,
-  );
+  const digits = cents % 100 ? 2 : 0;
+  return new Intl.NumberFormat("en-PH", {
+    style: "currency", currency, currencyDisplay: "narrowSymbol", minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }).format(cents / 100);
 }

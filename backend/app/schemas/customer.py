@@ -21,12 +21,18 @@ class CustomerRead(ORMModel):
     activated_at: datetime
 
 
+class ChargeRead(BaseModel):
+    amount_cents: int
+    currency: str
+
+
 class PlanRead(ORMModel):
     code: PlanCode
     name: str
     description: str | None
     price_monthly_cents: int
     currency: str
+    charge: ChargeRead | None = None  # what is really charged, when the payment gateway doesn't take `currency`
     features: dict[str, Any]
 
 
@@ -51,6 +57,8 @@ class PaymentRead(ORMModel):
     status: PaymentStatus
     amount_cents: int
     currency: str
+    price_cents: int | None
+    price_currency: str | None
     checkout_url: str | None
     paid_at: datetime | None
     created_at: datetime

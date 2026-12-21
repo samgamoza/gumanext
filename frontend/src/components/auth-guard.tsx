@@ -13,15 +13,21 @@ export function useUser(): User {
   return user;
 }
 
-export function AuthGuard({ roles, children }: { roles: Role[]; children: React.ReactNode }) {
+/** Shows `children` only to a signed-in user with one of `roles`. Anyone signed out goes to `signIn`, which is
+ *  told (as `?next=`) which page they were opening, so it can bring them back there. */
+export function AuthGuard({ roles, signIn = "/login", children }: { roles: Role[]; signIn?: string; children: React.ReactNode }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const roleKey = roles.join(",");
 
   useEffect(() => {
     const allowed = roleKey.split(",");
+    const toSignIn = () => {
+      const here = window.location.pathname;
+      router.replace(signIn === "/login" ? signIn : `${signIn}?next=${encodeURIComponent(here)}`);
+    };
     if (!tokens.access) {
-      router.replace("/login");
+      toSignIn();
       return;
     }
     api<User>("/auth/me")
@@ -34,9 +40,9 @@ export function AuthGuard({ roles, children }: { roles: Role[]; children: React.
       })
       .catch(() => {
         tokens.clear();
-        router.replace("/login");
+        toSignIn();
       });
-  }, [router, roleKey]);
+  }, [router, roleKey, signIn]);
 
   if (!user) {
     return (
