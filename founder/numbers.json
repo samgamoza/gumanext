@@ -1,0 +1,87 @@
+{
+  "business": "GumaNext, proposed plans, average paying customer (US dollars)",
+  "unit": "customer-month",
+  "price": 16.82,
+  "variable": [
+    {
+      "label": "Hosting and email",
+      "cost": 0.3429
+    },
+    {
+      "label": "Domain, spread over a year",
+      "cost": 0.9431
+    },
+    {
+      "label": "Support",
+      "cost": 1.1767
+    },
+    {
+      "label": "Payment fee 2.5%",
+      "cost": 0.4205
+    },
+    {
+      "label": "Percentage tax 3%",
+      "cost": 0.5046
+    },
+    {
+      "label": "AI use",
+      "cost": 0.4801
+    },
+    {
+      "label": "Phone minutes",
+      "cost": 0.495
+    }
+  ],
+  "fixed_monthly": [
+    {
+      "label": "Founder pay (month 12, with 10% safety margin)",
+      "cost": 1045.99
+    },
+    {
+      "label": "Developer pay (month 12, with 10% safety margin)",
+      "cost": 1621.28
+    },
+    {
+      "label": "Sales agent pay (month 12, with 10% safety margin)",
+      "cost": 470.69
+    },
+    {
+      "label": "Servers, software, office, accounting (month 12, with 10% safety margin)",
+      "cost": 685.89
+    },
+    {
+      "label": "Marketing (month 12, with 10% safety margin)",
+      "cost": 171.47
+    },
+    {
+      "label": "Texts and drafts (month 12, with 10% safety margin)",
+      "cost": 129.16
+    }
+  ],
+  "startup": [
+    {
+      "label": "Legal check (placeholder)",
+      "cost": 2338.27
+    },
+    {
+      "label": "First laptop",
+      "cost": 623.54
+    }
+  ],
+  "days_per_month": 30,
+  "plan_per_day": 10.5545,
+  "ramp_per_day": [
+    0.1217,
+    0.2483,
+    0.3808,
+    0.5199,
+    0.6667,
+    0.8221,
+    0.9872,
+    1.1632,
+    1.3514,
+    1.5532,
+    1.7702,
+    2.0041
+  ]
+}
