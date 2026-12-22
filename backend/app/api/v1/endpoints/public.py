@@ -66,6 +66,13 @@ def _mask_phone(phone: str | None) -> str | None:
     return f"{'*' * max(0, len(phone) - 4)}{phone[-4:]}" if phone else None
 
 
+@router.get("/features", summary="What a claimed free site gets today, so public pages promise only that")
+def public_features(settings: AppSettings) -> dict[str, bool]:
+    """`free_ai_helper`: the website assistant is switched on at claim. Pages that say a free site answers its
+    customers may only say it while this is true."""
+    return {"free_ai_helper": settings.free_ai_helper_enabled}
+
+
 @router.get("/sites/{subdomain}", response_model=PublicSiteInfo, summary="Site info for the claim page")
 def site_info(subdomain: str, db: DbSession, settings: AppSettings) -> PublicSiteInfo:
     website = WebsiteRepository(db).by_subdomain(subdomain)

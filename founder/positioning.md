@@ -99,7 +99,8 @@ Avoid the word "trojan horse" in anything an owner or investor reads. It describ
 ## Decided
 
 - **Line C is the owner-facing line** (22 December 2026): "A free website that answers your customers for you."
-- **Not on any owner-facing page or message yet.** On 22 December the free plan has no AI chat; the chat assistant is in Business only (`backend/app/domains/billing/plans.py`). Putting line C in the first text today would promise something the free site can't do, which breaks the product principle "Say what is free and what is not, in the same breath". It goes live when the free AI helper below exists. Until then the first text and claim page keep their current wording ("a free website for your business").
+- **Copy realigned, 22 December 2026 (branch `feature/free-ai-helper`).** The landing page, get-started page, private claim page, claim assistant and plan descriptions now follow this positioning: the website is free, AI staff are what you add. Line C itself appears only while `FREE_AI_HELPER_ENABLED` is on; with it off the pages describe only what a free site certainly has. The first text message and outreach emails are not changed.
+- **Not on any owner-facing page or message yet (superseded by the line above for web pages).** On 22 December the free plan has no AI chat; the chat assistant is in Business only (`backend/app/domains/billing/plans.py`). Putting line C in the first text today would promise something the free site can't do, which breaks the product principle "Say what is free and what is not, in the same breath". It goes live when the free AI helper below exists. Until then the first text and claim page keep their current wording ("a free website for your business").
 
 ## Needs building before line C is true
 

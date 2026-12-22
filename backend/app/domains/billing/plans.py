@@ -34,15 +34,16 @@ _VOICE = {**_BUSINESS, "voice_receptionist": True, "appointment_booking": True, 
 # and its minutes are limited. To offer Voice AI, set its `is_active` to True.
 PLAN_CATALOG: list[dict[str, Any]] = [
     {"code": PlanCode.FREE, "name": "Free", "price_monthly_cents": 0, "sort_order": 0, "is_active": True,
-     "description": "Hosted website on a free GumaNext address.", "features": _FREE},
+     "description": "Your website on a free GumaNext address, with an AI chat assistant for your visitors "
+                    "(a monthly allowance).", "features": _FREE},
     {"code": PlanCode.PROFESSIONAL, "name": "Professional", "price_monthly_cents": 64900, "other_prices": {"USD": 1000},
      "sort_order": 1, "is_active": True,
      "description": "Connect your own domain, with business email, analytics, advanced SEO and the full presence kit.",
      "features": _PROFESSIONAL},
     {"code": PlanCode.BUSINESS, "name": "Business", "price_monthly_cents": 184900, "other_prices": {"USD": 2900},
      "sort_order": 2, "is_active": True,
-     "description": "Bookings, customer list, automatic follow-ups, and an AI chat assistant that answers questions "
-                    "on your website.", "features": _BUSINESS},
+     "description": "AI staff for your business: bookings, a customer list, automatic follow-ups, and an AI chat "
+                    "assistant that answers your visitors with no monthly limit.", "features": _BUSINESS},
     {"code": PlanCode.AI, "name": "AI", "price_monthly_cents": 299900, "other_prices": {"USD": 4700},
      "sort_order": 3, "is_active": False,
      "description": "AI chatbot, AI content writer and knowledge base.", "features": _BUSINESS},

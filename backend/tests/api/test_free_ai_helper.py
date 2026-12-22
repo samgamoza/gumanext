@@ -60,6 +60,13 @@ def _business_id(db):
     return db.scalar(select(Business.id))
 
 
+# --- What public pages may promise -------------------------------------------------------------------
+def test_public_pages_learn_whether_a_free_site_gets_the_assistant(client, settings, monkeypatch):
+    assert client.get("/api/v1/public/features").json() == {"free_ai_helper": False}  # off until it is ready
+    monkeypatch.setattr(settings, "free_ai_helper_enabled", True)
+    assert client.get("/api/v1/public/features").json() == {"free_ai_helper": True}
+
+
 # --- The plans -------------------------------------------------------------------------------------
 def test_free_and_professional_get_a_limited_assistant_and_business_gets_it_unlimited():
     features = {p["code"].value: p["features"] for p in PLAN_CATALOG}

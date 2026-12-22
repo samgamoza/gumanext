@@ -9,6 +9,7 @@ import { LandingGlobe } from "@/components/landing-globe";
 import { BrandLogo } from "@/components/logo";
 import { cx } from "@/components/ui";
 import { api, money } from "@/lib/api";
+import { useFreeHelper } from "@/lib/free-helper";
 import type { Plan } from "@/lib/types";
 import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 
@@ -23,20 +24,31 @@ const SAMPLES = [
 const TRADES = ["Carinderias", "Auto repair shops", "Dental clinics", "Salons", "Barbershops", "Hardware stores",
   "Bakeries", "Laundry shops", "Vulcanizing shops", "Print shops", "Pharmacies", "Resorts", "Tailors", "Veterinary clinics"];
 
+// What is said about the AI assistant depends on whether a claimed free site really gets it (see useFreeHelper).
+const LIVE_BODY = "The moment you claim it, your site is online at its own address. Claiming is free.";
+const LIVE_BODY_WITH_HELPER = `${LIVE_BODY} Its assistant starts answering visitors straight away.`;
+
 const STOPS = [
   { key: "built", title: "Built", body: "We put your site together from your public listing: your name, what you offer, your town and how to reach you." },
   { key: "shown", title: "Shown to you", body: "You get a private link by text or email. Only someone with that link can see the site." },
   { key: "claimed", title: "Claimed", body: "You check the details, fix anything that's wrong, and confirm it's you with a code sent to your phone or email." },
-  { key: "live", title: "Live", body: "The moment you claim it, your site is online at its own address. Claiming is free." },
+  { key: "live", title: "Live", body: LIVE_BODY },
 ] as const;
 
-const QUESTIONS = [
+function questions(helper: boolean) {
+  return [
   { q: "Why did you make a website for my business?", a: `${BRAND} makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories.` },
-  { q: "Is it really free?", a: "Claiming your website is free. Your own domain, bookings and other extras are optional paid plans that you can choose later, or never." },
+  { q: "Is it really free?", a: helper
+    ? "Yes. Claiming your website is free, and so is keeping it. It comes with an AI assistant that answers your visitors, up to a monthly allowance of conversations. More AI help, your own domain and bookings are optional paid plans that you can choose later, or never."
+    : "Claiming your website is free. Your own domain, bookings and an AI assistant with no monthly limit are optional paid plans that you can choose later, or never." },
+  { q: "What does the AI assistant do?", a: helper
+    ? "It answers visitors' questions on your website, day and night, using only the details you confirmed and any answers you add. When it doesn't know, it says so and asks for a phone number or email, which it passes on to you. It tells visitors it is an automated assistant, and you can switch it off at any time."
+    : "It answers visitors' questions on your website using only the details you confirmed and any answers you add. When it doesn't know, it says so and asks for a phone number or email, which it passes on to you. You can turn it on from your account once you've claimed your website." },
   { q: "Who can see it before I claim it?", a: "If we sent you a private link, only people with that link can see your preview. It goes online only when you claim it." },
   { q: "The details are wrong. Can I change them?", a: "Yes. You can correct your name, services, hours and contact details before you claim, and edit anything afterwards from your phone." },
   { q: "What if I'm not interested?", a: "You don't need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you." },
-];
+  ];
+}
 
 const SITE_SUFFIX = new RegExp(`\\.${SITE_DOMAIN.replace(/\./g, "\\.")}.*$`);
 
@@ -175,7 +187,7 @@ function StopArtifact({ stop }: { stop: (typeof STOPS)[number]["key"] }) {
 /** The route: four signed stops on one line. It runs one lap on its own once it is in view, then waits for
  *  the visitor; a tap or the arrow keys take over at any time. All four panels share one cell, so the card
  *  never changes height. */
-function Route() {
+function Route({ helper }: { helper: boolean }) {
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
   const [seen, setSeen] = useState(false);
@@ -236,7 +248,7 @@ function Route() {
           <div key={s.key} id={`route-panel-${s.key}`} role="tabpanel" aria-labelledby={`route-tab-${s.key}`} aria-hidden={i !== active}
             className={cx("col-start-1 row-start-1 grid gap-6 transition-[opacity,filter] ease-(--ease-out-expo) lg:grid-cols-2 lg:items-center lg:gap-12", instant ? "duration-0" : "duration-200",
               i === active ? "opacity-100" : "pointer-events-none invisible opacity-0 blur-sm")}>
-            <p className="max-w-md text-lg leading-relaxed text-dawn-200">{s.body}</p>
+            <p className="max-w-md text-lg leading-relaxed text-dawn-200">{s.key === "live" && helper ? LIVE_BODY_WITH_HELPER : s.body}</p>
             <StopArtifact stop={s.key} />
           </div>
         ))}
@@ -268,11 +280,12 @@ function EditDemo() {
 }
 
 /** What an owner's inbox looks like once customers start writing. Sample messages. */
-function InboxDemo() {
+function InboxDemo({ helper }: { helper: boolean }) {
+  // With the assistant on, a question the site can answer from the owner's details is answered; an order waits for them.
   const messages = [
-    { from: "Maria", text: "Open po ba kayo sa Linggo?", when: "2 min ago", fresh: true },
-    { from: "Jun", text: "Pwede mag-order ng 20 packed lunch para bukas?", when: "1 hr ago", fresh: true },
-    { from: "Liza", text: "Salamat, ang sarap ng kare-kare!", when: "Yesterday", fresh: false },
+    { from: "Maria", text: "Open po ba kayo sa Linggo?", when: "2 min ago", fresh: true, status: "Answered by your assistant" },
+    { from: "Jun", text: "Pwede mag-order ng 20 packed lunch para bukas?", when: "1 hr ago", fresh: true, status: "Waiting for you" },
+    { from: "Liza", text: "Salamat, ang sarap ng kare-kare!", when: "Yesterday", fresh: false, status: null },
   ];
   return (
     <div className="rounded-2xl bg-night-900 p-2 ring-1 ring-white/10">
@@ -286,6 +299,10 @@ function InboxDemo() {
                 <span className="shrink-0 text-xs text-dawn-400">{m.when}</span>
               </div>
               <p className="mt-0.5 text-sm leading-relaxed text-dawn-200">{m.text}</p>
+              {helper && m.status && (
+                <span className={cx("mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-white/10",
+                  m.status === "Waiting for you" ? "bg-mango-400/15 text-mango-300" : "bg-night-700 text-dawn-200")}>{m.status}</span>
+              )}
             </div>
           </li>
         ))}
@@ -300,6 +317,7 @@ const h2 = "font-display text-4xl font-bold leading-[1.05] tracking-[-0.025em] t
 export default function Home() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [plansFailed, setPlansFailed] = useState(false);
+  const helper = useFreeHelper();  // whether a claimed free site really gets the assistant: gates what we promise
 
   const loadPlans = useCallback(() => {
     setPlansFailed(false);
@@ -330,6 +348,7 @@ export default function Home() {
               Your business website is already built. <span className="text-mango-400">Claim it free.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-dawn-200">
+              {helper && <><strong className="font-semibold text-dawn-50">A free website that answers your customers for you.</strong>{" "}</>}
               Got a text or an email from us? Your website is ready, and nobody else can see it until you say so.
             </p>
             <div id="find" className="mt-9 scroll-mt-28">
@@ -388,7 +407,7 @@ export default function Home() {
               </div>
             </div>
           </div>
-          <div className="mt-12"><Route /></div>
+          <div className="mt-12"><Route helper={helper} /></div>
         </section>
 
         {/* What owners do with it, shown working. */}
@@ -403,10 +422,14 @@ export default function Home() {
             </div>
             <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
               <div className="lg:order-2">
-                <h2 className={h2}>Customers can finally reach you.</h2>
-                <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">Every site has a call button and a message form. Inquiries land in one place, so a question on Sunday night is waiting for you on Monday morning.</p>
+                <h2 className={h2}>{helper ? "It answers customers while you work." : "Customers can finally reach you."}</h2>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">
+                  {helper
+                    ? "A visitor asks about your hours on Sunday night. Your site answers from the details you confirmed, and anything it can't answer waits for you with the visitor's number. Every site also has a call button and a message form."
+                    : "Every site has a call button and a message form. Inquiries land in one place, so a question on Sunday night is waiting for you on Monday morning."}
+                </p>
               </div>
-              <InboxDemo />
+              <InboxDemo helper={helper} />
             </div>
           </div>
         </section>
@@ -449,8 +472,12 @@ export default function Home() {
         {(plans.length > 0 || plansFailed) && (
           <section className="mx-auto max-w-6xl px-5 pb-20 lg:pb-28">
             <div className="grid gap-4 lg:grid-cols-2 lg:items-end">
-              <h2 className={h2}>Start free. Add more when it pays off.</h2>
-              <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">The free site is yours to keep. Paid plans add your own domain, business email, bookings, a customer list and an AI chat assistant.</p>
+              <h2 className={h2}>The website is free. Add AI staff when you need them.</h2>
+              <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">
+                {helper
+                  ? "The free site is yours to keep, with an AI assistant that answers your visitors up to a monthly allowance. Paid plans add your own domain, business email, bookings, follow-ups, and an assistant with no monthly limit."
+                  : "The free site is yours to keep. Paid plans add your own domain, business email, bookings, follow-ups, and an AI assistant with no monthly limit."}
+              </p>
             </div>
             {plansFailed ? (
               <div role="alert" className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-base text-dawn-200">
@@ -482,7 +509,7 @@ export default function Home() {
               <p className="mt-4 max-w-sm text-base leading-relaxed text-dawn-200">Here&apos;s what business owners usually ask before they claim.</p>
             </div>
             <div className="divide-y divide-white/10 border-y border-white/10">
-              {QUESTIONS.map((item) => (
+              {questions(helper).map((item) => (
                 <details key={item.q} className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                     {item.q}
@@ -527,7 +554,7 @@ export default function Home() {
           <div>
             <BrandLogo on="dark" size="lg" priority={false} />
             <p className="mt-4 font-display text-lg font-bold tracking-[-0.01em]">The <span className="text-mango-400">Next Step</span> for Every Business.</p>
-            <p className="mt-2 max-w-xs text-base leading-relaxed text-dawn-200">Websites for the local businesses that customers can&apos;t find online yet.</p>
+            <p className="mt-2 max-w-xs text-base leading-relaxed text-dawn-200">A free website for local businesses that customers can&apos;t find online yet, and AI staff you can add.</p>
           </div>
           <nav aria-labelledby="footer-owners">
             <h2 id="footer-owners" className="text-sm font-semibold text-dawn-50">For business owners</h2>

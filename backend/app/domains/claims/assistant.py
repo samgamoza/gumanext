@@ -65,8 +65,20 @@ class Fact:
     section: str = "platform"
 
 
-def platform_facts(*, expires_at: datetime | None, has_email: bool, has_phone: bool) -> list[Fact]:
+def platform_facts(*, expires_at: datetime | None, has_email: bool, has_phone: bool,
+                   free_helper: bool = False) -> list[Fact]:
+    """`free_helper`: a claimed free site has its website assistant switched on. Only then may it be described as
+    answering visitors from day one."""
     expiry = f" This link stops working on {expires_at:%d %B %Y}." if expires_at else ""
+    visitors = (
+        "Yes. When you claim, your website comes with an AI assistant that answers visitors' questions, day and "
+        "night, using only the details you confirmed and any answers you add. When it doesn't know, it says so and "
+        "asks for a phone number or email, which it passes on to you. It tells visitors it is automated, and you can "
+        "switch it off at any time. The free plan includes a monthly allowance of conversations; the Business plan "
+        "has no limit." if free_helper else
+        "Your website has a call button and a message form. An AI assistant that answers visitors' questions from "
+        "your own details is available in your account once you've claimed, and the Business plan has no monthly "
+        "limit on it.")
     on_record = (" Claim with the email address we wrote to and your website goes live right away."
                  if has_email else "")
     sms = (" You can also confirm by an SMS code sent to the mobile number we have for your business."
@@ -105,6 +117,8 @@ def platform_facts(*, expires_at: datetime | None, has_email: bool, has_phone: b
         Fact("after", "What happens after I claim? Then what? Account. Sign in. Manage my website",
              f"Your website goes live and you get a {BRAND} account to manage it. You can change the content and "
              "photos there at any time, and add optional extras when you want them."),
+        Fact("visitors", "Will it answer my customers? Is there a chatbot? AI assistant on my website? Sasagot ba ito?",
+             visitors),
         Fact("domain", "Can I use my own domain name? .com. Custom domain. Business email",
              "Yes, your own domain and business email are optional extras on a paid plan. You can add them later; "
              "the free website works without them."),
