@@ -4,7 +4,7 @@
       <h2>{{ block.get('heading') }}</h2>
       {% if block.get('intro') %}<p class="muted">{{ block.get('intro') }}</p>{% endif %}
       <ul class="facts">
-        {% if block.get('phone') %}<li><span class="muted">Phone</span><a href="tel:{{ block.get('phone')|tel }}">{{ block.get('phone')|tel }}</a></li>{% endif %}
+        {% if block.get('phone') %}<li><span class="muted">Phone</span><a href="tel:{{ block.get('phone')|tel }}">{{ block.get('phone')|phone }}</a></li>{% endif %}
         {% if block.get('email') %}<li><span class="muted">Email</span><a href="mailto:{{ block.get('email') }}">{{ block.get('email') }}</a></li>{% endif %}
         {% if block.get('address') or block.get('city') %}<li><span class="muted">Address</span><span>{{ block.get('address') or '' }}{% if block.get('address') and block.get('city') %}, {% endif %}{{ block.get('city') or '' }}{% if block.get('province') %}, {{ block.get('province') }}{% endif %}</span></li>{% endif %}
         {% if block.get('facebook') %}<li><span class="muted">Facebook</span><a href="{{ block.get('facebook') }}" rel="noopener" target="_blank">Visit our page</a></li>{% endif %}

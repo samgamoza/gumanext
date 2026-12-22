@@ -1,6 +1,6 @@
 """Business email (Professional plan) on a verified custom domain, hosted on the self-hosted mail server.
 
-Passwords are generated here, sent to the mail server and shown to the owner once; Gumazeus never stores
+Passwords are generated here, sent to the mail server and shown to the owner once; GumaNext never stores
 them. Downgrading suspends creating new addresses but never deletes mail: deleting someone's inbox
 because a plan changed would destroy their correspondence.
 """
@@ -29,7 +29,7 @@ from app.services.entitlements import plan_for_business
 from app.services.mail_provider import EmailUnavailable
 from app.services.providers import providers
 
-logger = logging.getLogger("gumazeus.mail")
+logger = logging.getLogger("gumanext.mail")
 
 
 def _password() -> str:
@@ -162,7 +162,7 @@ class MailService:
         self.db.commit()
         result: dict[str, Any] = {"id": str(box.id), "address": f"{local}@{row.domain}", "kind": kind.value}
         if password:
-            result["password"] = password  # shown once; never stored by Gumazeus
+            result["password"] = password  # shown once; never stored by GumaNext
         return result
 
     def reset_password(self, row: CustomDomain, mailbox_id: uuid.UUID) -> dict[str, Any]:

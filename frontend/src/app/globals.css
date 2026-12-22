@@ -70,9 +70,9 @@
 /*
  * The logo's indigo and violet as the accent for everything owners and visitors see (claim pages, sign-in and the
  * customer portal): the light companion of the dark landing page. Utilities read these variables where they're
- * used, so the staff console, which sits outside .theme-gz, keeps the original green.
+ * used, so the staff console, which sits outside .theme-gn, keeps the original green.
  */
-.theme-gz {
+.theme-gn {
   --color-brand-50: #f4f0fb;
   --color-brand-100: #e3d9f5;
   --color-brand-500: #6d49c4;
@@ -82,24 +82,24 @@
   caret-color: var(--color-brand-600);
 }
 
-.theme-gz ::selection {
+.theme-gn ::selection {
   background: var(--color-mango-300);
   color: var(--color-night-950);
 }
 
 /* Owner-facing forms, read on a phone in daylight: 16px text (smaller makes iPhones zoom on focus), 48px
    fields, a border that can be seen, and a focus ring that survives `focus:outline-none` in the shared kit. */
-.theme-gz :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
+.theme-gn :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
   min-height: 3rem;
   border-color: #8f85a3;
   font-size: 1rem;
 }
 
-.theme-gz :is(input, select, textarea)::placeholder {
+.theme-gn :is(input, select, textarea)::placeholder {
   color: #6b6478;
 }
 
-.theme-gz :is(input, select, textarea, button, a, summary):focus-visible {
+.theme-gn :is(input, select, textarea, button, a, summary):focus-visible {
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
 }

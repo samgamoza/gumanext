@@ -31,6 +31,8 @@ from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.enums import ACTIVE_RUN_STATUSES, DiscoveryRunStatus
 from app.domains.business_discovery.providers.base import DiscoveredBusiness, DiscoveryError, DiscoveryQuery
 from app.domains.business_discovery.providers.registry import SOURCE_LABELS, build_provider
+from app.domains.geo.countries import UnknownCountryError, get_country
+from app.domains.geo.regions import split_place
 from app.domains.website_factory.jobs import JobKind
 from app.models import DiscoveryCampaign, DiscoveryRun, User
 from app.services import discovery_service
@@ -40,7 +42,7 @@ from app.services.enrichment_service import EnrichmentService
 from app.services.job_queue import JobQueue
 from app.services.support import SYSTEM, Actor, audit
 
-logger = logging.getLogger("gumazeus.campaigns")
+logger = logging.getLogger("gumanext.campaigns")
 
 SINGLE_FLIGHT_KEY = "discovery-campaign"  # one campaign run at a time, system-wide
 MAX_WARNINGS = 50
@@ -78,6 +80,15 @@ class CampaignService:
             raise ValidationFailedError("Pick at least one category")
         if len(cities) > MAX_LIST_ITEMS or len(categories) > MAX_LIST_ITEMS:
             raise ValidationFailedError(f"At most {MAX_LIST_ITEMS} cities and {MAX_LIST_ITEMS} categories")
+        try:
+            country = get_country(data.get("country")).code
+        except UnknownCountryError as exc:
+            raise ValidationFailedError(str(exc)) from exc
+        try:
+            for city in cities:
+                split_place(city, country)
+        except ValueError as exc:
+            raise ValidationFailedError(str(exc)) from exc
         sources = _clean_list(data.get("sources"))
         if not sources:
             raise ValidationFailedError("Pick at least one discovery source")
@@ -85,6 +96,10 @@ class CampaignService:
         bad = [s for s in sources if s not in available or not available[s].configured]
         if bad:
             raise ValidationFailedError(f"Unknown, disabled or unconfigured source(s): {', '.join(bad)}")
+        elsewhere = [available[s].name for s in sources
+                     if available[s].countries and country not in available[s].countries]
+        if elsewhere:
+            raise ValidationFailedError(f"Not available for {get_country(country).name}: {', '.join(elsewhere)}")
         tiers = data.get("enrichment_tiers")
         if tiers is not None:
             tiers = _clean_list(tiers)
@@ -99,7 +114,7 @@ class CampaignService:
             raise ValidationFailedError("Results per query must be between 1 and 500")
         return {"name": name[:200], "description": (data.get("description") or None), "cities": cities,
                 "categories": categories, "sources": sources, "enrichment_tiers": tiers, "target": target,
-                "per_query": per_query}
+                "per_query": per_query, "country": country}
 
     # --- CRUD -----------------------------------------------------------------------------------
     def list(self) -> Sequence[DiscoveryCampaign]:
@@ -204,7 +219,8 @@ class CampaignService:
                     progress["current"] = f"{city} · {category} · {source}"
                     try:
                         results = providers[source].discover(
-                            DiscoveryQuery(category=category, city=city, limit=campaign.per_query))
+                            DiscoveryQuery(category=category, city=city, limit=campaign.per_query,
+                                           country=campaign.country or "PH"))
                     except DiscoveryError as exc:
                         failures += 1
                         results = []
@@ -221,7 +237,22 @@ class CampaignService:
                     if index + 1 < len(plan):
                         sleep(self.settings.discovery_query_delay_seconds)
 
-            items = list(found.values())[: campaign.target]
+                items = list(found.values())[: campaign.target]
+
+                def checking(done: int, total: int) -> bool:
+                    self.db.refresh(run, ["cancel_requested"])
+                    progress["current"] = f"Checking Norway's business register: {done} of {total}"
+                    run.progress = dict(progress)
+                    self.db.commit()
+                    return not run.cancel_requested
+
+                register = discovery.confirm_norwegian(items, client, actor, keep_going=checking,
+                                                       enrichment_tiers=campaign.enrichment_tiers)
+                items = register.items
+                if register.checked or register.warnings:
+                    progress["register"] = {"checked": register.checked, "confirmed": register.confirmed,
+                                            "closed": register.closed, "merged": register.merged}
+                    progress["warnings"] += register.warnings
             businesses = BusinessService(self.db, self.settings)
             for source in campaign.sources:
                 batch = [b for b in items if b.source == source]
@@ -229,6 +260,8 @@ class CampaignService:
                     records, hook = discovery.import_hook(batch, actor, enrichment_tiers=campaign.enrichment_tiers)
                     businesses.import_records(records, SOURCE_LABELS[source], actor, on_created=hook, run=run,
                                               finalize=False)
+            run.total_records += register.merged
+            run.duplicate_count += register.merged
         except Exception as exc:  # noqa: BLE001 - anything unexpected must still close the run
             logger.exception("campaign run %s failed", run.id)
             self.db.rollback()
@@ -269,7 +302,7 @@ class CampaignService:
     def _as_input(c: DiscoveryCampaign) -> dict[str, Any]:
         return {"name": c.name, "description": c.description, "cities": c.cities, "categories": c.categories,
                 "sources": c.sources, "enrichment_tiers": c.enrichment_tiers, "target": c.target,
-                "per_query": c.per_query}
+                "per_query": c.per_query, "country": c.country or "PH"}
 
 
 def run_campaign_job(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[str, Any]:

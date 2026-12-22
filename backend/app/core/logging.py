@@ -22,6 +22,8 @@ class JsonFormatter(logging.Formatter):
 
 
 def configure_logging(level: str = "INFO", json_output: bool = False) -> None:
+    # httpx logs every full URL, and ours can hold phone numbers and business names.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     handler = logging.StreamHandler(sys.stdout)
     if json_output:
         handler.setFormatter(JsonFormatter())

@@ -119,7 +119,7 @@ def test_query_uses_a_bounding_box_for_known_cities():
 
 def test_query_looks_up_other_cities_as_a_philippine_boundary_with_name_variants():
     ql = build_query(DiscoveryQuery(category="plumber", city='Angeles "City"'))
-    assert 'area["ISO3166-1"="PH"]["admin_level"="2"]->.ph;' in ql
+    assert 'area["ISO3166-1"="PH"]["admin_level"="2"]->.country;' in ql
     assert '["name"~"^(Angeles City|Angeles|City of Angeles)$",i];' in ql
     assert "map_to_area->.city;" in ql
     assert 'nwr["craft"="plumber"](area.city);' in ql
@@ -164,12 +164,12 @@ def test_osm_provider_posts_the_query_with_a_user_agent_and_respects_limit():
     elements = [{"type": "node", "id": i, "lat": 10.3, "lon": 123.9, "tags": {"name": f"Bakery {i}"}}
                 for i in range(5)] + [{"type": "node", "id": 99, "tags": {}}]
     client, seen = client_with(overpass_ok(elements))
-    provider = OsmDiscoveryProvider(client, endpoint="https://overpass.test/api", user_agent="GumazeusBot/test")
+    provider = OsmDiscoveryProvider(client, endpoint="https://overpass.test/api", user_agent="GumaNextBot/test")
     found = provider.discover(DiscoveryQuery(category="bakery", city="Cebu City", limit=3))
     assert [b.name for b in found] == ["Bakery 0", "Bakery 1", "Bakery 2"]
     request = seen[0]
     assert request.method == "POST" and str(request.url) == "https://overpass.test/api"
-    assert request.headers["user-agent"] == "GumazeusBot/test"
+    assert request.headers["user-agent"] == "GumaNextBot/test"
     assert '["shop"="bakery"]' in parse_qs(request.content.decode())["data"][0]
 
 
@@ -261,6 +261,7 @@ def test_sources_reflect_configuration():
     assert describe_sources(DiscoveryConfig(google_maps_api_key="k"))[1].configured
     labels = {s.id: s.discovery_source for s in describe_sources(DiscoveryConfig(allow_fixture=True))}
     assert labels == {"osm": DiscoverySource.OSM, "google_places": DiscoverySource.GOOGLE_BUSINESS,
+                      "brreg": DiscoverySource.BRREG, "overture": DiscoverySource.OVERTURE,
                       "fixture": DiscoverySource.FIXTURE}
 
 

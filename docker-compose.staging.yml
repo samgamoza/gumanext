@@ -1,0 +1,91 @@
+# Staging overlay: the same stack as docker-compose.yml, run the way production runs it.
+# Enabled by scripts/staging-setup.sh through COMPOSE_FILE in .env (see docs/STAGING_SERVER.md).
+#
+# What changes compared with the dev stack:
+#   * ENVIRONMENT=staging, built images only: no source mounts, no --reload, gunicorn with several workers.
+#   * One public door: Caddy on 80/443 with real certificates. Nothing else is published to the network.
+#       https://STAGING_DOMAIN          portal (landing page, claim flow, owner portal, staff console)
+#       https://api.STAGING_DOMAIN      API (and the webhooks PayMongo, the SMS gateway and the dialer call)
+#       https://sites.STAGING_DOMAIN    generated sites, at /<subdomain>/
+#   * Every setting in .env reaches the API and worker (SMS_*, PAYMENT_*, PAYMONGO_*, DIALER_*, BRAND_*),
+#     so real test credentials go in that one file.
+#   * Email still lands in Mailpit unless .env says otherwise, so staging cannot email a real owner by accident.
+#     Mailpit, Postgres and Redis listen on the VM's loopback only (reach Mailpit through an SSH tunnel).
+#   * Demo businesses are seeded as private drafts (not published), so the claim flow can be tested end to end.
+#
+# Needs Docker Compose 2.24.4 or newer (the !reset and !override tags).
+
+x-staging-env: &staging-env
+  ENVIRONMENT: staging
+  LOG_JSON: "true"
+  CORS_ORIGINS: https://${STAGING_DOMAIN:?set STAGING_DOMAIN in .env}
+  FRONTEND_URL: https://${STAGING_DOMAIN}
+  API_PUBLIC_URL: https://api.${STAGING_DOMAIN}
+  SITE_URL_TEMPLATE: https://sites.${STAGING_DOMAIN}/{subdomain}/
+  PUBLIC_SITE_DOMAIN: ${PUBLIC_SITE_DOMAIN:-${STAGING_DOMAIN}}
+  WEBHOOK_ALLOW_PRIVATE: "false"
+  # Email: Mailpit by default. To send real email, set these four in .env (and know who will receive it).
+  EMAIL_BACKEND: ${EMAIL_BACKEND:-smtp}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+
+services:
+  postgres:
+    ports: !override ["127.0.0.1:5432:5432"]
+
+  redis:
+    ports: !override ["127.0.0.1:6379:6379"]
+
+  mailpit:
+    ports: !override ["127.0.0.1:8025:8025"]
+
+  migrate:
+    env_file: .env
+    environment: *staging-env
+    # Private drafts, not published sites: owners (you, on a test phone) claim them through their private links.
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli seed --demo && python -m app.cli generate --limit 20"]
+
+  api:
+    env_file: .env
+    environment: *staging-env
+    command: !reset null   # the image's own command: gunicorn with uvicorn workers
+    ports: !reset []
+    volumes: !override
+      - sites:/srv/generated-sites
+    restart: unless-stopped
+
+  worker:
+    env_file: .env
+    environment: *staging-env
+    volumes: !override
+      - sites:/srv/generated-sites
+    restart: unless-stopped
+
+  portal:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: https://api.${STAGING_DOMAIN}
+        NEXT_PUBLIC_SITE_DOMAIN: ${PUBLIC_SITE_DOMAIN:-${STAGING_DOMAIN}}
+        NEXT_PUBLIC_BRAND_NAME: ${BRAND_NAME:-GumaNext}
+    ports: !reset []
+
+  sites:
+    ports: !reset []
+
+  edge:
+    image: caddy:2.8-alpine
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN}
+      STAGING_TLS: ${STAGING_TLS:-}   # empty = Let's Encrypt; "internal" = Caddy's own CA (no public DNS needed)
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./infrastructure/caddy/Caddyfile.staging:/etc/caddy/Caddyfile:ro
+      - edgedata:/data
+    depends_on: [api, portal, sites]
+    restart: unless-stopped
+
+volumes:
+  edgedata:

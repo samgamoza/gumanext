@@ -38,6 +38,10 @@ export interface Business {
   email: string | null;
   website: string | null;
   facebook: string | null;
+  country: string;
+  sole_trader: boolean | null;
+  registry_id: string | null;
+  registry_match: string | null;
   status: BusinessStatus;
   score: number | null;
   score_breakdown: { breakdown?: Record<string, number>; reasons?: string[] } | null;
@@ -54,6 +58,7 @@ export interface DiscoveryRunProgress {
   sources?: string[];
   current?: string;
   warnings?: string[];
+  register?: { checked: number; confirmed: number; closed: number; merged: number };
 }
 
 export interface DiscoveryRun {
@@ -82,9 +87,46 @@ export interface DiscoveryCampaign {
   enrichment_tiers: string[] | null;
   target: number;
   per_query: number;
+  country: string;
+  /** Of the plan prices its businesses see; null follows the default currency. */
+  currency: string | null;
   created_at: string;
   updated_at: string;
   last_run: DiscoveryRun | null;
+}
+
+/** A country a campaign can target (GET /discovery/countries). */
+export interface CampaignCountry {
+  code: string;
+  name: string;
+  calling_code: string;
+  timezone: string;
+  european: boolean;
+  needs_review: boolean;
+  ai_calls: "consent" | "landline" | "review";
+  line_lookup: boolean;
+  has_regions: boolean;
+  sources: string[];
+  rules_reviewed: number;
+  rules_total: number;
+}
+
+export type ContactChannel = "email" | "sms" | "human_call" | "ai_call";
+export type ContactRuleKind = "allowed" | "consent_required" | "blocked";
+
+export interface ContactRule {
+  country: string;
+  channel: ContactChannel;
+  subject: "company" | "sole_trader";
+  rule: ContactRuleKind;
+  screening: string | null;
+  note: string | null;
+  source_url: string | null;
+  suggested: boolean;
+  reviewed: boolean;
+  reviewed_at: string | null;
+  effective: ContactRuleKind;
+  locked: boolean;
 }
 
 export interface DiscoverySourceInfo {
@@ -96,6 +138,7 @@ export interface DiscoverySourceInfo {
   configured: boolean;
   billed: boolean;
   note: string | null;
+  countries: string[] | null;
 }
 
 export interface EnrichmentTierInfo {
@@ -170,6 +213,8 @@ export type ClaimStatus = "pending_verification" | "manual_review" | "approved" 
 export interface Claim {
   id: string;
   business_id: string;
+  business_name: string;
+  business_city: string | null;
   claimant_name: string;
   claimant_email: string;
   claimant_phone: string | null;
@@ -192,6 +237,15 @@ export interface PublicSiteInfo {
   is_claimed: boolean;
   masked_email: string | null;
   masked_phone: string | null;
+  /** An unclaimed draft: no public address. Its owner opens it from a private link. */
+  is_private: boolean;
+  /** How that link can be sent, or null when there is no contact on record that may be used. */
+  link_channel: "sms" | "email" | null;
+}
+
+export interface PrivateLinkSent {
+  channel: "sms" | "email";
+  sent_to: string;
 }
 
 export interface Plan {
@@ -200,6 +254,8 @@ export interface Plan {
   description: string | null;
   price_monthly_cents: number;
   currency: string;
+  /** What is really charged, when the payment provider doesn't take `currency`. */
+  charge: { amount_cents: number; currency: string } | null;
   features: Record<string, boolean | string | number>;
 }
 
@@ -237,7 +293,9 @@ export interface CustomerDashboard {
 }
 
 export interface Overview {
-  kpis: Record<string, number>;
+  kpis: Record<"businesses" | "generate_candidates" | "generated_sites" | "published_sites" | "claimed_sites" | "paid_sites"
+    | "monthly_recurring_revenue_cents" | "pending_claims" | "claim_rate" | "paid_conversion_rate"
+    | "average_revenue_per_business_cents", number> & { currency: string };
   funnel: Record<string, number>;
   page_views_30d: number;
 }
@@ -527,6 +585,19 @@ export interface DeploymentRow {
 }
 
 // --- Billing ---
+export interface BillingSettings {
+  currencies: { code: string; name: string; symbol: string; enabled: boolean }[];
+  default_currency: string;
+  /** For businesses outside the Philippines whose campaign has no currency of its own. */
+  abroad_currency: string;
+  pesos_per_usd: number;
+  plans: { code: string; name: string; prices: Record<string, number> }[];
+  online_payment: boolean;
+  /** What the payment provider takes; prices in another currency are charged as their value in pesos. */
+  charged_in: string[];
+  updated_at: string | null;
+}
+
 export interface PaymentRow {
   id: string; plan_code: string; purpose: "upgrade" | "renewal"; status: "pending" | "paid" | "expired";
   amount_cents: number; currency: string; checkout_url: string | null; paid_at: string | null; created_at: string;
@@ -537,4 +608,123 @@ export interface Billing {
   subscription: { plan_code: string; status: "active" | "past_due" | "canceled"; provider: string; current_period_end: string | null };
   pending_payment: PaymentRow | null;
   payments: PaymentRow[];
+}
+
+export type PhotoReviewStatus = "pending" | "approved" | "rejected";
+
+/** A library photograph as staff review it. */
+export interface LibraryPhoto {
+  id: string;
+  industry: string | null;
+  category: string;
+  variant: number | null;
+  /** What the photograph was asked to show. */
+  scene: string | null;
+  review_status: PhotoReviewStatus;
+  usage_count: number;
+  created_at: string;
+}
+
+export interface PhotoLibraryOverview {
+  backend: string;
+  photos_in_use: boolean;
+  industries: { industry: string; label: string; wanted: number; approved: number; pending: number; rejected: number }[];
+  without_scenes: string[];
+}
+
+// --- Business taxonomy (backend/app/schemas/taxonomy.py) ---------------------------------------------------
+export interface CategoryBrief {
+  key: string;
+  name: string;
+  seller_name: string;
+  description: string;
+  examples: string[];
+  path: string[];
+  industry: string;
+  has_children: boolean;
+}
+
+export interface WebsitePlan {
+  template_category: string | null;
+  pages: { role: string; title: string }[];
+  planned_pages: string[];
+  features: { key: string; label: string; available: boolean; note: string }[];
+}
+
+export type OfferingKind = "product" | "service";
+export interface Offering { name: string; kind: OfferingKind }
+
+export interface ClassificationResult {
+  run_id: string;
+  tier: "high" | "medium" | "low" | "none";
+  confidence: number;
+  primary: CategoryBrief | null;
+  secondary: CategoryBrief[];
+  alternatives: CategoryBrief[];
+  evidence: string[];
+  question: { key: string; prompt: string; kind: "choice" | "text"; options: string[] } | null;
+  offerings: Offering[];
+  attributes: Record<string, string[]>;
+  website: WebsitePlan | null;
+  engine: string;
+}
+
+export interface CategoryDetail extends CategoryBrief {
+  names: Record<string, string>;
+  website: WebsitePlan | null;
+  children: CategoryBrief[];
+}
+
+export interface CategorySearchResult { category: CategoryBrief; matched: string }
+
+export interface TaxonomyAlias { term: string; kind: "term" | "broad" | "local"; language: string | null; country: string | null; source: string }
+
+export interface AdminTaxonomyNode {
+  key: string;
+  name: string;
+  seller_name: string;
+  description: string;
+  examples: string[];
+  parent_key: string | null;
+  industry_key: string;
+  template_category: string | null;
+  services: string[][];
+  countries: string[];
+  is_active: boolean;
+  revision: number;
+  source: string;
+  businesses: number;
+  aliases: TaxonomyAlias[];
+  names: Record<string, string>;
+  website: WebsitePlan | null;
+  has_own_website_plan: boolean;
+  codes: { system: string; revision: string; code: string; title: string; relation: string }[];
+}
+
+export interface TaxonomyOverview {
+  categories: number;
+  active_categories: number;
+  terms: number;
+  questions: number;
+  classified_businesses: number;
+  confirmed_businesses: number;
+  code_sets: { system: string; revision: string; codes: number; source: string; imported_at: string | null }[];
+  mappings: number;
+  runs_by_tier: Record<string, number>;
+  feedback: Record<string, number>;
+  seller_kept_suggestion: number | null;
+  unreviewed_feedback: number;
+}
+
+export interface ClassificationFeedbackItem {
+  id: string;
+  run_id: string | null;
+  business_id: string | null;
+  suggested_key: string | null;
+  chosen_key: string | null;
+  kind: string;
+  comment: string | null;
+  created_at: string;
+  reviewed_at: string | null;
+  description: string | null;
 }

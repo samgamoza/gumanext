@@ -23,6 +23,7 @@ from app.domains.business_discovery.providers.base import (
     DiscoveryQuery,
     DiscoveryQuotaExceeded,
 )
+from app.domains.geo.regions import region_name, split_place
 
 OVERPASS_ENDPOINT = "https://overpass-api.de/api/interpreter"
 
@@ -93,31 +94,48 @@ def city_name_variants(city: str) -> list[str]:
     return list(dict.fromkeys(v for v in (name, base, f"{base} City", f"City of {base}") if base and v))
 
 
-def _area_lookup(city: str) -> str:
-    """The city's administrative boundary inside the Philippines, so a same-named place abroad can't match."""
-    variants = city_name_variants(city)
+def _area_lookup(city: str, country: str = "PH", region: str | None = None) -> str:
+    """The city's administrative boundary inside `country`, so a same-named place abroad can't match.
+
+    Outside the Philippines the city is matched by its local name or its English one ("München" or "Munich").
+    """
+    code = re.sub(r"[^A-Z]", "", country.upper())[:2] or "PH"
+    if code == "PH":
+        variants = city_name_variants(city)
+    else:
+        name = re.sub(r"\s+", " ", re.sub(r"[^\w \-']", "", city)).strip()
+        variants = [name] if name else []
     if not variants:
         raise DiscoveryError(f"not a usable city name: {city!r}")
     pattern = "^(" + "|".join(variants) + ")$"
-    return ('area["ISO3166-1"="PH"]["admin_level"="2"]->.ph;\n'
-            f'rel(area.ph)["boundary"="administrative"]["name"~"{pattern}",i];\n'
-            "map_to_area->.city;\n")
+    if code == "PH":
+        lookup = f'rel(area.country)["boundary"="administrative"]["name"~"{pattern}",i];\n'
+    else:
+        # Exact names use Overpass's index; a regular expression over every boundary in Germany times out.
+        name = variants[0].replace('"', "")
+        lookup = (f'(rel(area.country)["boundary"="administrative"]["name"="{name}"];\n'
+                  f' rel(area.country)["boundary"="administrative"]["name:en"="{name}"];);\n')
+    within = f'area["ISO3166-2"="{code}-{region}"]' if region else f'area["ISO3166-1"="{code}"]["admin_level"="2"]'
+    return (f"{within}->.country;\n" + lookup + "map_to_area->.city;\n")
 
 
-def build_query(query: DiscoveryQuery, timeout_seconds: int = 25) -> str:
+def build_query(query: DiscoveryQuery, timeout_seconds: int | None = None) -> str:
     """Overpass QL for `query`. Requires a city: a country-wide scan is too heavy for a shared service."""
     if not query.city:
         raise DiscoveryError("OpenStreetMap discovery needs a city")
     selectors = category_to_selectors(query.category or query.query)
     city_key = query.city.strip().lower()
     city_key = CITY_ALIASES.get(city_key, city_key)
+    # A boundary lookup inside a large European country takes longer than a Philippine bounding box.
+    timeout_seconds = timeout_seconds or (25 if query.country.upper() == "PH" else 90)
     head = f"[out:json][timeout:{timeout_seconds}];"
-    if city_key in CITY_BBOX:
+    if query.country.upper() == "PH" and city_key in CITY_BBOX:
         s, w, n, e = CITY_BBOX[city_key]
         scope = f"({s},{w},{n},{e})"
         area = ""
     else:
-        area = _area_lookup(query.city)
+        city, region = split_place(query.city, query.country)
+        area = _area_lookup(city or "", query.country, region)
         scope = "(area.city)"
     body = "\n".join(f"  nwr{sel}{scope};" for sel in selectors)
     return f"{head}\n{area}(\n{body}\n);\nout center tags {query.limit};"
@@ -129,8 +147,11 @@ def map_element(element: dict[str, Any], query: DiscoveryQuery) -> DiscoveredBus
     name = tags.get("name") or tags.get("name:en")
     if not name:
         return None
-    address = " ".join(p for p in (tags.get("addr:housenumber"), tags.get("addr:street"),
-                                   tags.get("addr:barangay") or tags.get("addr:suburb")) if p) or None
+    european = query.country.upper() != "PH"
+    parts = ((tags.get("addr:street"), tags.get("addr:housenumber"), tags.get("addr:postcode")) if european else
+             (tags.get("addr:housenumber"), tags.get("addr:street"),
+              tags.get("addr:barangay") or tags.get("addr:suburb")))
+    address = " ".join(p for p in parts if p) or None
     center = element.get("center") or {}
     return DiscoveredBusiness(
         name=name,
@@ -138,13 +159,15 @@ def map_element(element: dict[str, Any], query: DiscoveryQuery) -> DiscoveredBus
         category=query.category or tags.get("shop") or tags.get("amenity") or tags.get("office")
         or tags.get("craft") or tags.get("healthcare"),
         address=address,
-        city=query.city or tags.get("addr:city"),
-        province=tags.get("addr:province"),
+        city=split_place(query.city, query.country)[0] or tags.get("addr:city"),
+        province=region_name(query.country, split_place(query.city, query.country)[1] or tags.get("addr:state"))
+        or tags.get("addr:province"),
         phone=tags.get("phone") or tags.get("contact:phone") or tags.get("contact:mobile"),
         website=tags.get("website") or tags.get("contact:website") or tags.get("url"),
         latitude=element.get("lat", center.get("lat")),
         longitude=element.get("lon", center.get("lon")),
         place_id=f"osm:{element.get('type')}/{element.get('id')}",
+        country=query.country.upper(),
     )
 
 
@@ -153,7 +176,7 @@ class OsmDiscoveryProvider:
     name = "OpenStreetMap (Overpass)"
 
     def __init__(self, client: httpx.Client, *, endpoint: str = OVERPASS_ENDPOINT, user_agent: str,
-                 timeout: float = 40.0) -> None:
+                 timeout: float = 120.0) -> None:
         self.client = client
         self.endpoint = endpoint
         self.user_agent = user_agent

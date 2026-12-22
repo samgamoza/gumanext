@@ -29,7 +29,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="theme-gz grid min-h-dvh place-items-center px-5">
+    <div className="theme-gn grid min-h-dvh place-items-center px-5">
       <div className="w-full max-w-sm">
         <BrandLogo />
         <h1 className="mt-8 text-2xl font-semibold tracking-tight">Sign in</h1>

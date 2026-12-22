@@ -19,12 +19,14 @@ from app.schemas.customer import (
     LeadRead,
     MediaRead,
     PaymentRead,
+    PlanRead,
     SubscriptionRead,
 )
 from app.schemas.website import ContentBlockRead, ContentUpdate
 from app.services.asset_service import AssetService
 from app.services.customer_service import BillingService, CustomerService
 from app.services.payment_gateways import PaymentGatewayError
+from app.services.pricing_service import PricingService
 from app.services.providers import providers
 from app.services.website_service import WebsiteService
 
@@ -66,6 +68,12 @@ def update_profile(body: CustomerProfileUpdate, request: Request, user: Customer
 def leads(user: CustomerUser, db: DbSession, settings: AppSettings) -> list[Lead]:
     service = CustomerService(db, settings)
     return service.leads(service.for_user(user))
+
+
+@router.get("/plans", response_model=list[PlanRead], summary="Plans at the prices this customer pays")
+def plans(user: CustomerUser, db: DbSession, settings: AppSettings) -> list[PlanRead]:
+    pricing, customer = PricingService(db), CustomerService(db, settings).for_user(user)
+    return pricing.catalog(pricing.for_customer(customer), keeping=customer.plan)
 
 
 @router.get("/subscription", response_model=SubscriptionRead)

@@ -44,7 +44,7 @@ class ClaimVerifyInfo(BaseModel):
     """What an emailed verification link is about to do, shown before the owner confirms."""
 
     business_name: str
-    address: str  # e.g. my-shop.gumazeus.io
+    address: str  # e.g. my-shop.gumanext.dev
     claimant_name: str
     needs_password: bool
     will_publish: bool  # the site is not public yet and goes public on confirmation
@@ -81,6 +81,8 @@ class ClaimVerified(BaseModel):
 class ClaimRead(ORMModel):
     id: uuid.UUID
     business_id: uuid.UUID
+    business_name: str
+    business_city: str | None
     website_id: uuid.UUID | None
     user_id: uuid.UUID | None
     claimant_name: str

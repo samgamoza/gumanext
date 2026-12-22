@@ -36,7 +36,7 @@ function CheckIcon({ done }: { done: boolean }) {
       <path d="m6.5 10.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ) : (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0 text-stone-400">
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0 text-stone-500">
       <circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
     </svg>
   );
@@ -89,7 +89,7 @@ export function FirstSteps({ dashboard, media }: { dashboard: CustomerDashboard;
           </div>
         </div>
         <button onClick={() => { localStorage.setItem(hiddenKey, "1"); setHidden(true); }}
-          className="-mr-2 inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-medium text-stone-600 hover:bg-stone-100 hover:text-ink">
+          className="-mr-2 inline-flex min-h-10 items-center rounded-lg px-2 text-sm font-medium text-stone-600 hover:bg-stone-100 hover:text-ink max-sm:min-h-11">
           Hide
         </button>
       </header>
@@ -104,7 +104,7 @@ export function FirstSteps({ dashboard, media }: { dashboard: CustomerDashboard;
               {!s.done && <div className="text-sm text-stone-600">{s.body}</div>}
             </div>
             {!s.done && s.href && (
-              <a href={s.href} className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50">
+              <a href={s.href} className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50 max-sm:h-11">
                 {s.action}
               </a>
             )}

@@ -42,6 +42,7 @@ from app.schemas.pipeline import (
 )
 from app.services import lead_compiler
 from app.services.draft_prep import DraftPrep
+from app.services.email_test import EmailTest
 from app.services.job_queue import JobQueue
 from app.services.outbound_engine import OutboundEngine
 from app.services.prospect_service import ProspectService
@@ -133,6 +134,11 @@ def outbound_status(_: StaffReader, db: DbSession, settings: AppSettings) -> Out
         quiet_hours_start=s.outbound_quiet_hours_start, quiet_hours_end=s.outbound_quiet_hours_end,
         last_run_at=last.finished_at if last else None, last_run_status=last.status.value if last else None,
         last_run_result=last.result if last else None)
+
+
+@router.get("/email-test", summary="The English-market email test: health, sends, claims, payments")
+def email_test_report(_: StaffReader, db: DbSession, settings: AppSettings) -> dict[str, Any]:
+    return EmailTest(db, settings).report()
 
 
 @router.get("/playbooks/default-steps", summary="The steps a new installation's playbook starts with")

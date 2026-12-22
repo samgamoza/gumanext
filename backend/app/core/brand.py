@@ -5,7 +5,6 @@ rename is one setting (`BRAND_NAME`), not a search through the code. Message tem
 (outreach sequences, playbooks) use the `{{ brand }}` variable instead, filled in when a message is sent.
 
 Site addresses are a separate setting, `PUBLIC_SITE_DOMAIN`: the name and the domain can change independently.
-The staff console and internal identifiers keep their own name.
 """
 
 from __future__ import annotations

@@ -1,0 +1,39 @@
+# HTTPS front door for the staging server (docker-compose.staging.yml).
+#
+#   STAGING_DOMAIN   the name you browse to, e.g. staging.example.com. Its DNS, and the DNS of
+#                    api.<name> and sites.<name>, must point at this server.
+#   STAGING_TLS      empty for Let's Encrypt (ports 80 and 443 reachable from the internet);
+#                    "internal" for Caddy's own certificate authority (LAN-only servers; browsers warn,
+#                    and outside services such as PayMongo cannot deliver webhooks)
+#   ACME_EMAIL       contact address for the certificate authority (optional)
+{
+	email {$ACME_EMAIL}
+}
+
+# Staging must never be indexed: it holds demo businesses and half-finished work.
+(staging) {
+	tls {$STAGING_TLS} {
+		protocols tls1.2 tls1.3
+	}
+	encode gzip
+	header X-Robots-Tag "noindex, nofollow, noarchive"
+}
+
+{$STAGING_DOMAIN} {
+	import staging
+	reverse_proxy portal:3000
+}
+
+api.{$STAGING_DOMAIN} {
+	import staging
+	reverse_proxy api:8000
+}
+
+# Generated sites live at /<subdomain>/. The site server picks its custom-domain block for any dotted host
+# name, so present the request under a plain one.
+sites.{$STAGING_DOMAIN} {
+	import staging
+	reverse_proxy sites:8080 {
+		header_up Host localhost
+	}
+}

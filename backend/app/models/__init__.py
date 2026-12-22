@@ -11,7 +11,8 @@ from app.models.automation import (
 )
 from app.models.business import Business, BusinessContact, BusinessProfile, DiscoveryCampaign, DiscoveryRun
 from app.models.claim import Claim, ClaimLink
-from app.models.customer import Customer, Lead, Payment, Plan, Subscription
+from app.models.compliance import ContactConsent, CountryContactRule, PhoneLineCheck
+from app.models.customer import BillingSettings, Customer, Lead, Payment, Plan, Subscription
 from app.models.engagement import (
     Appointment,
     BookingSettings,
@@ -27,11 +28,38 @@ from app.models.outreach import OutreachCampaign, OutreachEvent, OutreachMessage
 from app.models.platform import AuditLog, DomainEvent, SiteEvent
 from app.models.presence import CustomDomain, Mailbox, MailDomain, PresenceKit
 from app.models.sales import IntegrationCursor, Playbook, PlaybookEnrollment, Prospect, ProspectActivity, ProspectTask
+from app.models.taxonomy import (
+    BusinessAttribute,
+    BusinessClassification,
+    BusinessOffering,
+    CategoryQuestion,
+    CategoryTemplateMapping,
+    ClassificationFeedback,
+    ClassificationRun,
+    TaxonomyAlias,
+    TaxonomyClassificationCode,
+    TaxonomyCodeMapping,
+    TaxonomyLocalization,
+    TaxonomyNode,
+)
 from app.models.template import Template, TemplateComponent
 from app.models.user import User
 from app.models.website import Deployment, DraftPreview, MediaAsset, SeoMetadata, Website, WebsiteContent
 
 __all__ = [
+    "BillingSettings",
+    "BusinessAttribute",
+    "BusinessClassification",
+    "BusinessOffering",
+    "CategoryQuestion",
+    "CategoryTemplateMapping",
+    "ClassificationFeedback",
+    "ClassificationRun",
+    "TaxonomyAlias",
+    "TaxonomyClassificationCode",
+    "TaxonomyCodeMapping",
+    "TaxonomyLocalization",
+    "TaxonomyNode",
     "IntegrationCursor",
     "Payment",
     "Playbook",
@@ -79,6 +107,9 @@ __all__ = [
     "OutreachEvent",
     "OutreachMessage",
     "OutreachSuppression",
+    "ContactConsent",
+    "CountryContactRule",
+    "PhoneLineCheck",
     "Plan",
     "SeoMetadata",
     "SiteEvent",

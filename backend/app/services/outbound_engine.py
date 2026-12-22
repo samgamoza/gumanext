@@ -25,17 +25,21 @@ import logging
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.brand import BRAND
 from app.core.config import Settings
+from app.domains.compliance.contact_rules import ContactChannel
 from app.domains.dialer import CallOutcome
+from app.domains.geo.countries import country_or_home
+from app.domains.geo.regions import zones_for
 from app.domains.outreach.enums import CampaignStatus, MessageStatus, OutreachChannel, OutreachEventType
 from app.domains.outreach.sequence import EMAIL_RETRY_AFTER, render_message
 from app.domains.sales import CLOSED_STAGES, CONVERTED_STAGES, ActivityType
-from app.domains.sales.playbooks import DEFAULT_PLAYBOOK, Facts, decide, in_quiet_hours
+from app.domains.sales.playbooks import DEFAULT_PLAYBOOK, EMAIL_TEST_PLAYBOOK, Facts, decide, in_quiet_hours
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import (
     Business,
@@ -52,17 +56,23 @@ from app.models import (
 )
 from app.models.sales import EnrollmentStatus
 from app.services.claim_service import CLAIMABLE_DRAFT_STATES
+from app.services.contact_policy_service import PLAYBOOK_CHANNELS, ContactPolicyService
+from app.services.email_test import EMAIL_TEST_NAME, EmailTest, Health
 from app.services.lead_compiler import day_start
 from app.services.outreach_service import OutreachService
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
 
-logger = logging.getLogger("gumazeus.outbound")
+logger = logging.getLogger("gumanext.outbound")
 TOUCH_TYPES = (ActivityType.EMAIL_SENT, ActivityType.SMS_SENT)  # calls are paced by the dialer, not this cap
 
 
 def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def _is_weekend(now: datetime, zone: str) -> bool:
+    return now.astimezone(ZoneInfo(zone)).weekday() >= 5
 
 
 class OutboundEngine:
@@ -71,8 +81,12 @@ class OutboundEngine:
         self.settings = settings
         self.now = now or datetime.now(UTC)
         self.outreach = OutreachService(db, settings)
+        self.policy = ContactPolicyService(db)
         self.stats: dict[str, int] = {"enrolled": 0, "sent": 0, "failed": 0, "skipped": 0, "deferred": 0,
-                                      "tasks": 0, "stopped": 0, "completed": 0, "errors": 0}
+                                      "tasks": 0, "stopped": 0, "completed": 0, "errors": 0,
+                                      "held_for_consent": 0, "held_no_sender": 0, "held_weekend": 0,
+                                      "paused_unhealthy": 0, "waiting_for_mailbox": 0}
+        self._health: Health | None = None
 
     # --- Playbooks ---------------------------------------------------------------------------------
     def ensure_default_playbook(self) -> Playbook:
@@ -90,11 +104,35 @@ class OutboundEngine:
         self.db.flush()
         return playbook
 
+    def ensure_email_test_playbook(self) -> Playbook | None:
+        """The English-market email test's playbook; made only once the test is switched on."""
+        playbook = self.db.scalar(select(Playbook).where(Playbook.name == EMAIL_TEST_NAME))
+        if playbook is not None or not self.settings.email_test_enabled:
+            return playbook
+        campaign = OutreachCampaign(name=f"Playbook: {EMAIL_TEST_NAME}", channel=OutreachChannel.EMAIL,
+                                    status=CampaignStatus.ACTIVE, sequence=[],
+                                    target_filter={"playbook": EMAIL_TEST_NAME, "test": True})
+        self.db.add(campaign)
+        self.db.flush()
+        playbook = Playbook(name=EMAIL_TEST_NAME, steps=EMAIL_TEST_PLAYBOOK["steps"],
+                            max_days=EMAIL_TEST_PLAYBOOK["max_days"], campaign_id=campaign.id)
+        self.db.add(playbook)
+        self.db.flush()
+        return playbook
+
+    def _test_health(self) -> Health:
+        if self._health is None:
+            self._health = EmailTest(self.db, self.settings, self.now).health()
+        return self._health
+
     # --- One pass ----------------------------------------------------------------------------------
     def tick(self) -> dict[str, int]:
         playbook = self.ensure_default_playbook()
         if playbook.active:
             self.enroll(playbook)
+        test = self.ensure_email_test_playbook()
+        if test is not None and test.active and self.settings.email_test_enabled:
+            self.enroll(test)
         self.db.commit()
         active = self.db.execute(
             select(PlaybookEnrollment.id, PlaybookEnrollment.playbook_id)
@@ -119,10 +157,14 @@ class OutboundEngine:
         return self.stats
 
     def enroll(self, playbook: Playbook) -> int:
+        test = playbook.name == EMAIL_TEST_NAME
         enrolled_today = self.db.scalar(select(func.count()).select_from(PlaybookEnrollment).where(
             PlaybookEnrollment.playbook_id == playbook.id,
             PlaybookEnrollment.enrolled_at >= day_start(self.now))) or 0
-        room = self.settings.outbound_daily_enrollment_limit - enrolled_today
+        room = (self.settings.email_test_daily_enrollment_limit if test
+                else self.settings.outbound_daily_enrollment_limit) - enrolled_today
+        if test:
+            room = min(room, self.settings.email_test_total_limit - EmailTest(self.db, self.settings).enrolled_total())
         if room <= 0:
             return 0
         already = select(PlaybookEnrollment.prospect_id).where(PlaybookEnrollment.playbook_id == playbook.id)
@@ -136,10 +178,29 @@ class OutboundEngine:
         manual_queue = exists().where(OutreachMessage.business_id == Prospect.business_id,
                                       OutreachMessage.status == MessageStatus.SCHEDULED)
         stmt = (ProspectService(self.db).ready_query(self.now)
-                .where(Prospect.id.not_in(already), Prospect.business_id.in_(claimable), ~manual_queue)
-                .limit(room))
+                .where(Prospect.id.not_in(already), Prospect.business_id.in_(claimable), ~manual_queue))
+        in_test = self.settings.email_test_country_codes
+        if test:
+            # Only the test's countries, only businesses with an email address, and only where that country's
+            # email rule allows it today (an unreviewed rule enrolls nobody).
+            allowed = [c for c in sorted(in_test) if self.policy.country_allows(c, ContactChannel.EMAIL)]
+            if not allowed:
+                return 0
+            stmt = (stmt.join(Business, Business.id == Prospect.business_id)
+                    .where(Business.country.in_(allowed), Business.email.is_not(None)))
+            if industries := self.settings.email_test_industry_keys:
+                stmt = stmt.where(Business.industry.in_(industries))
+        elif self.settings.email_test_enabled and in_test:
+            # The test's countries are the test's: the everyday playbook leaves them alone.
+            stmt = stmt.join(Business, Business.id == Prospect.business_id).where(Business.country.not_in(in_test))
         count = 0
-        for prospect in self.db.scalars(stmt).all():
+        for prospect in self.db.scalars(stmt.limit(room * 3 if test else room)).all():
+            if count >= room:
+                break
+            if test:
+                business = self.db.get(Business, prospect.business_id)
+                if business is None or not self.policy.permits(business, ContactChannel.EMAIL).allowed:
+                    continue
             self.db.add(PlaybookEnrollment(playbook_id=playbook.id, prospect_id=prospect.id, enrolled_at=self.now,
                                            steps_done={}))
             count += 1
@@ -161,8 +222,11 @@ class OutboundEngine:
         facts = self._facts(prospect, enrolled_at, done)
         business = self.db.get(Business, prospect.business_id)
         website = self.db.scalar(select(Website).where(Website.business_id == prospect.business_id))
-        quiet = in_quiet_hours(self.now, self.settings.outbound_quiet_hours_start,
-                               self.settings.outbound_quiet_hours_end)
+        country = country_or_home(business.country if business else None)
+        # Quiet hours are the business's own local time; where the zone isn't certain, all it might be in.
+        quiet = any(in_quiet_hours(self.now, self.settings.outbound_quiet_hours_start,
+                                   self.settings.outbound_quiet_hours_end, zone)
+                    for zone in zones_for(country.code, business.province if business else None))
         touches = self.db.scalar(select(func.count()).select_from(ProspectActivity).where(
             ProspectActivity.prospect_id == prospect.id, ProspectActivity.type.in_(TOUCH_TYPES),
             ProspectActivity.occurred_at >= self.now - timedelta(days=7))) or 0
@@ -180,6 +244,29 @@ class OutboundEngine:
                 self.stats["skipped"] += 1
                 continue
             channel = step["channel"]
+            # The country's contact rules come first: a channel that needs consent waits for it (not
+            # recorded, so the step runs once consent is on record); a blocked channel is skipped.
+            permit = self.policy.permits(business, PLAYBOOK_CHANNELS[channel]) if business is not None else None
+            if permit is not None and not permit.allowed:
+                if permit.needs_consent:
+                    self.stats["held_for_consent"] += 1
+                else:
+                    done[key] = self._outcome("skipped", reason=permit.reason)
+                    self.stats["skipped"] += 1
+                continue
+            if channel == "email" and business is not None and self.outreach.abroad(business):
+                if playbook.name == EMAIL_TEST_NAME and not self._test_health().ok:
+                    self.stats["paused_unhealthy"] += 1  # bounces or spam reports are too high: nothing goes out
+                    continue
+                if playbook.name == EMAIL_TEST_NAME and self.settings.email_test_weekdays_only and any(
+                        _is_weekend(self.now, zone) for zone in zones_for(country.code, business.province)):
+                    self.stats["held_weekend"] += 1
+                    continue
+                blocker = self.outreach.email_blocker(business, self.now,
+                                                      require_mailbox=playbook.name == EMAIL_TEST_NAME)
+                if blocker is not None:  # sender details or a mailbox missing, or today's mailbox room used up
+                    self.stats["waiting_for_mailbox" if blocker.capacity else "held_no_sender"] += 1
+                    continue
             if channel == "call_task":
                 done[key] = self._call_task(step, prospect, business)
             elif reason := self._unreachable(channel, prospect, business, website):
@@ -187,7 +274,8 @@ class OutboundEngine:
                 self.stats["skipped"] += 1
             # Held back by quiet hours and the caps, except what they asked for on a call, and handing a
             # prospect to the dialer: the dialer has its own calling hours, pacing and retries.
-            elif step["when"] != "call_interested" and channel != "ai_call" and (
+            # Outside the Philippines calls keep to local business hours too, whoever makes them.
+            elif step["when"] != "call_interested" and (channel != "ai_call" or (country.needs_review and quiet)) and (
                     quiet or touched or touches >= self.settings.outbound_max_touches_per_week):
                 self.stats["deferred"] += 1  # not recorded: tried again on a later pass
             else:

@@ -70,10 +70,10 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
                   {window ? (
                     <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
                       <Input type="time" className="min-w-0 flex-1 sm:w-32 sm:flex-none" value={window[0]} onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: [[e.target.value, window[1]]] } })} />
-                      <span className="text-stone-400">to</span>
+                      <span className="text-stone-500">to</span>
                       <Input type="time" className="min-w-0 flex-1 sm:w-32 sm:flex-none" value={window[1]} onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: [[window[0], e.target.value]] } })} />
                     </div>
-                  ) : <span className="col-span-2 text-stone-400 sm:col-span-1">Closed</span>}
+                  ) : <span className="col-span-2 text-stone-500 sm:col-span-1">Closed</span>}
                 </div>
               );
             })}

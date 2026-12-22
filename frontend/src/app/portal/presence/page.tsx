@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, cx } from "@/components/ui";
+import { UpgradeButton } from "@/components/upgrade-button";
 import { ApiError, api, apiBlobUrl } from "@/lib/api";
 import type { GooglePack, PresenceAsset, PresenceKit, PresencePost, SeoProfile } from "@/lib/types";
 
@@ -39,34 +40,19 @@ function KitImage({ asset, version }: { asset: PresenceAsset; version: number })
       </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="min-w-0"><span className="font-medium">{asset.label}</span> <span className="text-stone-500">{asset.width}×{asset.height}</span></span>
-        {src && <a href={src} download={`${asset.name}.png`} className="font-medium text-brand-700 hover:underline">Download</a>}
+        {src && <a href={src} download={`${asset.name}.png`} className="-mx-2 inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-brand-700 hover:underline">Download</a>}
       </figcaption>
     </figure>
   );
 }
 
 function Upgrade({ onUpgraded }: { onUpgraded: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   return (
     <Card>
       <div className="grid max-w-xl gap-3 py-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Available on Professional</p>
         <h2 className="text-lg font-semibold tracking-tight">A week of ready-made posts, your Google Business Profile listing, and a local SEO plan.</h2>
-        {error && <Alert>{error}</Alert>}
-        <div>
-          <Button busy={busy} onClick={async () => {
-            setBusy(true);
-            try {
-              await api("/customer/subscription", { body: { plan: "professional" } });
-              onUpgraded();
-            } catch (e) {
-              setError(e instanceof ApiError ? e.message : "Upgrade failed");
-            } finally {
-              setBusy(false);
-            }
-          }}>Upgrade to Professional</Button>
-        </div>
+        <UpgradeButton plan="professional" label="Professional" onUpgraded={onUpgraded} />
       </div>
     </Card>
   );
@@ -116,7 +102,7 @@ function Google({ g, checklist, onToggle }: { g: GooglePack; checklist: Record<s
             <li key={c.key}>
               <label className="flex items-start gap-2">
                 <input type="checkbox" className="mt-0.5 accent-brand-600" checked={!!checklist[c.key]} onChange={(e) => onToggle(c.key, e.target.checked)} />
-                <span className={cx(checklist[c.key] && "text-stone-400 line-through")}>{c.label}</span>
+                <span className={cx(checklist[c.key] && "text-stone-500 line-through")}>{c.label}</span>
               </label>
             </li>
           ))}

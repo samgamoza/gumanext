@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # backend/app/core/config.py -> repository root
@@ -15,11 +16,29 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 _INSECURE_DEFAULT_SECRET = "change-me-in-production"
 
 
+class Mailbox(BaseModel):
+    """One mailbox that sends outreach email (a real inbox on its own domain, never a bulk-mail relay)."""
+
+    address: str
+    name: str = ""  # shown as the From name; falls back to SENDER_NAME
+    smtp_host: str
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_use_tls: bool = True
+    imap_host: str | None = None  # read for bounces and complaints (bounce intake); optional
+    imap_port: int = 993
+    imap_user: str | None = None  # defaults to smtp_user
+    imap_password: str | None = None  # defaults to smtp_password
+    daily_cap: int = Field(default=40, ge=0)  # emails a day once warmed up
+    warmup_start: date | None = None  # first sending day; the cap grows 2 a day from 4 (None: no ramp)
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # --- Application -------------------------------------------------------
-    app_name: str = "Gumazeus"  # the staff console and internal identifiers
+    app_name: str = "GumaNext"  # API title and the staff console
     brand_name: str = "GumaNext"  # what owners and the public see (app/core/brand.py)
     brand_tagline: str = "The Next Step for Every Business"
     environment: Literal["development", "test", "staging", "production"] = "development"
@@ -29,7 +48,7 @@ class Settings(BaseSettings):
     log_json: bool = False
 
     # --- Persistence -------------------------------------------------------
-    database_url: str = "postgresql+psycopg://gumazeus:gumazeus@localhost:5432/gumazeus"
+    database_url: str = "postgresql+psycopg://gumanext:gumanext@localhost:5432/gumanext"
     database_pool_size: int = 10
     database_echo: bool = False
     redis_url: str | None = None
@@ -44,14 +63,14 @@ class Settings(BaseSettings):
     # --- Public URLs -------------------------------------------------------
     frontend_url: str = "http://localhost:3000"
     api_public_url: str = "http://localhost:8000"
-    # {subdomain} is substituted. Production: https://{subdomain}.gumazeus.io/
+    # {subdomain} is substituted. Production: https://{subdomain}.gumanext.dev/
     site_url_template: str = "http://localhost:8080/{subdomain}/"
-    public_site_domain: str = "gumazeus.io"
+    public_site_domain: str = "gumanext.dev"  # provisional (2026-12-20); the final domain is undecided
 
     # --- Custom domains (Phase 5) ------------------------------------------
     # Owners point www.<domain> here (CNAME) and the bare domain at custom_domain_ipv4 (A record),
     # both reaching the TLS edge (Caddy on-demand certificates, see infrastructure/caddy).
-    custom_domain_cname_target: str = "domains.gumazeus.io"
+    custom_domain_cname_target: str = "domains.gumanext.dev"
     custom_domain_ipv4: str | None = None
     custom_domain_scheme: Literal["https", "http"] = "https"
     max_custom_domains: int = 3
@@ -65,7 +84,7 @@ class Settings(BaseSettings):
     stalwart_url: str = "http://stalwart:8080"
     stalwart_username: str = "admin"
     stalwart_secret: str | None = None
-    mail_client_host: str = "mail.gumazeus.io"  # what owners enter in their mail apps (IMAP/SMTP)
+    mail_client_host: str = "mail.gumanext.dev"  # what owners enter in their mail apps (IMAP/SMTP)
     mailbox_quota_mb: int = 2048
 
     # --- Filesystem / storage ---------------------------------------------
@@ -73,7 +92,7 @@ class Settings(BaseSettings):
     generated_sites_dir: Path = REPO_ROOT / "generated-sites"
     storage_backend: Literal["local", "s3"] = "local"
     s3_endpoint_url: str | None = None
-    s3_bucket: str = "gumazeus-sites"
+    s3_bucket: str = "gumanext-sites"
     s3_access_key: str | None = None
     s3_secret_key: str | None = None
     s3_region: str = "us-east-1"
@@ -85,7 +104,7 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_password: str | None = None
     smtp_use_tls: bool = False
-    email_from: str = "Gumazeus <hello@gumazeus.io>"
+    email_from: str = "GumaNext <hello@gumanext.dev>"
     # SMS: "console" only logs (playbook SMS steps are skipped); "http" posts each text to your SMS gateway.
     sms_backend: Literal["console", "http"] = "console"
     sms_gateway_url: str | None = None  # receives POST {"to": "+639...", "message": "...", "sender": "..."}
@@ -107,9 +126,15 @@ class Settings(BaseSettings):
     # --- Live discovery (Guma OS port step 3) ------------------------------
     google_maps_api_key: str | None = None  # Places API (New), billing-enabled project
     overpass_endpoint: str = "https://overpass-api.de/api/interpreter"
-    discovery_user_agent: str = "GumazeusBot/1.0 (+https://gumazeus.io/bot)"
+    discovery_user_agent: str = "GumaNextBot/1.0 (+https://gumanext.dev/bot)"
+    duckdb_extension_dir: str | None = None  # Overture source: DuckDB's httpfs extension; None: ~/.duckdb
     discovery_allow_fixture: bool | None = None  # default: on outside production
     discovery_query_delay_seconds: float = 1.5  # pause between campaign queries (Overpass fair use): keep it
+
+    # --- Phone line lookup (US AI calls: confirmed business landlines only; each lookup is billed) ---
+    line_lookup_provider: Literal["none", "twilio"] = "none"
+    twilio_account_sid: str | None = None
+    twilio_auth_token: str | None = None
 
     # --- Contact enrichment (Guma OS port step 4) --------------------------
     enrich_after_discovery: bool = True  # queue enrichment for each newly discovered business
@@ -159,6 +184,29 @@ class Settings(BaseSettings):
     outbound_quiet_hours_start: int = Field(default=20, ge=0, le=23)  # Philippine time; no sends from ...
     outbound_quiet_hours_end: int = Field(default=8, ge=0, le=23)  # ... until this hour
 
+    # --- English-market email test (founder/email-test-plan.md) -------------
+    # Off by default. Nothing is enrolled or sent for it until it is switched on, the sender details below are
+    # filled in, and an admin has marked the country's email rule "reviewed" (contact rules).
+    email_test_enabled: bool = False
+    email_test_countries: str = "US"  # comma-separated ISO codes; add NZ only after a lawyer clears it
+    # Industries to include (comma-separated keys); empty means all. The photo library is still Philippine in style
+    # (food, shops), so start with trades whose photos look the same anywhere.
+    email_test_industries: str = ""
+    email_test_daily_enrollment_limit: int = Field(default=200, ge=0)
+    email_test_total_limit: int = Field(default=6000, ge=0)  # businesses enrolled in the whole test
+    email_test_weekdays_only: bool = True  # business-local Monday to Friday
+    email_test_min_sample: int = Field(default=100, ge=1)  # emails sent before the stop rules below apply
+    email_test_max_bounce_rate: float = Field(default=0.02, ge=0, le=1)  # hard bounces / emails sent: pause above
+    email_test_max_complaint_rate: float = Field(default=0.001, ge=0, le=1)  # spam complaints / emails sent
+    # Who the email says it is from (CAN-SPAM and similar rules). Emails to a business outside the home country
+    # are held, not sent, until both are set.
+    sender_name: str = ""
+    sender_postal_address: str = ""
+    # Mailboxes that send the test: a JSON array of Mailbox objects (see Mailbox below). Empty: the single SMTP
+    # account above, which the test refuses to use.
+    email_mailboxes: str = ""
+    outreach_open_tracking: bool = True  # the 1x1 open pixel; never added to emails for a business abroad
+
     # --- AI content (Phase 2; local, OpenAI-compatible: vLLM / Ollama / llama.cpp) ---
     ai_enabled: bool = False
     llm_base_url: str = "http://localhost:8001/v1"
@@ -177,11 +225,26 @@ class Settings(BaseSettings):
 
     # --- Image factory (Phase 2) ----------------------------------------------
     # procedural: deterministic SVG artwork in the template palette (zero cost, always available)
-    # http: OpenAI-compatible /images/generations on a local FLUX/SDXL server (LocalAI, ComfyUI bridge)
-    image_backend: Literal["procedural", "http"] = "procedural"
+    # comfyui: photographs from a ComfyUI server (docs/COMFYUI.md)
+    # http: OpenAI-compatible /images/generations on a local FLUX/SDXL server (LocalAI)
+    image_backend: Literal["procedural", "comfyui", "http"] = "procedural"
+    comfyui_url: str = "http://127.0.0.1:8188"
+    comfyui_workflow: Path | None = None  # an "Export (API)" file; default: app/agents/comfyui/z-image-turbo.json
+    comfyui_timeout_seconds: float = 600.0  # per image, queueing included; then the site gets procedural artwork
     image_api_url: str = "http://localhost:8002/v1"
     image_model: str = "black-forest-labs/FLUX.1-schnell"
-    image_library_variants: int = 3  # distinct library images per (industry, category) before reuse
+    image_library_variants: int = 3  # distinct artwork images per (industry, category) before reuse
+    # Photographs are made ahead of time (`python -m app.cli photo-library`) and reviewed by staff; a site only ever
+    # gets one that was approved. This is how many each industry gets: one per scene in photo_scenes.json.
+    photo_library_size: int = Field(default=8, ge=1, le=20)
+    # A photograph says "this is a dental clinic". When we are not sure what the business is, it gets artwork,
+    # which fits anything. Confidence: 0.9+ the listing named its industry; 0.7 one clear word in its name
+    # ("... Construction"); 0.65 only a vague word ("... Clinic", "... Trading"); 0.3 nothing matched.
+    photo_min_industry_confidence: float = Field(default=0.7, ge=0, le=1)
+    # Business classification (docs/TAXONOMY.md): at or above high, the seller is shown one category to confirm;
+    # at or above medium, alternatives too; below, a question first. Tune against `taxonomy-eval` and feedback.
+    classification_high_confidence: float = Field(default=0.75, ge=0, le=1)
+    classification_medium_confidence: float = Field(default=0.55, ge=0, le=1)
     max_upload_mb: int = 5
 
     # --- Automation, voice receptionist and integrations (Phase 4) ----------
@@ -193,7 +256,7 @@ class Settings(BaseSettings):
     webhook_disable_after_failures: int = 20
 
     # --- Bootstrap ---------------------------------------------------------
-    first_admin_email: str = "admin@gumazeus.io"
+    first_admin_email: str = "admin@gumanext.dev"
     first_admin_password: str = "ChangeMe!2026"
 
     @field_validator("cors_origins", "paymongo_payment_methods", mode="before")
@@ -211,6 +274,25 @@ class Settings(BaseSettings):
 
     def site_url(self, subdomain: str) -> str:
         return self.site_url_template.format(subdomain=subdomain)
+
+    @property
+    def mailboxes(self) -> list[Mailbox]:
+        if not self.email_mailboxes.strip():
+            return []
+        return TypeAdapter(list[Mailbox]).validate_json(self.email_mailboxes)
+
+    @property
+    def email_test_country_codes(self) -> frozenset[str]:
+        return frozenset(c.strip().upper() for c in self.email_test_countries.split(",") if c.strip())
+
+    @property
+    def email_test_industry_keys(self) -> frozenset[str]:
+        return frozenset(k.strip() for k in self.email_test_industries.split(",") if k.strip())
+
+    @property
+    def sender_ready(self) -> bool:
+        """Who the email says it is from is filled in, so a message to a business abroad may be sent."""
+        return bool(self.sender_name.strip() and self.sender_postal_address.strip())
 
 
 @lru_cache

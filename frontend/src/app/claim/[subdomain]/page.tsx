@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { WhyThisSite } from "@/components/claim-trust";
+import { PrivateLink } from "@/components/private-link";
 import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
@@ -32,7 +33,7 @@ function ClaimFlow() {
   }, [subdomain, attempt]);
 
   return (
-    <div className={cx(display.variable, "theme-gz mx-auto max-w-xl px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn mx-auto max-w-xl px-5 py-10")}>
       <BrandLogo />
       {loadError && (
         <div className="mt-10">
@@ -65,7 +66,9 @@ function ClaimFlow() {
             )}
           </p>
 
-          {site.is_claimed ? (
+          {site.is_private ? (
+            <div className="mt-8"><PrivateLink site={site} /></div>
+          ) : site.is_claimed ? (
             <div className="mt-8 grid gap-3">
               <Alert tone="amber">This website has already been claimed by its owner.</Alert>
               <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="font-medium text-brand-700 underline underline-offset-2">Sign in to manage it</Link>.</p>

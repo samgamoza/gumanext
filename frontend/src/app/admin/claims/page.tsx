@@ -56,9 +56,13 @@ export default function ClaimsPage() {
         {data && data.items.length === 0 ? (
           <Empty>Nothing here.</Empty>
         ) : (
-          <Table head={["Claimant", "Method", "Risk", "Evidence", "Status", ""]}>
+          <Table head={["Business", "Claimant", "Method", "Risk", "Evidence", "Status", ""]}>
             {data?.items.map((c) => (
               <tr key={c.id}>
+                <Td>
+                  <div className="font-medium">{c.business_name}</div>
+                  {c.business_city && <div className="text-xs text-stone-500">{c.business_city}</div>}
+                </Td>
                 <Td>
                   <div className="font-medium">{c.claimant_name}</div>
                   <div className="text-xs text-stone-500">{c.claimant_email}{c.claimant_phone && ` · +${c.claimant_phone}`}</div>

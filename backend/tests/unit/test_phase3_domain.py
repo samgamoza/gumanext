@@ -136,8 +136,10 @@ def test_entitlements_follow_the_plan_ladder():
     features = {p["code"].value: p["features"] for p in PLAN_CATALOG}
     assert not has_feature(features["free"], Feature.CRM) and not has_feature(features["professional"], Feature.BOOKING)
     assert has_feature(features["business"], Feature.CRM) and has_feature(features["business"], Feature.BOOKING)
-    assert not has_feature(features["business"], Feature.AI_CHATBOT)
-    assert has_feature(features["ai"], Feature.AI_CHATBOT) and has_feature(features["ai"], Feature.CRM)
+    assert not has_feature(features["professional"], Feature.AI_CHATBOT)
+    assert has_feature(features["business"], Feature.AI_CHATBOT) and features["ai"] == features["business"]
+    assert not has_feature(features["business"], Feature.VOICE_RECEPTIONIST)
+    assert [p["code"].value for p in PLAN_CATALOG if p["is_active"]] == ["free", "professional", "business"]
     with pytest.raises(PlanUpgradeRequired):
         require(features["free"], Feature.CRM, "Free")
 

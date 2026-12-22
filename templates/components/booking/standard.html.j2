@@ -1,4 +1,4 @@
-{# Phase 3 booking widget: services + live slots from the Gumazeus API; progressive (call/email without JS). #}
+{# Phase 3 booking widget: services + live slots from the GumaNext API; progressive (call/email without JS). #}
 <section id="booking" class="section booking">
   <div class="container container--narrow">
     <h2>{{ block.get('heading', 'Book an Appointment') }}</h2>
@@ -23,6 +23,6 @@
       <button class="btn" type="submit">Request booking</button>
       <p class="form-status" data-booking-status role="status" aria-live="polite"></p>
     </form>
-    <p class="muted booking-fallback">{% if business.phone %}Prefer to talk? Call <a href="tel:{{ business.phone|tel }}">{{ business.phone|tel }}</a>.{% endif %}</p>
+    <p class="muted booking-fallback">{% if business.phone %}Prefer to talk? Call <a href="tel:{{ business.phone|tel }}">{{ business.phone|phone }}</a>.{% endif %}</p>
   </div>
 </section>

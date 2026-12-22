@@ -29,7 +29,8 @@ export function Button({
       disabled={props.disabled || busy}
       className={cx(
         "gw-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium",
-        size === "sm" ? "h-8 px-3 text-sm" : "h-10 px-4 text-sm",
+        // Phones get a 44px target at either size; owners use these screens on their phones.
+        size === "sm" ? "h-8 px-3 text-sm max-sm:h-11" : "h-10 px-4 text-sm max-sm:h-11",
         VARIANTS[variant],
         className,
       )}
@@ -67,7 +68,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-400 focus:border-brand-500 focus:outline-none";
+  "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-500 focus:border-brand-500 focus:outline-none";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   const base = props.className?.match(/\bw-/) ? inputClass.replace("w-full ", "") : inputClass;
@@ -152,7 +153,7 @@ export function Td({ children, className }: { children?: ReactNode; className?: 
 }
 
 export function ScoreBar({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-stone-400">—</span>;
+  if (value === null) return <span className="text-stone-500">—</span>;
   const color = value >= 80 ? "bg-ok-500" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
   return (
     <div className="flex items-center gap-2">

@@ -140,7 +140,7 @@ function VerifyForm() {
                 value={password} onChange={(e) => setPassword(e.target.value)}
                 className="h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 pr-20 text-base text-ink" />
               <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}
-                className="gw-press absolute inset-y-0 right-1 my-1 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                className="gw-press absolute inset-y-0 right-1 my-0.5 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
@@ -159,7 +159,7 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <div className={cx(display.variable, "theme-gz mx-auto max-w-md px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn mx-auto max-w-md px-5 py-10")}>
       <BrandLogo />
       <div className="mt-10">
         <Suspense>

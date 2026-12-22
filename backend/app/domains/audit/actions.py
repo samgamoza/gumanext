@@ -9,6 +9,13 @@ class AuditAction(StrEnum):
     PASSWORD_CHANGED = "auth.password_changed"
     USER_CREATED = "user.created"
     USER_UPDATED = "user.updated"
+    PHOTO_REVIEWED = "photo.reviewed"
+    BUSINESS_CLASSIFIED = "business.classified"
+    TAXONOMY_UPDATED = "taxonomy.updated"
+    CONTACT_RULE_REVIEWED = "compliance.contact_rule_reviewed"
+    CONSENT_RECORDED = "compliance.consent_recorded"
+    CONSENT_WITHDRAWN = "compliance.consent_withdrawn"
+    TAXONOMY_CODES_IMPORTED = "taxonomy.codes_imported"
 
     BUSINESS_CREATED = "business.created"
     BUSINESS_UPDATED = "business.updated"
@@ -30,6 +37,7 @@ class AuditAction(StrEnum):
     CLAIM_REJECTED = "claim.rejected"
 
     SUBSCRIPTION_CHANGED = "subscription.changed"
+    BILLING_SETTINGS_UPDATED = "billing.settings_updated"
     CAMPAIGN_CREATED = "outreach.campaign_created"
     CAMPAIGN_DISPATCHED = "outreach.campaign_dispatched"
     SUPPRESSION_ADDED = "outreach.suppression_added"

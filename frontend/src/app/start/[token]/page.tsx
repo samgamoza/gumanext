@@ -108,7 +108,7 @@ export default function StartPage() {
 
   if (loadError) {
     return (
-      <div className={cx(display.variable, "theme-gz mx-auto max-w-xl px-5 py-10")}>
+      <div className={cx(display.variable, "theme-gn mx-auto max-w-xl px-5 py-10")}>
         <BrandLogo />
         <div className="mt-10">
           <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
@@ -124,7 +124,7 @@ export default function StartPage() {
   }
   if (!info || !details || !saved) {
     return (
-      <div className="theme-gz mx-auto max-w-7xl px-5 pt-6">
+      <div className="theme-gn mx-auto max-w-7xl px-5 pt-6">
         <BrandLogo />
         <Loading label="Opening your website…">
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
@@ -149,7 +149,7 @@ export default function StartPage() {
   const showClaimBar = !claimed && !claimInView;
 
   return (
-    <div className={cx(display.variable, "theme-gz mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10")}>
+    <div className={cx(display.variable, "theme-gn mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10")}>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <BrandLogo />
         <span className="inline-flex items-center gap-1.5 text-xs text-stone-600">

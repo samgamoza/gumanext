@@ -5,7 +5,7 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
-from app.core.exceptions import GumazeusError
+from app.core.exceptions import GumaNextError
 
 
 class Feature(StrEnum):
@@ -24,7 +24,7 @@ class Feature(StrEnum):
     BUSINESS_EMAIL = "business_email"  # Phase 5
 
 
-class PlanUpgradeRequired(GumazeusError):
+class PlanUpgradeRequired(GumaNextError):
     status_code = 403
     code = "plan_upgrade_required"
 

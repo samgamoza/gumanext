@@ -5,15 +5,16 @@ from __future__ import annotations
 
 import logging
 import smtplib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.message import EmailMessage as MimeMessage
+from email.utils import formataddr, formatdate, make_msgid
 from typing import Protocol
 
 import httpx
 
-from app.core.config import Settings
+from app.core.config import Mailbox, Settings
 
-logger = logging.getLogger("gumazeus.notifications")
+logger = logging.getLogger("gumanext.notifications")
 
 
 @dataclass(frozen=True)
@@ -22,6 +23,8 @@ class EmailMessage:
     subject: str
     text: str
     html: str | None = None
+    headers: dict[str, str] = field(default_factory=dict)  # e.g. List-Unsubscribe
+    mailbox: Mailbox | None = None  # send from this mailbox instead of the single SMTP account
 
 
 class EmailSender(Protocol):
@@ -52,18 +55,33 @@ class SmtpEmailSender:
         self.settings = settings
 
     def send(self, message: EmailMessage) -> None:
+        box = message.mailbox
         mime = MimeMessage()
-        mime["From"] = self.settings.email_from
+        if box is not None:
+            display = box.name or self.settings.sender_name
+            mime["From"] = formataddr((display, box.address)) if display else box.address
+            mime["Reply-To"] = box.address
+            mime["Message-ID"] = make_msgid(domain=box.address.rpartition("@")[2])
+            mime["Date"] = formatdate(localtime=False)
+        else:
+            mime["From"] = self.settings.email_from
         mime["To"] = message.to
         mime["Subject"] = message.subject
+        for name, value in message.headers.items():
+            mime[name] = value
         mime.set_content(message.text)
         if message.html:
             mime.add_alternative(message.html, subtype="html")
-        with smtplib.SMTP(self.settings.smtp_host, self.settings.smtp_port, timeout=30) as smtp:
-            if self.settings.smtp_use_tls:
+        host, port, user, password, tls = (
+            (box.smtp_host, box.smtp_port, box.smtp_user, box.smtp_password, box.smtp_use_tls) if box is not None
+            else (self.settings.smtp_host, self.settings.smtp_port, self.settings.smtp_user,
+                  self.settings.smtp_password, self.settings.smtp_use_tls))
+        client = smtplib.SMTP_SSL(host, port, timeout=30) if port == 465 else smtplib.SMTP(host, port, timeout=30)
+        with client as smtp:
+            if tls and port != 465:
                 smtp.starttls()
-            if self.settings.smtp_user and self.settings.smtp_password:
-                smtp.login(self.settings.smtp_user, self.settings.smtp_password)
+            if user and password:
+                smtp.login(user, password)
             smtp.send_message(mime)
 
 

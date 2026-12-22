@@ -16,6 +16,12 @@ _FOOTER = (
     "\n\n--\nYou are receiving this because {{ business_name }} is listed in a public business directory."
     "\nUnsubscribe: {{ unsubscribe_url }}"
 )
+# For a business abroad (CAN-SPAM and similar rules): who is writing, a postal address, a way out.
+FOREIGN_FOOTER = (
+    "\n\n--\n{{ sender_name }}, {{ brand }}\n{{ postal_address }}"
+    "\nYou are receiving this because {{ business_name }} is listed in a public business directory."
+    "\nUnsubscribe (we will not write again): {{ unsubscribe_url }}"
+)
 
 DEFAULT_SEQUENCE: list[dict[str, Any]] = [
     {
@@ -67,15 +73,16 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
 _env = SandboxedEnvironment(autoescape=False)
 
 
-def render_message(subject: str, body: str, variables: dict[str, Any]) -> tuple[str, str]:
+def render_message(subject: str, body: str, variables: dict[str, Any], footer: str | None = None) -> tuple[str, str]:
     rendered_subject = _env.from_string(subject).render(**variables).strip()
-    rendered_body = _env.from_string(body + _FOOTER).render(**variables)
+    rendered_body = _env.from_string(body + (_FOOTER if footer is None else footer)).render(**variables)
     return rendered_subject, rendered_body
 
 
 # An email that failed to send is tried again after each of these waits; after the last one it stays failed.
 EMAIL_RETRY_AFTER = (timedelta(minutes=15), timedelta(hours=2))
-MESSAGE_VARIABLES = frozenset({"brand", "business_name", "city", "website_url", "claim_url", "unsubscribe_url"})
+MESSAGE_VARIABLES = frozenset({"brand", "business_name", "city", "website_url", "claim_url", "unsubscribe_url",
+                               "sender_name", "postal_address"})
 
 
 def check_template(text: str, allowed: frozenset[str] = MESSAGE_VARIABLES) -> None:

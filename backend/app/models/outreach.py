@@ -32,6 +32,7 @@ class OutreachMessage(UUIDPrimaryKeyMixin, Base):
     __table_args__ = (
         UniqueConstraint("campaign_id", "business_id", "step"),
         Index("ix_outreach_messages_status_scheduled", "status", "scheduled_at"),
+        Index("ix_outreach_messages_sent_from_sent_at", "sent_from", "sent_at"),
     )
 
     campaign_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("outreach_campaigns.id", ondelete="CASCADE"))
@@ -48,6 +49,9 @@ class OutreachMessage(UUIDPrimaryKeyMixin, Base):
     sent_at: Mapped[datetime | None]
     error: Mapped[str | None] = mapped_column(Text)
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # failed send attempts
+    sent_from: Mapped[str | None] = mapped_column(String(320))  # the mailbox that sent it (daily caps, report)
+    feedback: Mapped[str | None] = mapped_column(String(16))  # "bounced" or "complaint", read from the mailbox
+    feedback_at: Mapped[datetime | None]
 
 
 class OutreachEvent(UUIDPrimaryKeyMixin, Base):

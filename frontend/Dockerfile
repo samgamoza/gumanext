@@ -1,4 +1,4 @@
-# Gumazeus portal (admin console + customer portal + claim flow)
+# GumaNext portal (admin console + customer portal + claim flow)
 FROM node:22-alpine AS deps
 RUN corepack enable
 WORKDIR /app
@@ -9,7 +9,11 @@ FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_TELEMETRY_DISABLED=1
+# The public name and the domain claimed sites live on (src/lib/brand.ts). Baked in at build time, like the API URL.
+ARG NEXT_PUBLIC_BRAND_NAME=GumaNext
+ARG NEXT_PUBLIC_SITE_DOMAIN=gumanext.dev
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_PUBLIC_BRAND_NAME=$NEXT_PUBLIC_BRAND_NAME \
+    NEXT_PUBLIC_SITE_DOMAIN=$NEXT_PUBLIC_SITE_DOMAIN NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm build
@@ -17,10 +21,10 @@ RUN pnpm build
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
-RUN addgroup -S -g 10001 gumazeus && adduser -S -u 10001 -G gumazeus gumazeus
-COPY --from=build --chown=gumazeus:gumazeus /app/.next/standalone ./
-COPY --from=build --chown=gumazeus:gumazeus /app/.next/static ./.next/static
-COPY --from=build --chown=gumazeus:gumazeus /app/public ./public
-USER gumazeus
+RUN addgroup -S -g 10001 gumanext && adduser -S -u 10001 -G gumanext gumanext
+COPY --from=build --chown=gumanext:gumanext /app/.next/standalone ./
+COPY --from=build --chown=gumanext:gumanext /app/.next/static ./.next/static
+COPY --from=build --chown=gumanext:gumanext /app/public ./public
+USER gumanext
 EXPOSE 3000
 CMD ["node", "server.js"]

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -120,3 +120,40 @@ class DeploymentRead(ORMModel):
     error: str | None
     started_at: datetime
     finished_at: datetime | None
+
+
+class LibraryPhotoRead(ORMModel):
+    """A library photograph as staff review it: which industry it is for and what it was asked to show."""
+
+    id: uuid.UUID
+    industry: str | None
+    category: str
+    variant: int | None
+    scene: str | None
+    review_status: str
+    reviewed_at: datetime | None
+    width: int | None
+    height: int | None
+    size_bytes: int
+    usage_count: int
+    created_at: datetime
+
+
+class PhotoCoverage(BaseModel):
+    industry: str
+    label: str
+    wanted: int
+    approved: int
+    pending: int
+    rejected: int
+
+
+class PhotoLibraryOverview(BaseModel):
+    backend: str  # IMAGE_BACKEND: photographs are used on sites only when this is a photo backend
+    photos_in_use: bool
+    industries: list[PhotoCoverage]
+    without_scenes: list[str]  # industries that get artwork because no scenes are written for them
+
+
+class PhotoReview(BaseModel):
+    decision: Literal["approve", "reject"]

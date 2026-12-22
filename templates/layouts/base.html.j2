@@ -58,7 +58,7 @@
         <p class="muted">{{ business.industry_label }}{% if business.city %} &middot; {{ business.city }}{% if business.province %}, {{ business.province }}{% endif %}{% endif %}</p>
       </div>
       <div class="site-footer__contact">
-        {% if business.phone %}<p><a href="tel:{{ business.phone|tel }}">{{ business.phone|tel }}</a></p>{% endif %}
+        {% if business.phone %}<p><a href="tel:{{ business.phone|tel }}">{{ business.phone|phone }}</a></p>{% endif %}
         {% if business.email %}<p><a href="mailto:{{ business.email }}">{{ business.email }}</a></p>{% endif %}
         {% if business.facebook %}<p><a href="{{ business.facebook }}" rel="noopener" target="_blank">Facebook</a></p>{% endif %}
       </div>
@@ -166,7 +166,7 @@
     var chat = document.querySelector("[data-chat]");
     if (chat) {
       var panel = chat.querySelector(".chat__panel"), toggle = chat.querySelector(".chat__toggle"), log = chat.querySelector("[data-chat-log]");
-      var form = chat.querySelector("[data-chat-form]"), key = "gz_chat_" + location.pathname.split("/")[1];
+      var form = chat.querySelector("[data-chat-form]"), key = "gn_chat_" + location.pathname.split("/")[1];
       function bubble(text, who) { var p = document.createElement("p"); p.className = "chat__msg chat__msg--" + who; p.textContent = text; log.appendChild(p); log.scrollTop = log.scrollHeight; }
       function setOpen(open) { panel.hidden = !open; toggle.setAttribute("aria-expanded", String(open)); if (open) { form.elements.message.focus(); if (!log.childElementCount && chat.dataset.greeting) bubble(chat.dataset.greeting, "bot"); } }
       toggle.addEventListener("click", function () { setOpen(panel.hidden); });

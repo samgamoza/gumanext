@@ -1,9 +1,9 @@
-# Gumazeus Documentation
+# GumaNext Documentation
 
 > **We already built your website. Claim it.**
 
-Gumazeus is an Autonomous Website Factory. It discovers businesses with little or no web presence,
-generates professional static websites for them, publishes them on `<business>.gumazeus.io`, tells the
+GumaNext is an Autonomous Website Factory. It discovers businesses with little or no web presence,
+generates professional static websites for them, publishes them on `<business>.gumanext.dev`, tells the
 owners, and converts claimed sites into recurring SaaS customers.
 
 ## Documents
@@ -14,6 +14,7 @@ owners, and converts claimed sites into recurring SaaS customers.
 | [API_REFERENCE.md](API_REFERENCE.md) | call the API: all 106 `/api/v1` endpoints, auth, errors, rate limits |
 | [DATABASE_DESIGN.md](DATABASE_DESIGN.md) | work with the 47 tables, constraints, indexes and migrations |
 | [DEVELOPER_SETUP.md](DEVELOPER_SETUP.md) | run the project, run the tests, add templates or industries |
+| [COMFYUI.md](COMFYUI.md) | make website photographs with a local ComfyUI |
 | [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) | deploy to Kubernetes with Helm, operate it, back it up |
 | [requirements/](requirements/) | read the authoritative product and architecture requirements (01–20) |
 

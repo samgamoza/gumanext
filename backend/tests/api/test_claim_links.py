@@ -91,7 +91,8 @@ def test_preview_serves_the_draft_privately_without_publishing_it(client, draft,
     for missing in ("nope.html", "robots.txt", "../../etc/passwd"):
         assert client.get(f"{START}/{token}/site/{missing}").status_code == 404
     assert client.get(f"{START}/not-a-token/site/").status_code == 404
-    assert client.get(f"/api/v1/public/sites/{draft['subdomain']}").status_code == 404  # still not public
+    lookup = client.get(f"/api/v1/public/sites/{draft['subdomain']}").json()  # found, but still not public
+    assert lookup["is_private"] is True and lookup["url"] is None
     db.expire_all()
     assert db.get(Website, draft["website_id"]).status is WebsiteStatus.BLUEPRINT_READY
 
@@ -169,3 +170,99 @@ def test_each_email_carries_a_fresh_link(client, draft, engine_settings, db):
     second = re.search(r"/start/([\w-]+)", providers.email.outbox[-1].text).group(1)
     assert first != second and len(db.scalars(select(ClaimLink)).all()) == 2
     assert client.get(f"{START}/{first}").status_code == 200 and client.get(f"{START}/{second}").status_code == 200
+
+
+# --- "Find my website": a private draft looked up by its address ------------------------------------------
+SITES = "/api/v1/public/sites"
+
+
+def test_looking_up_a_private_draft_offers_its_private_link_and_shows_nothing_else(client, draft):
+    info = client.get(f"{SITES}/{draft['subdomain']}").json()
+    assert info["business_name"] == "Reyes Bakery" and info["is_private"] is True and info["is_claimed"] is False
+    assert info["url"] is None  # no public address, and no preview without the link
+    assert info["link_channel"] == "sms" and info["masked_phone"].endswith("0199")
+    assert info["masked_email"] is None  # only the place the link would go is hinted at
+
+
+def test_the_private_link_is_texted_to_the_number_on_record_and_opens_the_draft(client, draft, db):
+    sent = client.post(f"{SITES}/{draft['subdomain']}/private-link")
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["channel"] == "sms" and sent.json()["sent_to"].endswith("0199")
+    phone, text = providers.sms.outbox[-1]
+    assert phone == "639175550199" and "Reyes Bakery" in text and "STOP" in text
+    token = re.search(r"/start/([\w-]+)", text).group(1)
+    opened = client.get(f"{START}/{token}")
+    assert opened.status_code == 200 and opened.json()["business_name"] == "Reyes Bakery"
+    db.expire_all()
+    assert db.get(Website, draft["website_id"]).status is WebsiteStatus.BLUEPRINT_READY  # asking publishes nothing
+
+
+def test_the_private_link_is_emailed_when_there_is_no_mobile_number(client, draft, db):
+    business = db.get(Business, draft["business_id"])
+    business.phone = None
+    db.commit()
+    assert client.get(f"{SITES}/{draft['subdomain']}").json()["link_channel"] == "email"
+    sent = client.post(f"{SITES}/{draft['subdomain']}/private-link").json()
+    assert sent["channel"] == "email" and sent["sent_to"].endswith("@gmail.com") and "reyes" not in sent["sent_to"]
+    message = providers.email.outbox[-1]
+    assert message.to == OWNER_EMAIL and "/start/" in message.text
+
+
+def test_a_contact_that_opted_out_is_never_sent_the_link(client, admin_headers, draft, db):
+    for kind, value in (("phone", "0917 555 0199"), ("email", OWNER_EMAIL)):
+        added = client.post("/api/v1/outreach/suppressions", headers=admin_headers,
+                            json={"kind": kind, "value": value, "reason": "requested"})
+        assert added.status_code in (200, 201), added.text
+    assert client.get(f"{SITES}/{draft['subdomain']}").json()["link_channel"] is None
+    before = (len(providers.sms.outbox), len(providers.email.outbox))
+    refused = client.post(f"{SITES}/{draft['subdomain']}/private-link")
+    assert refused.status_code == 422 and "no_contact" in refused.text
+    assert (len(providers.sms.outbox), len(providers.email.outbox)) == before
+
+
+def test_asking_for_the_link_is_limited_per_website(client, draft):
+    for _ in range(3):
+        assert client.post(f"{SITES}/{draft['subdomain']}/private-link").status_code == 200
+    assert client.post(f"{SITES}/{draft['subdomain']}/private-link").status_code == 429
+
+
+def test_a_private_draft_still_cannot_be_claimed_without_its_link(client, draft):
+    refused = client.post("/api/v1/claims", json={
+        "subdomain": draft["subdomain"], "claimant_name": "Somebody", "claimant_phone": "0917 555 0199",
+        "method": "sms"})
+    assert refused.status_code == 404  # the lookup finds it; only the private link claims it
+
+
+def test_the_link_is_not_sent_for_a_site_that_does_not_exist(client):
+    assert client.post(f"{SITES}/no-such-site/private-link").status_code == 404
+
+
+# --- Validation messages reach people, so they are written for people ---------------------------------------
+def test_a_rejected_email_is_explained_in_plain_words(client, draft):
+    refused = client.post("/api/v1/claims", json={
+        "subdomain": draft["subdomain"], "claimant_name": "Somebody", "claimant_email": "owner@shop.test",
+        "method": "email"})
+    assert refused.status_code == 422 and refused.json()["error"] == "validation_failed"
+    [error] = refused.json()["detail"]
+    assert error["msg"] == "That email address doesn't look right. Check it and try again."
+    assert error["loc"][-1] == "claimant_email"  # still says which field, for the form
+    assert "claimant_email" not in error["msg"] and "special-use" not in error["msg"]
+
+
+def test_missing_and_short_fields_name_the_field_as_the_form_does(client, admin_headers):
+    missing = client.post("/api/v1/claims", json={"subdomain": "x", "method": "sms"}).json()["detail"]
+    assert "The name is missing." in [e["msg"] for e in missing]
+    short = client.post("/api/v1/admin/users", headers=admin_headers,
+                        json={"email": "ops@example.com", "password": "short", "role": "operator"})
+    assert short.status_code == 422
+    assert any(e["msg"].startswith("The password is too short.") for e in short.json()["detail"])
+
+
+def test_staff_see_which_business_each_claim_is_for(client, admin_headers, draft):
+    token = re.search(r"/start/([\w-]+)", (client.post(f"{SITES}/{draft['subdomain']}/private-link"),
+                                           providers.sms.outbox[-1][1])[1]).group(1)
+    started = client.post(f"{START}/{token}/claim", json={
+        "claimant_name": "Somebody Else", "claimant_phone": "0918 111 2222", "method": "sms"})
+    assert started.status_code == 201, started.text
+    [claim] = client.get("/api/v1/claims", headers=admin_headers).json()["items"]
+    assert claim["business_name"] == "Reyes Bakery" and claim["business_city"] == "Angeles City"

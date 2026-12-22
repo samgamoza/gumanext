@@ -7,7 +7,7 @@
       <p class="lead">{{ block.get('subheadline') }}</p>
       <div class="actions">
         <a class="btn" href="{{ link(block.get('cta_target')) }}">{{ block.get('cta_label') }}</a>
-        {% if business.phone %}<a class="btn btn--ghost" href="tel:{{ business.phone|tel }}">{{ business.phone|tel }}</a>{% endif %}
+        {% if business.phone %}<a class="btn btn--ghost" href="tel:{{ business.phone|tel }}">{{ business.phone|phone }}</a>{% endif %}
       </div>
     </div>
     <figure class="hero__media{% if not image %} hero__media--empty{% endif %}">

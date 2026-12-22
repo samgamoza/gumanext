@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 
-class GumazeusError(Exception):
+class GumaNextError(Exception):
     status_code = 400
     code = "bad_request"
 
@@ -14,41 +14,41 @@ class GumazeusError(Exception):
             self.code = code
 
 
-class NotFoundError(GumazeusError):
+class NotFoundError(GumaNextError):
     status_code = 404
     code = "not_found"
 
 
-class ConflictError(GumazeusError):
+class ConflictError(GumaNextError):
     status_code = 409
     code = "conflict"
 
 
-class ValidationFailedError(GumazeusError):
+class ValidationFailedError(GumaNextError):
     status_code = 422
     code = "validation_failed"
 
 
-class PaymentRequiredError(GumazeusError):
+class PaymentRequiredError(GumaNextError):
     status_code = 402
     code = "payment_required"
 
 
-class ServiceUnavailableError(GumazeusError):
+class ServiceUnavailableError(GumaNextError):
     status_code = 503
     code = "service_unavailable"
 
 
-class AuthenticationError(GumazeusError):
+class AuthenticationError(GumaNextError):
     status_code = 401
     code = "unauthenticated"
 
 
-class PermissionDeniedError(GumazeusError):
+class PermissionDeniedError(GumaNextError):
     status_code = 403
     code = "forbidden"
 
 
-class RateLimitedError(GumazeusError):
+class RateLimitedError(GumaNextError):
     status_code = 429
     code = "rate_limited"

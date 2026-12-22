@@ -28,7 +28,7 @@ from app.domains.business_discovery import normalization as norm
 from app.domains.business_discovery.enums import DiscoverySource
 from app.domains.business_profile.enums import ProfileSource
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import Business, ClaimLink, Website
+from app.models import Business, ClaimLink, ClassificationRun, Website
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.business import BusinessCreate
 from app.schemas.site_request import SiteRequest
@@ -38,8 +38,9 @@ from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.site_pipeline import SitePipeline
 from app.services.support import Actor, audit
+from app.services.taxonomy_service import TaxonomyService
 
-logger = logging.getLogger("gumazeus.site_requests")
+logger = logging.getLogger("gumanext.site_requests")
 SOURCE_REF = "self_request"
 REQUEST_PRIORITY = 50  # an owner is waiting: ahead of every batch
 ACCEPTED = ("Thanks! Check your email: we'll send you a private link to your new website within a few minutes. "
@@ -62,12 +63,22 @@ class SiteRequestService:
             self._email_existing(existing, data.owner_name, email)
             return ACCEPTED
 
+        taxonomy = TaxonomyService(self.db, self.settings)
+        category = taxonomy.require_node(data.category_key) if data.category_key else None
         business = BusinessService(self.db, self.settings).create(
-            BusinessCreate(name=data.business_name, industry=data.industry, city=data.city, province=data.province,
-                           phone=data.owner_phone, email=email, source=DiscoverySource.MANUAL,
-                           source_ref=SOURCE_REF),
+            BusinessCreate(name=data.business_name, industry=category.industry_key if category else data.industry,
+                           city=data.city, province=data.province, phone=data.owner_phone, email=email,
+                           description=data.description, source=DiscoverySource.MANUAL, source_ref=SOURCE_REF),
             actor, commit=False,
         )
+        if category is not None:  # the owner chose it: confirmed, and the site follows its page plan
+            run = self.db.get(ClassificationRun, data.classification_run_id) if data.classification_run_id else None
+            taxonomy.set_classification(
+                business, primary_key=category.key, secondary_keys=data.secondary_keys,
+                offerings=[(o.name, o.kind) for o in data.offerings],
+                attributes=(run.result or {}).get("attributes") if run and run.business_id is None else None,
+                source="seller", actor=actor, run_id=run.id if run and run.business_id is None else None,
+                commit=False)
         if data.services:
             profile = ProfileService(self.db, self.settings).ensure(business)
             profile.services = data.services[:12]

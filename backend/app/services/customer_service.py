@@ -14,6 +14,7 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import NotFoundError, PaymentRequiredError, ValidationFailedError
 from app.domains.analytics.enums import SiteEventType
 from app.domains.audit.actions import AuditAction
+from app.domains.billing.currencies import format_money
 from app.domains.billing.enums import PaymentPurpose, PaymentStatus, PlanCode, SubscriptionStatus
 from app.domains.billing.plans import ManualPaymentProvider
 from app.domains.business_discovery import normalization as norm
@@ -33,19 +34,19 @@ from app.schemas.customer import (
     DashboardStats,
     DashboardWebsite,
     LeadRead,
-    PlanRead,
     SeoSummary,
 )
 from app.services.entitlements import refresh_site
 from app.services.notifications import EmailMessage
 from app.services.payment_gateways import PaidCheckout
+from app.services.pricing_service import PricingService
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
 from app.services.publishing_service import PublishingService
 from app.services.support import SYSTEM, Actor, EventType, audit, record_event
 from app.workflows.website_generation import WebsiteGenerationWorkflow
 
-logger = logging.getLogger("gumazeus.billing")
+logger = logging.getLogger("gumanext.billing")
 
 
 class CustomerService:
@@ -106,6 +107,7 @@ class CustomerService:
             ))
         business = customer.business
         plan = self.plans.get_or_404(customer.plan)
+        pricing = PricingService(self.db)
         return CustomerDashboard(
             customer=customer,  # type: ignore[arg-type]
             business={
@@ -119,7 +121,7 @@ class CustomerService:
                 version=website.version, quality_score=website.quality_score,
                 seo_score=website.seo.seo_score if website.seo else None, published_at=website.published_at,
             ) if website else None,
-            plan=PlanRead.model_validate(plan),
+            plan=pricing.read(plan, pricing.for_customer(customer)),
             stats=stats,
             recent_leads=[LeadRead.model_validate(lead) for lead in leads],
             seo=SeoSummary(score=website.seo.audit["score"], content_gaps=website.seo.audit["content_gaps"])
@@ -197,13 +199,11 @@ class BillingService:
         self.plans = PlanRepository(db)
         self.subscriptions = SubscriptionRepository(db)
         self.payment = ManualPaymentProvider()
+        self.pricing = PricingService(db)
 
     @property
     def gateway(self):
         return providers.payments
-
-    def list_plans(self) -> list[Plan]:
-        return list(self.plans.active())
 
     def current(self, customer: Customer) -> Subscription:
         subscription = self.subscriptions.current_for_customer(customer.id)
@@ -225,13 +225,15 @@ class BillingService:
         if plan.price_monthly_cents and self.gateway is not None:
             raise PaymentRequiredError(f"The {plan.name} plan starts when its first payment is received")
         subscription = self._switch(customer, plan, actor, provider=self.payment.name,
-                                    provider_ref=self.payment.create_subscription(str(customer.id), target))
+                                    provider_ref=self.payment.create_subscription(str(customer.id), target),
+                                    currency=self.pricing.for_customer(customer))
         self.db.commit()
         return subscription
 
     def _switch(self, customer: Customer, plan: Plan, actor: Actor, *, provider: str,
-                provider_ref: str | None) -> Subscription:
-        """Make `plan` the customer's plan from now, with everything that follows from it. Doesn't commit."""
+                provider_ref: str | None, currency: str | None = None) -> Subscription:
+        """Make `plan` the customer's plan from now, with everything that follows from it. Doesn't commit.
+        A paid plan's `currency` is the one it renews in (Free has none, so the settings decide next time)."""
         target, previous = plan.code, customer.plan
         current = self.subscriptions.current_for_customer(customer.id)
         now = datetime.now(UTC)
@@ -244,7 +246,8 @@ class BillingService:
         for open_payment in self._pending(customer):  # a checkout for the old situation must not be paid later
             open_payment.status = PaymentStatus.EXPIRED
         subscription = Subscription(
-            customer_id=customer.id, plan_code=target, provider=provider, provider_ref=provider_ref,
+            customer_id=customer.id, plan_code=target, currency=currency or plan.currency,
+            provider=provider, provider_ref=provider_ref,
             current_period_start=now,
             current_period_end=now + timedelta(days=self.settings.billing_period_days)
             if plan.price_monthly_cents else None,
@@ -285,7 +288,8 @@ class BillingService:
 
     def start_checkout(self, customer: Customer, target: PlanCode, actor: Actor) -> Payment:
         """Open a checkout for one period of `target`: a move to that plan, or a renewal of the current one."""
-        plan = self._plan(target)
+        # A plan that is no longer sold can still be renewed by whoever has it.
+        plan = self.plans.get_or_404(target) if target == customer.plan else self._plan(target)
         if self.gateway is None:
             raise ValidationFailedError("Online payment is not set up; plans are changed directly")
         if not plan.price_monthly_cents:
@@ -300,8 +304,14 @@ class BillingService:
     def _open_checkout(self, customer: Customer, plan: Plan, purpose: PaymentPurpose) -> Payment:
         for old in self._pending(customer):  # one open checkout per customer: the newest
             old.status = PaymentStatus.EXPIRED
+        currency = self.pricing.for_customer(customer)
+        price = self.pricing.price(plan, currency)
+        charge = self.pricing.charge(price, currency)
+        converted = charge.currency != currency
         payment = Payment(customer_id=customer.id, plan_code=plan.code, purpose=purpose,
-                          amount_cents=plan.price_monthly_cents, currency=plan.currency, provider=self.gateway.name)
+                          amount_cents=charge.amount_cents, currency=charge.currency,
+                          price_cents=price if converted else None, price_currency=currency if converted else None,
+                          provider=self.gateway.name)
         self.db.add(payment)
         self.db.flush()
         portal = self.settings.frontend_url.rstrip("/")
@@ -349,7 +359,8 @@ class BillingService:
             current.current_period_end = max(end, now) + timedelta(days=self.settings.billing_period_days)
             current.status = SubscriptionStatus.ACTIVE
         else:
-            self._switch(customer, plan, SYSTEM, provider=payment.provider, provider_ref=payment.provider_ref)
+            self._switch(customer, plan, SYSTEM, provider=payment.provider, provider_ref=payment.provider_ref,
+                         currency=payment.price_currency or payment.currency)
             payment.status = PaymentStatus.PAID  # `_switch` expires open checkouts; this one is paid
         audit(self.db, SYSTEM, AuditAction.SUBSCRIPTION_CHANGED, "customer", customer.id,
               {"paid": payment.plan_code.value, "amount_cents": payment.amount_cents, "payment_id": str(payment.id)})
@@ -426,4 +437,7 @@ class BillingService:
 
 
 def _money(payment: Payment) -> str:
-    return f"{payment.currency} {payment.amount_cents / 100:,.2f}"
+    charged = f"{payment.currency} {payment.amount_cents / 100:,.2f}"
+    if payment.price_cents and payment.price_currency:
+        return f"{charged} (the plan's price of {format_money(payment.price_cents, payment.price_currency)})"
+    return charged

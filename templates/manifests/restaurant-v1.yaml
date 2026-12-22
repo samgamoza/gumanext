@@ -7,7 +7,7 @@ industries: [restaurant]
 description: Warm, appetizing layout for restaurants, cafes and bakeries.
 theme:
   palette:
-    primary: "#b45309"
+    primary: "#b05109"
     primary_contrast: "#ffffff"
     accent: "#2a1a12"
     background: "#fffdf9"

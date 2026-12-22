@@ -3,27 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { display } from "@/components/landing-font";
+import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/components/business-discovery";
 import { BrandLogo } from "@/components/logo";
 import { cx } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
-
-// Mirrors REQUESTABLE_INDUSTRIES in backend/app/schemas/site_request.py, worded the way owners describe themselves.
-const TRADES: [string, string][] = [
-  ["restaurant", "Restaurant, carinderia or café"],
-  ["beauty", "Salon, spa or barbershop"],
-  ["auto_repair", "Auto repair shop"],
-  ["dental", "Dental clinic"],
-  ["medical_clinic", "Medical clinic"],
-  ["retail", "Store or sari-sari store"],
-  ["construction", "Construction or contractor"],
-  ["plumbing", "Plumbing"],
-  ["electrical", "Electrical services"],
-  ["education", "School or tutorial center"],
-  ["resort", "Resort, inn or pension house"],
-  ["legal", "Law office"],
-  ["accounting", "Accounting or bookkeeping"],
-  ["general", "Something else"],
-];
 
 const field =
   "h-12 w-full rounded-xl border-2 border-cream-200 bg-white px-3.5 text-base text-cocoa-900 placeholder:text-cocoa-600 focus:border-brand-600 focus:outline-none";
@@ -38,12 +21,12 @@ function Label({ htmlFor, children, optional }: { htmlFor: string; children: Rea
 }
 
 interface Form {
-  business_name: string; industry: string; city: string; province: string; services: string;
+  business_name: string; city: string; province: string;
   owner_name: string; owner_email: string; owner_phone: string; website: string;
 }
 
 const EMPTY: Form = {
-  business_name: "", industry: "", city: "", province: "", services: "",
+  business_name: "", city: "", province: "",
   owner_name: "", owner_email: "", owner_phone: "", website: "",
 };
 
@@ -62,21 +45,29 @@ export default function GetStartedPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const [kind, setKind] = useState<DiscoveryValue>(EMPTY_DISCOVERY);
 
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [key]: e.target.value });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!kind.category) {
+      setError("Tell us what your business does, or choose its type from the list.");
+      document.getElementById("business-kind")?.scrollIntoView({ block: "center" });
+      return;
+    }
     setBusy(true); setError("");
     try {
       await api("/public/site-requests", {
         auth: false, timeoutMs: 30_000,
         body: {
-          business_name: form.business_name.trim(), industry: form.industry, city: form.city.trim(),
+          business_name: form.business_name.trim(), category_key: kind.category.key, secondary_keys: kind.secondary,
+          description: kind.description || null, classification_run_id: kind.runId, offerings: kind.offerings,
+          city: form.city.trim(),
           province: form.province.trim() || null, owner_name: form.owner_name.trim(),
           owner_email: form.owner_email.trim(), owner_phone: form.owner_phone.trim() || null,
-          services: form.services.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12),
+          services: kind.offerings.map((o) => o.name).slice(0, 12),
           website: form.website || null,
         },
       });
@@ -90,7 +81,7 @@ export default function GetStartedPage() {
   }
 
   return (
-    <div className={cx(display.variable, "theme-gz min-h-dvh bg-cream-50 text-cocoa-900 selection:bg-mango-300")}>
+    <div className={cx(display.variable, "theme-gn min-h-dvh bg-cream-50 text-cocoa-900 selection:bg-mango-300")}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <BrandLogo />
         <Link href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-cocoa-700 hover:bg-cream-100 hover:text-cocoa-900">
@@ -147,7 +138,7 @@ export default function GetStartedPage() {
               </Link>
               <button
                 type="button"
-                onClick={() => { setSentTo(""); setForm({ ...EMPTY, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
+                onClick={() => { setSentTo(""); setKind(EMPTY_DISCOVERY); setForm({ ...EMPTY, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
                 className="inline-flex h-12 items-center rounded-xl px-4 text-base font-medium text-cocoa-700 ring-1 ring-cream-200 hover:bg-cream-100"
               >
                 Add another business
@@ -163,13 +154,8 @@ export default function GetStartedPage() {
                 <input id="business_name" required minLength={2} maxLength={255} autoComplete="organization"
                   value={form.business_name} onChange={set("business_name")} className={field} />
               </div>
-              <div>
-                <Label htmlFor="industry">Type of business</Label>
-                <select id="industry" required value={form.industry} onChange={set("industry")}
-                  className={cx(field, "pr-10", !form.industry && "text-cocoa-600")}>
-                  <option value="" disabled>Choose one</option>
-                  {TRADES.map(([value, label]) => <option key={value} value={value} className="text-cocoa-900">{label}</option>)}
-                </select>
+              <div id="business-kind">
+                <BusinessDiscovery value={kind} onChange={setKind} businessName={form.business_name} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -182,12 +168,6 @@ export default function GetStartedPage() {
                   <input id="province" maxLength={120} autoComplete="address-level1"
                     value={form.province} onChange={set("province")} className={field} />
                 </div>
-              </div>
-              <div>
-                <Label htmlFor="services" optional>What you offer</Label>
-                <input id="services" aria-describedby="services-hint" value={form.services} onChange={set("services")}
-                  className={field} />
-                <p id="services-hint" className="mt-1.5 text-sm text-cocoa-600">Separate with commas. We&apos;ll suggest some if you leave it empty.</p>
               </div>
             </fieldset>
 

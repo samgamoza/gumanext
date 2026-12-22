@@ -2,7 +2,7 @@
 
 ## Objective
 
-Provide a scalable data foundation for Gumazeus.
+Provide a scalable data foundation for GumaNext.
 
 ---
 

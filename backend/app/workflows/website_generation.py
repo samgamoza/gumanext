@@ -23,6 +23,7 @@ from app.domains.business_profile.industry_catalog import get_industry
 from app.domains.publishing.subdomain import subdomain_candidates
 from app.domains.seo.audit import audit_site
 from app.domains.seo.generator import SeoInput, generate_page_meta, generate_seo
+from app.domains.taxonomy.site_plan import apply_page_plan
 from app.domains.template_management.enums import TemplateStatus
 from app.domains.website_factory.blueprint import (
     BlueprintBusiness,
@@ -42,6 +43,7 @@ from app.services.business_service import ProfileService
 from app.services.entitlements import site_features
 from app.services.providers import providers
 from app.services.support import EventType, record_event
+from app.services.taxonomy_service import TaxonomyService
 from app.services.template_service import TemplateService
 
 REGENERABLE_SOURCES = (ContentSource.TEMPLATE, ContentSource.AI)
@@ -109,6 +111,7 @@ class WebsiteGenerationWorkflow:
             name=business.name, industry=profile.industry, city=business.city, province=business.province,
             address=business.address, phone=business.phone, email=business.email, facebook=business.facebook,
             services=list(profile.services), target_audience=profile.target_audience, brand_tone=profile.brand_tone,
+            country=business.country,
         )
         for key, block in TemplateContentGenerator().blocks(ctx, targets).items():
             kept = {k: rows[key].content[k] for k in ("image", "images") if k in (rows[key].content or {})}
@@ -126,6 +129,7 @@ class WebsiteGenerationWorkflow:
             name=business.name, industry=profile.industry, city=business.city, province=business.province,
             address=business.address, phone=business.phone, email=business.email, facebook=business.facebook,
             services=list(profile.services), target_audience=profile.target_audience, brand_tone=profile.brand_tone,
+            country=business.country,
         )
         for key, block in TemplateContentGenerator().blocks(ctx, missing).items():
             self.db.add(WebsiteContent(website=website, section_key=key, content=block, source=ContentSource.TEMPLATE))
@@ -153,16 +157,22 @@ class WebsiteGenerationWorkflow:
     def _build_blueprint(self, business: Business, profile: BusinessProfile, template: Template,
                          website: Website) -> dict:
         spec = get_industry(profile.industry)
+        # A category the owner or staff confirmed shapes the site: its page names ("Menu", "Rooms and rates")
+        # and its own label ("Bakery", not the "Restaurant" industry it borrows copy from).
+        taxonomy = TaxonomyService(self.db, self.settings)
+        plan = taxonomy.confirmed_plan(business.id)
+        primary = taxonomy.primary(business.id) if plan else None
         return build_blueprint(
             subdomain=website.subdomain,
             business=BlueprintBusiness(
-                name=business.name, industry=profile.industry, industry_label=spec.label,
+                name=business.name, industry=profile.industry,
+                industry_label=primary.node_name if primary else spec.label,
                 city=business.city, province=business.province, address=business.address,
                 phone=business.phone, email=business.email, facebook=business.facebook,
             ),
             template=BlueprintTemplate(
                 slug=template.slug, version=template.version, category=template.category,
-                pages=template.pages, theme=template.theme,
+                pages=apply_page_plan(template.pages, plan), theme=template.theme,
             ),
             services=list(profile.services),
             brand_tone=profile.brand_tone,
@@ -202,7 +212,7 @@ class WebsiteGenerationWorkflow:
             return
         asset = self.assets.library_image(
             industry=profile.industry, category="hero", palette=(template.theme or {}).get("palette", {}),
-            style=template.slug, variety_seed=str(website.business_id),
+            style=template.slug, variety_seed=str(website.business_id), industry_confidence=profile.confidence,
         )
         hero.content = {**hero.content, "image": {"asset_id": str(asset.id), "alt": "", "source": "library"}}
         self.db.flush()
@@ -214,6 +224,7 @@ class WebsiteGenerationWorkflow:
                 address=business.address, phone=business.phone, email=business.email,
                 facebook=business.facebook, services=list(profile.services), keywords=list(profile.keywords),
                 local_keywords=list(profile.local_keywords), site_url=website.url or "",
+                country=business.country or "PH",
             )
         )
         content = {k: row.content for k, row in self.websites.content_map(website.id).items()}

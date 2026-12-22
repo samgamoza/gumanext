@@ -37,6 +37,7 @@ from app.domains.business_discovery.providers.registry import (
     describe_sources,
 )
 from app.domains.business_discovery.sources import RawBusinessRecord
+from app.domains.geo.countries import UnknownCountryError, get_country
 from app.domains.website_factory.jobs import JobKind
 from app.models import Business, DiscoveryRun, FactoryJob, User
 from app.services import lead_compiler
@@ -44,9 +45,10 @@ from app.services.business_service import BusinessService
 from app.services.contact_service import ContactService
 from app.services.enrichment_service import EnrichmentService
 from app.services.job_queue import JobQueue
+from app.services.register_service import RegisterResult, confirm_listings, merge_known
 from app.services.support import SYSTEM, Actor
 
-logger = logging.getLogger("gumazeus.discovery")
+logger = logging.getLogger("gumanext.discovery")
 
 # Tests replace this to route provider traffic through httpx.MockTransport.
 http_client_factory: Callable[[], httpx.Client] = lambda: httpx.Client(timeout=40.0)  # noqa: E731
@@ -61,13 +63,16 @@ def discovery_config(settings: Settings) -> DiscoveryConfig:
         allow_fixture = settings.environment != "production"
     return DiscoveryConfig(google_maps_api_key=settings.google_maps_api_key,
                            overpass_endpoint=settings.overpass_endpoint, user_agent=settings.discovery_user_agent,
-                           allow_fixture=allow_fixture)
+                           allow_fixture=allow_fixture, duckdb_extension_dir=settings.duckdb_extension_dir)
 
 
 def _query_from(payload: dict[str, Any]) -> DiscoveryQuery:
     try:
         return DiscoveryQuery(category=payload.get("category"), city=payload.get("city"),
-                              query=payload.get("query"), limit=int(payload.get("limit", 30)))
+                              query=payload.get("query"), limit=int(payload.get("limit", 30)),
+                              country=get_country(payload.get("country")).code)
+    except UnknownCountryError as exc:
+        raise ValidationFailedError(str(exc)) from exc
     except ValueError as exc:
         raise ValidationFailedError(str(exc)) from exc
 
@@ -81,6 +86,11 @@ class DiscoveryService:
     def sources(self) -> list[SourceDescriptor]:
         return describe_sources(self.config)
 
+    def _covers(self, source: str, country: str) -> None:
+        descriptor = next((s for s in self.sources() if s.id == source), None)
+        if descriptor is not None and descriptor.countries and country not in descriptor.countries:
+            raise ValidationFailedError(f"{descriptor.name} only covers {', '.join(descriptor.countries)}")
+
     def _descriptor(self, source: str) -> SourceDescriptor:
         found = next((s for s in self.sources() if s.id == source), None)
         if found is None:
@@ -93,9 +103,12 @@ class DiscoveryService:
         """Validate now (so the caller gets a clear error), run later on the worker."""
         self._descriptor(source)
         query = _query_from(payload)
+        self._covers(source, query.country)
         job_payload = {"source": source, "category": query.category, "city": query.city, "query": query.query,
-                       "limit": query.limit, "started_by": str(actor.user_id) if actor.user_id else None}
-        key = f"discover:{source}:{(query.category or '').lower()}:{(query.city or '').lower()}:" \
+                       "limit": query.limit, "country": query.country,
+                       "started_by": str(actor.user_id) if actor.user_id else None}
+        key = f"discover:{source}:{query.country}:{(query.category or '').lower()}:" \
+              f"{(query.city or '').lower()}:" \
               f"{(query.query or '').lower()}"
         job = JobQueue(self.db).enqueue(JobKind.DISCOVER_BUSINESSES, job_payload, dedupe_key=key[:255],
                                         max_attempts=1)
@@ -118,12 +131,32 @@ class DiscoveryService:
                 kind = "quota" if isinstance(exc, DiscoveryQuotaExceeded) else "error"
                 logger.warning("discovery %s %s failed (%s): %s", source, query, kind, exc)
                 return businesses.record_failed_run(label, actor, f"{type(exc).__name__}: {exc}")
+            register = self.confirm_norwegian(found, client, actor)
 
-        records, hook = self.import_hook(found, actor)
+        records, hook = self.import_hook(register.items, actor)
         run = businesses.import_records(records, label, actor, on_created=hook)
+        if register.merged:
+            run.total_records += register.merged
+            run.duplicate_count += register.merged
+            self.db.commit()
         logger.info("discovery %s %s: %d found, %d created, %d duplicates", source, query, len(found),
                     run.created_count, run.duplicate_count)
         return run
+
+    def confirm_norwegian(self, found: list[DiscoveredBusiness], client: httpx.Client, actor: Actor, *,
+                          enrichment_tiers: list[str] | None = None,
+                          keep_going: Callable[[int, int], bool] = lambda done, total: True) -> RegisterResult:
+        """Norwegian listings with their register facts, duplicates folded in (app.services.register_service).
+        Listings from other countries pass through."""
+        result = confirm_listings(found, client, self.config.user_agent, keep_going)
+
+        def record_contacts(business: Business, item: DiscoveredBusiness) -> None:
+            records, hook = self.import_hook([item], actor, enrichment_tiers=enrichment_tiers)
+            hook(business, records[0])
+
+        result.items, merged = merge_known(self.db, self.settings, result.items, actor, record_contacts)
+        result.merged += merged
+        return result
 
     def import_hook(self, found: list[DiscoveredBusiness], actor: Actor, *,
                     enrichment_tiers: list[str] | None = None,
@@ -156,6 +189,10 @@ class DiscoveryService:
             if item.phone:
                 observations.append(ContactObservation(
                     ContactKind.PHONE, item.phone, item.source, source_ref=item.place_id,
+                    confidence=DIRECTORY_PHONE_CONFIDENCE, purpose=ContactPurpose.LEAD_QUALIFICATION))
+            if item.email:
+                observations.append(ContactObservation(
+                    ContactKind.EMAIL, item.email, item.source, source_ref=item.place_id,
                     confidence=DIRECTORY_PHONE_CONFIDENCE, purpose=ContactPurpose.LEAD_QUALIFICATION))
             if item.owner:
                 observations.append(ContactObservation(

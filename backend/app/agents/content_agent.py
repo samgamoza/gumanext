@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.agents.base import LLMClient
 from app.domains.business_profile.industry_catalog import get_industry
+from app.domains.geo.countries import country_or_home
 from app.domains.website_factory.content import ContentContext, ContentResult, TemplateContentGenerator
 from app.domains.website_factory.content_quality import (
     PROSE_FIELDS,
@@ -33,13 +34,14 @@ from app.domains.website_factory.content_quality import (
 )
 from app.domains.website_factory.enums import ContentSource
 
-logger = logging.getLogger("gumazeus.ai.content")
+logger = logging.getLogger("gumanext.ai.content")
 
-PROMPT_VERSION = "content-v2"
+PROMPT_VERSION = "content-v3"
 AI_SECTIONS = ("hero", "about", "services", "faq", "cta")
 
-SYSTEM_PROMPT = """You write website copy for small local businesses in the Philippines.
-Write clear, warm, professional English that sounds like the business itself, not like an advertisement.
+SYSTEM_PROMPT = """You write website copy for small local businesses in {country}.
+Write clear, warm, professional English ({spelling} spelling) that sounds like the business itself, not like an
+advertisement.
 Strict rules:
 - Use ONLY the facts provided. If something is unknown, do not guess - invite the reader to contact the business.
 - Never invent: years in business, awards, certifications, licenses, prices, discounts, statistics,
@@ -132,10 +134,20 @@ class QualityThresholds:
     max_spam: int = 10
 
 
+def system_prompt(country_code: str | None) -> str:
+    """The writer's instructions for a business in this country (the home country when not given)."""
+    place = country_or_home(country_code)
+    spelling = "American" if place.code in ("US", "PH", "CA") else "British"
+    name = f"the {place.name}" if place.name.startswith("United") or place.name in ("Philippines", "Netherlands") \
+        else place.name
+    return SYSTEM_PROMPT.format(country=name, spelling=spelling)
+
+
 def _facts(ctx: ContentContext) -> dict[str, Any]:
     spec = get_industry(ctx.industry)
     facts = {
         "business_name": ctx.name, "industry": spec.label, "city": ctx.city, "province": ctx.province,
+        "country": country_or_home(ctx.country).name,
         "address": ctx.address, "has_phone": bool(ctx.phone), "has_email": bool(ctx.email),
         "services": ctx.services or [n for n, _ in spec.services], "target_audience": ctx.target_audience,
         "brand_tone": ctx.brand_tone,
@@ -185,7 +197,7 @@ class LLMContentGenerator:
 
     # --- model calls -----------------------------------------------------------------------
     def _call(self, task: str, model: str, prompt: str, request: dict[str, Any], notes: list[str],
-              system: str | None = SYSTEM_PROMPT) -> dict[str, Any] | None:
+              system: str | None = None) -> dict[str, Any] | None:
         key = cache_key(task, model, request)
         if self.store and (cached := self.store.get(key)) is not None:
             notes.append(f"{task}: cache hit")
@@ -225,7 +237,7 @@ class LLMContentGenerator:
             prompt = (f"FACTS:\n{facts_json}\n\nWrite the \"{key}\" section of the website. "
                       f"Output JSON with exactly this shape:\n{{\"{key}\": {SCHEMA_HINTS[key]}}}")
             draft = self._call("content", self.primary_model, prompt, {"facts": facts, "section": key},
-                               result.notes)
+                               result.notes, system=system_prompt(ctx.country))
             accepted = self._accept(key, _section(draft, key), ctx, result, known)
             if accepted is None:
                 continue

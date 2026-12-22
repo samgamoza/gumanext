@@ -256,7 +256,7 @@ function EditDemo() {
       <div className="mt-4 overflow-hidden rounded-xl bg-[#3a2014] px-5 pb-7 pt-3.5 text-[#fbe7cf]">
         <div className="flex items-center justify-between border-b border-[#fbe7cf]/20 pb-2.5 text-sm">
           <span className="font-semibold">Kusina ni Aling Rosa</span>
-          <span className="rounded-md bg-[#c2571a] px-2.5 py-1 text-xs font-semibold text-white">Call</span>
+          <span className="rounded-md bg-[#b8501a] px-2.5 py-1 text-xs font-semibold text-white">Call</span>
         </div>
         <div className="mt-4 min-h-[2.2em] font-display text-2xl font-bold leading-tight tracking-[-0.01em]">
           {heading || "Your headline"}<span aria-hidden="true" className="gw-caret ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-0.5 bg-mango-400" />
@@ -450,7 +450,7 @@ export default function Home() {
           <section className="mx-auto max-w-6xl px-5 pb-20 lg:pb-28">
             <div className="grid gap-4 lg:grid-cols-2 lg:items-end">
               <h2 className={h2}>Start free. Add more when it pays off.</h2>
-              <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">The free site is yours to keep. Paid plans add your own domain, business email, bookings, a chat assistant and an AI receptionist.</p>
+              <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">The free site is yours to keep. Paid plans add your own domain, business email, bookings, a customer list and an AI chat assistant.</p>
             </div>
             {plansFailed ? (
               <div role="alert" className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-base text-dawn-200">
@@ -503,7 +503,7 @@ export default function Home() {
             <svg aria-hidden="true" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 -z-10 size-full">
               <defs>
                 <linearGradient id="gw-ribbon-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#cf5a47" /><stop offset="1" stopColor="#b63a55" /></linearGradient>
-                <linearGradient id="gw-ribbon-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#cf4a66" /><stop offset="1" stopColor="#7440e6" /></linearGradient>
+                <linearGradient id="gw-ribbon-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#b63a55" /><stop offset="1" stopColor="#7440e6" /></linearGradient>
               </defs>
               <rect width="1200" height="420" fill="#4a1fb0" />
               <path d="M-40 300 C 220 120, 420 120, 640 260 S 1060 420, 1260 180 L 1260 460 L -40 460 Z" fill="url(#gw-ribbon-b)" />
@@ -513,7 +513,7 @@ export default function Home() {
             <h2 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-balance sm:text-5xl">Is your business already on {BRAND}?</h2>
             <div>
               <FindForm />
-              <p className="mt-4 text-base text-white/90">
+              <p className="mt-4 text-base text-white">
                 Not yet?{" "}
                 <Link href="/get-started" className="font-semibold text-white underline decoration-mango-400 decoration-2 underline-offset-4">Get a free website</Link>
               </p>

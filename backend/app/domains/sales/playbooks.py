@@ -26,7 +26,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
+from app.domains.compliance.contact_rules import mentions_ai
 from app.domains.outreach.sequence import MESSAGE_VARIABLES, check_template
 
 TASK_VARIABLES = frozenset({"brand", "business_name", "city"})  # what a call task's title is rendered with
@@ -68,7 +70,8 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
                   "Reply STOP to opt out. -{{ brand }}")},
         # No reaction to the text or the emails after two days: an AI agent calls (needs a dialer).
         {"key": "ai_call", "channel": "ai_call", "when": "no_engagement", "hours": 48,
-         "script": ("You are calling {{ business_name }} in {{ city }} for {{ brand }}. We made them a free website "
+         "script": ("Say at the start that you are an AI assistant calling for {{ brand }}, and offer a call back from "
+                    "a person instead. You are calling {{ business_name }} in {{ city }}. We made them a free website "
                     "from their public listing. Ask for the owner, say it is ready and free to claim, and offer "
                     "to send the link by text or email. If they give an email address, record it. If they ask "
                     "not to be called, mark do not call.")},
@@ -82,6 +85,28 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
          "subject": "{{ business_name }}: the link to your free website",
          "body": ("Hi {{ business_name }},\n\nThank you for taking our call. Here is your website, ready to "
                   "claim for free:\n\n{{ claim_url }}\n\nRegards,\n{{ brand }}")},
+    ],
+}
+
+
+# The English-market email test (founder/email-test-plan.md): two plain emails, no texts, no calls. The footer
+# (sender, postal address, unsubscribe) is added to each email; the day-4 email goes to those who haven't claimed.
+EMAIL_TEST_PLAYBOOK: dict[str, Any] = {
+    "name": "English email test",
+    "max_days": 10,
+    "steps": [
+        {"key": "first", "channel": "email", "when": "enrolled", "hours": 0,
+         "subject": "A website for {{ business_name }} is ready",
+         "body": ("Hi {{ business_name }} team,\n\nI'm {{ sender_name }} at {{ brand }}. We found {{ business_name }} "
+                  "in public business listings and saw it has no website, so we built a draft from that public "
+                  "information.\n\nIt's private. Only people with this link can see it, and nothing is published "
+                  "unless you claim it.\nSee your draft: {{ claim_url }}\n\nClaiming is free. If this isn't for "
+                  "you, ignore this email or use the unsubscribe link below and we won't write again.")},
+        {"key": "reminder", "channel": "email", "when": "not_opened", "ref": "first", "hours": 96,
+         "subject": "Your draft website for {{ business_name }}",
+         "body": ("Hi, a quick reminder: your draft is still waiting at {{ claim_url }}. It's free to claim, and you "
+                  "can change anything afterwards. If it's not useful, just unsubscribe below and that's the last "
+                  "you'll hear from us.")},
     ],
 }
 
@@ -112,6 +137,9 @@ def validate_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise PlaybookError(f"step {key}: an email step needs a subject")
         if channel == "call_task" and not step.get("title"):
             raise PlaybookError(f"step {key}: a call task needs a title")
+        if channel == "ai_call" and not mentions_ai(str(step.get("script") or "")):
+            raise PlaybookError(f"step {key}: an AI call script must tell the agent to say it is an AI assistant "
+                                "at the start of the call (the dialer adds this line anyway)")
         # A template that cannot render would fail for every prospect at send time: refuse it here instead.
         fields = {"call_task": (("title", TASK_VARIABLES),), "sms": (("body", MESSAGE_VARIABLES),),
                   "ai_call": (("script", TASK_VARIABLES),)}.get(
@@ -186,9 +214,10 @@ def decide(step: dict[str, Any], facts: Facts) -> Decision:
     return Decision("fire")
 
 
-def in_quiet_hours(now: datetime, start_hour: int, end_hour: int) -> bool:
-    """Quiet hours in Philippine time; the window may wrap midnight (e.g. 20 → 8)."""
-    hour = now.astimezone(PH_TIME).hour
+def in_quiet_hours(now: datetime, start_hour: int, end_hour: int, tz: str | None = None) -> bool:
+    """Quiet hours in the business's local time (`tz`, an IANA name; Philippine time when not given). The
+    window may wrap midnight (e.g. 20 → 8)."""
+    hour = now.astimezone(ZoneInfo(tz) if tz else PH_TIME).hour
     if start_hour == end_hour:
         return False
     if start_hour < end_hour:

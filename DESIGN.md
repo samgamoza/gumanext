@@ -113,7 +113,7 @@ components:
 
 # Design System: GumaNext
 
-**Scope.** This system covers the public landing page only (`frontend/src/app/page.tsx`, the `.gw-landing` root). The admin dashboard, customer portal and claim pages were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gz` navy scales, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper`, `line`, and the Gumazeus logos). None of those tokens belong to this world, and nothing here describes them. `mango-300` and `mango-400` sit beside the cream and cocoa tokens in the stylesheet but are used by this page and are part of this world.
+**Scope.** This system covers the public landing page only (`frontend/src/app/page.tsx`, the `.gw-landing` root). The admin dashboard, customer portal and claim pages were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gn` navy scales, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper`, `line`, and the GumaNext logos). None of those tokens belong to this world, and nothing here describes them. `mango-300` and `mango-400` sit beside the cream and cocoa tokens in the stylesheet but are used by this page and are part of this world.
 
 ## Overview
 
@@ -220,7 +220,7 @@ Borders are hairlines: white at 10% for rings and dividers on night, night at 10
 - **Quiet button:** used for "Try again": 44px high, 8px radius, mango text, a white 15% ring, hover fill white at 5%.
 
 ### Address field
-The signature input: a 56px Dawn field with 12px radius holding the typed name and a fixed `.gumazeus.io` suffix in Night Line. A label in Dawn Soft sits above it. Focus draws a 2px mango border around the whole field. An empty submit shows a hint below in Mango Light with `role="alert"`. On phones the mango button stacks under the field; from 640px it sits beside it.
+The signature input: a 56px Dawn field with 12px radius holding the typed name and a fixed `.gumanext.dev` suffix in Night Line. A label in Dawn Soft sits above it. Focus draws a 2px mango border around the whole field. An empty submit shows a hint below in Mango Light with `role="alert"`. On phones the mango button stacks under the field; from 640px it sits beside it.
 
 ### Dark input
 Used in the edit demo: 48px high, 8px radius, Night Deep fill, Dawn text, a white 15% ring that becomes a 2px mango ring on focus.
@@ -229,7 +229,7 @@ Used in the edit demo: 48px high, 8px radius, Night Deep fill, Dawn text, a whit
 A Dawn capsule with 16px radius that floats 12px from the top and stays there on scroll. It holds the GumaNext wordmark at 26px high, Night text links (hover fill night at 5%, 8px radius) and the night button. Section links appear from 768px; "Sign in" is always present; the night button appears from 640px.
 
 ### Route (signature component)
-A Night Panel with 24px radius and a hairline ring. Four tabs sit on a 2px Night Line track. Each stop is a 16px ring: mango when reached, Night Muted when not. A solid 16px mango dot with a halo slides to the active stop (0.9s, ease-out-expo). The active label is Dawn at weight 600, the others Dawn Faint. Below a hairline divider, the stop's sentence sits beside the thing that stop produces. The stops advance every 4.2s until the visitor taps one, and do not advance under reduced motion.
+A Night Panel with 24px radius and a hairline ring. Four pill tabs sit on a 2px Night Line track, and a mango line fills the track up to the active stop (0.4s, ease-out-expo). The active pill is filled mango with Night Deep text; reached stops keep a mango ring, unreached ones a Night Line ring with Dawn Quiet text. Below a hairline divider, the stop's sentence sits beside the thing that stop produces. Once in view the stops advance every 7s for one lap and rest on "Live"; a tap or the arrow keys take over at once. They do not advance under reduced motion.
 
 ### Chips and tags
 - **Night chip:** full pill, Night Chip fill, Dawn text at 0.875rem, 6px by 12px padding, hairline ring.
@@ -246,7 +246,7 @@ A Night Panel with 24px radius and a hairline ring. Four tabs sit on a 2px Night
 A Night Deep band between hairlines with one row of trade names in Dawn Quiet, separated by 6px Ribbon Coral dots, scrolling over 48s and fading out at both edges. It pauses on hover and stands still under reduced motion.
 
 ### Closing band
-A 32px-radius band filled with a 120-degree gradient (#b63a55 to #7a2f9f to #4a1fb0), holding a headline and the address field again. These three stops are darker than the ribbon tokens so white and Dawn text stay readable on them.
+A 32px-radius band holding a headline and the address field again, over an SVG of the logo's ribbon: a #4a1fb0 ground, a low wave from #b63a55 to ribbon violet, and from 1024px two more ribbon folds (#cf5a47 to #b63a55, and #8a2f6a at 55%). The wave's rose end is #b63a55, darker than `ribbon-rose`, because the "Not yet?" line sits on it on phones; white text there measures about 5.6:1.
 
 ### Motion
 One easing curve, ease-out-expo (`cubic-bezier(0.16, 1, 0.3, 1)`), for everything that arrives or moves. Entrances rise 8px from a 3px blur over 0.7s, staggered 70ms in a group. The hero plays one 11s loop: the bubble arrives, a mango ring taps the link, and the site opens from the link's preview to fill the phone. All animation is gated behind `prefers-reduced-motion: no-preference`; the resting state is the message with its link preview.

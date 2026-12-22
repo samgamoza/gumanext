@@ -20,6 +20,7 @@ from app.services.notifications import HttpSmsSender
 from app.services.outbound_engine import OutboundEngine, run_outbound_job
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
+from app.services.support import SYSTEM
 from app.services.suppression_scrub import scrub
 from app.workers.factory_worker import FactoryWorker
 
@@ -35,6 +36,9 @@ def worker(session_factory, settings):
 def engine_settings(settings, monkeypatch):
     monkeypatch.setattr(settings, "outbound_quiet_hours_start", 0)  # no quiet hours unless a test sets them
     monkeypatch.setattr(settings, "outbound_quiet_hours_end", 0)
+    # Emails to a business abroad name their sender and give a postal address (the gate is tested on its own).
+    monkeypatch.setattr(settings, "sender_name", "Sam Sender")
+    monkeypatch.setattr(settings, "sender_postal_address", "1 Example Street, Springfield, USA")
     return settings
 
 
@@ -355,10 +359,10 @@ def test_the_http_gateway_sender_posts_the_text_and_raises_on_refusal(settings, 
 
     monkeypatch.setattr(settings, "sms_gateway_url", "https://sms.example.test/send")
     monkeypatch.setattr(settings, "sms_gateway_token", "key")
-    monkeypatch.setattr(settings, "sms_sender_id", "Gumazeus")
+    monkeypatch.setattr(settings, "sms_sender_id", "GumaNext")
     sender = HttpSmsSender(settings, httpx.Client(transport=httpx.MockTransport(handler)))
     sender.send("639175550102", "hello")
-    assert seen == [("Bearer key", {"to": "+639175550102", "message": "hello", "sender": "Gumazeus"})]
+    assert seen == [("Bearer key", {"to": "+639175550102", "message": "hello", "sender": "GumaNext"})]
     with pytest.raises(httpx.HTTPStatusError):
         sender.send("639175550102", "hello")
 
@@ -379,4 +383,55 @@ def test_messages_carry_the_brand_name_from_one_setting(client, published_site, 
     tick(db, engine_settings)
     intro = providers.email.outbox[-1]
     assert BRAND == "GumaNext" and f"Regards,\n{BRAND}" in intro.text
-    assert "{{" not in intro.text and "GumaWeb" not in intro.text and "Gumazeus" not in intro.text
+    assert "{{" not in intro.text and "GumaWeb" not in intro.text
+
+
+# --- Country contact rules (app.domains.compliance.contact_rules) ------------------------------------------
+def _move(db, published_site, country: str, sole_trader: bool | None = None) -> Business:
+    business = db.get(Business, uuid.UUID(published_site["business"]["id"]))
+    business.country, business.sole_trader = country, sole_trader
+    db.commit()
+    return business
+
+
+def test_a_european_business_is_not_emailed_until_it_has_consented(client, published_site, engine_settings, db):
+    from app.domains.compliance.contact_rules import ConsentSource, ContactChannel
+    from app.services.contact_policy_service import ContactPolicyService
+
+    business = _move(db, published_site, "DE")
+    before = len(providers.email.outbox)
+    stats = tick(db, engine_settings)
+    assert stats["enrolled"] == 1 and stats["sent"] == 0 and stats["held_for_consent"] >= 1
+    assert len(providers.email.outbox) == before
+    assert "intro" not in (enrollment(db).steps_done or {})  # waiting, not skipped: it can still go out
+
+    ContactPolicyService(db).record_consent(business, ContactChannel.EMAIL, ConsentSource.STAFF_RECORDED, SYSTEM,
+                                            evidence="Owner asked by email on 2026-12-21 for the link.")
+    db.commit()
+    assert tick(db, engine_settings, hours=1)["sent"] == 1
+    assert providers.email.outbox[-1].subject == "Your website is ready, Santos Plumbing Services"
+
+
+def test_a_reviewed_rule_lets_a_company_be_emailed(client, admin_headers, published_site, engine_settings, db):
+    _move(db, published_site, "NO", sole_trader=False)
+    reviewed = client.put("/api/v1/compliance/contact-rules/NO/email/company",
+                          json={"rule": "allowed", "note": "Checked with counsel"}, headers=admin_headers)
+    assert reviewed.status_code == 200, reviewed.text
+    assert tick(db, engine_settings)["sent"] == 1
+
+
+def test_a_us_business_waits_until_it_is_a_decent_hour_everywhere_it_might_be(client, admin_headers, published_site,
+                                                                              settings, monkeypatch, db):
+    monkeypatch.setattr(settings, "outbound_quiet_hours_start", 20)
+    monkeypatch.setattr(settings, "outbound_quiet_hours_end", 8)
+    monkeypatch.setattr(settings, "sender_name", "Sam Sender")
+    monkeypatch.setattr(settings, "sender_postal_address", "1 Example Street, Springfield, USA")
+    business = _move(db, published_site, "US", sole_trader=False)
+    client.put("/api/v1/compliance/contact-rules/US/email/company", json={"rule": "allowed"}, headers=admin_headers)
+    morning = BASE[0].replace(hour=15, minute=0) + timedelta(days=1)  # 10:00 in New York, 05:00 in Honolulu
+    first = tick(db, settings, base=morning)
+    assert first["sent"] == 0 and first["deferred"] >= 1  # its state isn't known
+    db.refresh(business)
+    business.province = "New York"
+    db.commit()
+    assert tick(db, settings, hours=1, base=morning)["sent"] == 1

@@ -26,6 +26,13 @@ class BusinessBase(BaseModel):
     google_business_url: str | None = Field(None, max_length=500)
     latitude: float | None = Field(None, ge=-90, le=90)
     longitude: float | None = Field(None, ge=-180, le=180)
+    country: str | None = Field(None, min_length=2, max_length=2)  # None: the home country (PH)
+    registry_id: str | None = Field(None, max_length=64)
+    legal_form: str | None = Field(None, max_length=32)
+    sole_trader: bool | None = None
+    activity_code: str | None = Field(None, max_length=16)
+    source_license: str | None = Field(None, max_length=120)
+    registry_match: str | None = Field(None, max_length=16)
 
 
 class BusinessCreate(BusinessBase):
@@ -57,6 +64,11 @@ class BusinessRead(ORMModel):
     city: str | None
     province: str | None
     country: str
+    sole_trader: bool | None = None
+    registry_id: str | None = None
+    source_license: str | None = None
+    registry_match: str | None = None
+    legal_form: str | None = None
     phone: str | None
     email: str | None
     website: str | None
@@ -130,6 +142,7 @@ class DiscoverySourceRead(BaseModel):
     configured: bool
     billed: bool
     note: str | None = None
+    countries: list[str] | None = None  # the only countries it covers; None: any
 
 
 class DiscoverRequest(BaseModel):
@@ -138,6 +151,7 @@ class DiscoverRequest(BaseModel):
     city: str | None = Field(None, max_length=120, description='e.g. "Cebu City"')
     query: str | None = Field(None, max_length=200, description="free text; overrides category/city where supported")
     limit: int = Field(30, ge=1, le=500)
+    country: str | None = Field(None, min_length=2, max_length=2)  # None: the home country (PH)
 
 
 class BusinessContactRead(ORMModel):
@@ -178,6 +192,12 @@ class CampaignWrite(BaseModel):
     enrichment_tiers: list[str] | None = Field(None, description="None: every enabled tier; []: no enrichment")
     target: int = Field(100, ge=1, le=5000, description="stop once this many unique businesses are found")
     per_query: int = Field(50, ge=1, le=500)
+    country: str = Field("PH", min_length=2, max_length=2,
+                         description="ISO 3166-1 alpha-2, from GET /discovery/countries")
+
+
+class CampaignCurrency(BaseModel):
+    currency: str | None = Field(None, min_length=3, max_length=3, description="None: follow the default currency")
 
 
 class CampaignRead(ORMModel):
@@ -190,6 +210,8 @@ class CampaignRead(ORMModel):
     enrichment_tiers: list[str] | None
     target: int
     per_query: int
+    country: str
+    currency: str | None  # of the plan prices shown to the businesses it finds; None: the default currency
     created_by: uuid.UUID | None
     created_at: datetime
     updated_at: datetime

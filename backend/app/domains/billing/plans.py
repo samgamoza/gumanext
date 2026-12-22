@@ -1,7 +1,7 @@
 """Plan catalog and entitlements (02-business-model, 14-monetization).
 
-Prices are placeholders pending commercial sign-off; they live in the `plans`
-table so they can change without a deploy.
+The prices here are the starting ones, and placeholders pending commercial sign-off. An admin changes them in
+Settings; seeding again never overwrites a saved price. Where they come from: founder/pricing.md.
 """
 
 from __future__ import annotations
@@ -18,23 +18,30 @@ _PROFESSIONAL = {**_FREE, "custom_domain": True, "business_email": True, "presen
                  "seo": "advanced", "analytics": True, "storage_mb": 2000, "max_pages": 15}
 _BUSINESS = {**_PROFESSIONAL, "crm": True, "booking": True, "lead_management": True, "customer_database": True,
              "lead_intelligence": True, "automation": True, "integrations": True,
-             "mailboxes": 20, "storage_mb": 10000, "max_pages": 30}
-_AI = {**_BUSINESS, "ai_chatbot": True, "ai_content_writer": True, "knowledge_base": True, "lead_assistant": True,
-       "storage_mb": 20000, "max_pages": 50}
-_VOICE = {**_AI, "voice_receptionist": True, "appointment_booking": True, "call_routing": True,
+             "ai_chatbot": True, "ai_content_writer": True, "knowledge_base": True, "lead_assistant": True,
+             "mailboxes": 20, "storage_mb": 20000, "max_pages": 50}
+_VOICE = {**_BUSINESS, "voice_receptionist": True, "appointment_booking": True, "call_routing": True,
           "call_summaries": True, "storage_mb": 50000, "max_pages": 100}
 
+# Offered: Free, Professional and Business. The other two stay so that whoever has one keeps it:
+# AI was merged into Business, and Voice AI waits until a phone line is connected (docs/SYSTEM_ARCHITECTURE.md 12.4)
+# and its minutes are limited. To offer Voice AI, set its `is_active` to True.
 PLAN_CATALOG: list[dict[str, Any]] = [
-    {"code": PlanCode.FREE, "name": "Free", "price_monthly_cents": 0, "sort_order": 0,
-     "description": "Hosted website on a gumazeus.io address.", "features": _FREE},
-    {"code": PlanCode.PROFESSIONAL, "name": "Professional", "price_monthly_cents": 49900, "sort_order": 1,
-     "description": "Custom domain, business email, analytics, advanced SEO and the full presence kit.",
+    {"code": PlanCode.FREE, "name": "Free", "price_monthly_cents": 0, "sort_order": 0, "is_active": True,
+     "description": "Hosted website on a free GumaNext address.", "features": _FREE},
+    {"code": PlanCode.PROFESSIONAL, "name": "Professional", "price_monthly_cents": 64900, "other_prices": {"USD": 1000},
+     "sort_order": 1, "is_active": True,
+     "description": "Connect your own domain, with business email, analytics, advanced SEO and the full presence kit.",
      "features": _PROFESSIONAL},
-    {"code": PlanCode.BUSINESS, "name": "Business Plus", "price_monthly_cents": 149900, "sort_order": 2,
-     "description": "CRM, booking, lead scoring, automations and integrations.", "features": _BUSINESS},
-    {"code": PlanCode.AI, "name": "AI", "price_monthly_cents": 299900, "sort_order": 3,
-     "description": "AI chatbot, AI content writer and knowledge base.", "features": _AI},
-    {"code": PlanCode.VOICE_AI, "name": "Voice AI", "price_monthly_cents": 499900, "sort_order": 4,
+    {"code": PlanCode.BUSINESS, "name": "Business", "price_monthly_cents": 184900, "other_prices": {"USD": 2900},
+     "sort_order": 2, "is_active": True,
+     "description": "Bookings, customer list, automatic follow-ups, and an AI chat assistant that answers questions "
+                    "on your website.", "features": _BUSINESS},
+    {"code": PlanCode.AI, "name": "AI", "price_monthly_cents": 299900, "other_prices": {"USD": 4700},
+     "sort_order": 3, "is_active": False,
+     "description": "AI chatbot, AI content writer and knowledge base.", "features": _BUSINESS},
+    {"code": PlanCode.VOICE_AI, "name": "Voice AI", "price_monthly_cents": 499900, "other_prices": {"USD": 7900},
+     "sort_order": 4, "is_active": False,
      "description": "AI receptionist with call routing and summaries.", "features": _VOICE},
 ]
 

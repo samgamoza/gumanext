@@ -7,7 +7,7 @@ industries: [dental]
 description: Friendly, airy layout with a large hero image for dental clinics.
 theme:
   palette:
-    primary: "#0284c7"
+    primary: "#0275b1"
     primary_contrast: "#ffffff"
     accent: "#0c2a3f"
     background: "#ffffff"

@@ -56,6 +56,20 @@ def theme_css_variables(theme: dict[str, Any]) -> str:
     return ":root{" + "".join(lines) + "}"
 
 
+def display_phone(value: str | None) -> str | None:
+    """A stored number (digits with country code) written the way customers dial it.
+
+    Philippine mobiles become local form, `639171234567` -> `0917 123 4567`; anything else is shown in
+    international form. The `tel:` link always uses the `tel` filter, so dialling is unchanged."""
+    if not value or not str(value).isdigit():
+        return value
+    v = str(value)
+    if len(v) == 12 and v.startswith("639"):
+        local = "0" + v[2:]
+        return f"{local[:4]} {local[4:7]} {local[7:]}"
+    return "+" + v
+
+
 class SiteRenderer:
     def __init__(self, templates_dir: Path) -> None:
         self.templates_dir = templates_dir
@@ -69,6 +83,7 @@ class SiteRenderer:
         # Who made the site, for the claim banner and footer: one setting, never typed into a template.
         self.env.globals.update(brand=BRAND, brand_url=f"https://{get_settings().public_site_domain}")
         self.env.filters["tel"] = lambda v: "+" + v if v and str(v).isdigit() else v
+        self.env.filters["phone"] = display_phone
 
     def available_components(self) -> set[tuple[str, str]]:
         root = self.templates_dir / "components"

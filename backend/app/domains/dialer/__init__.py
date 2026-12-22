@@ -1,6 +1,6 @@
 """Outbound dialer seam (docs/OUTREACH_DIALER_BRIDGE_PLAN.md).
 
-Gumazeus decides *who* is worth calling; a dialer decides whether and when a call may happen, places it with its
+GumaNext decides *who* is worth calling; a dialer decides whether and when a call may happen, places it with its
 AI or human agents, and reports what happened. This module fixes the shape of that conversation. The adapters
 (`VicidialDialer`, `GumaDialDialer`) live in `app/services/dialers.py` and are chosen with `DIALER_PROVIDER`.
 
@@ -47,6 +47,7 @@ class DialerContact:
     first_name: str | None = None
     timezone: str | None = "Asia/Manila"
     score: int | None = None  # an ordering hint for the dialer, never permission to call
+    calling_code: str | None = None  # the number's country calling code ("47"); None: the home country's
     dossier: dict[str, Any] = field(default_factory=dict)  # siteUrl, claimUrl, industry, city, reasons
 
 
@@ -72,6 +73,9 @@ class DialerEvent:
     phone_e164: str | None = None
     lead_code: str | None = None  # the `DialerContact.lead_code` this is about, when the dialer returns it
     approved: bool | None = None  # contact.reviewed
+    # Channels the person on the call explicitly agreed to be contacted on ("ai_call", "email", ...), as the
+    # agent recorded it. Only this records consent to AI calls; a callback request alone does not.
+    consented_channels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -101,7 +105,7 @@ class Dialer(Protocol):
 
 
 class NullDialer:
-    """No dialer connected: Gumazeus works exactly as before; calls are logged by hand in the sales CRM."""
+    """No dialer connected: GumaNext works exactly as before; calls are logged by hand in the sales CRM."""
 
     name = "none"
     pulls_outcomes = False
@@ -116,11 +120,11 @@ class NullDialer:
         return OutcomePage(events=[], next_cursor=cursor)  # nothing to sync: the outcome job is a no-op
 
     def push_suppressions(self, phones_e164: list[str], reason: str) -> None:
-        return None  # nowhere to forward to; Gumazeus's own suppression list still applies
+        return None  # nowhere to forward to; GumaNext's own suppression list still applies
 
 
 def to_e164(phone: str | None) -> str | None:
-    """Gumazeus stores phones as digits ("639171234567"); dialers need E.164 ("+639171234567")."""
+    """GumaNext stores phones as digits ("639171234567"); dialers need E.164 ("+639171234567")."""
     if not phone:
         return None
     digits = "".join(ch for ch in phone if ch.isdigit())

@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { useUser } from "@/components/auth-guard";
 import { PageHeader } from "@/components/page-header";
-import { Alert, Badge, Button, Card, Empty, Field, Input, Table, Td, Textarea, cx } from "@/components/ui";
+import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Table, Td, Textarea, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
-import type { DiscoveryCampaign, DiscoveryRun, DiscoverySourceInfo, EnrichmentTierInfo } from "@/lib/types";
+import type { BillingSettings, CampaignCountry, DiscoveryCampaign, DiscoveryRun, DiscoverySourceInfo, EnrichmentTierInfo } from "@/lib/types";
 
 type EnrichMode = "all" | "custom" | "none";
 
@@ -20,17 +21,34 @@ interface FormState {
   tiers: string[];
   target: string;
   perQuery: string;
+  country: string;
+  /** "" follows the default currency. */
+  currency: string;
 }
 
 const EMPTY: FormState = {
   id: null, name: "", description: "", cities: "", categories: "", sources: ["osm"], enrichMode: "all", tiers: [],
-  target: "100", perQuery: "50",
+  target: "100", perQuery: "50", country: "PH", currency: "",
+};
+
+/** Example cities per country, so the box shows the names the sources expect. */
+const CITY_EXAMPLES: Record<string, string> = {
+  PH: "Cebu City\nAngeles City", BE: "Brussel\nAntwerpen\nGent", NO: "Oslo\nBergen\nTrondheim",
+  CH: "Zürich\nBern\nGenève", DE: "München\nHamburg\nKöln", GB: "Manchester\nLeeds", IE: "Dublin\nCork",
+  FR: "Lyon\nLille", NL: "Utrecht\nRotterdam", US: "Austin, Texas\nSpringfield, Illinois",
+  CA: "Hamilton, Ontario\nHalifax, Nova Scotia", AU: "Geelong, Victoria\nNewcastle, New South Wales",
+  NZ: "Auckland\nHamilton",
 };
 
 const ACTIVE = new Set(["queued", "running"]);
 const CATEGORY_LABEL: Record<string, string> = { directory: "Directories", registry: "Registries", test: "Test data" };
 
 /** "Cebu City, Davao City" or one per line -> ["Cebu City", "Davao City"]. */
+/** Abroad a comma belongs to the place ("Austin, Texas"), so only a new line starts another one. */
+function splitCities(text: string, country: string): string[] {
+  return country === "PH" ? splitList(text) : text.split(/[\n;]/).map((s) => s.trim()).filter(Boolean);
+}
+
 function splitList(text: string): string[] {
   return text.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
 }
@@ -40,7 +58,8 @@ function toForm(c: DiscoveryCampaign): FormState {
     id: c.id, name: c.name, description: c.description ?? "", cities: c.cities.join("\n"),
     categories: c.categories.join("\n"), sources: c.sources,
     enrichMode: c.enrichment_tiers === null ? "all" : c.enrichment_tiers.length ? "custom" : "none",
-    tiers: c.enrichment_tiers ?? [], target: String(c.target), perQuery: String(c.per_query),
+    tiers: c.enrichment_tiers ?? [], target: String(c.target), perQuery: String(c.per_query), country: c.country,
+    currency: c.currency ?? "",
   };
 }
 
@@ -74,9 +93,16 @@ function RunProgress({ run, onCancel, busy }: { run: DiscoveryRun; onCancel?: ()
         <div><dt className="text-xs text-stone-500">Without a website</dt><dd className="tabular-nums">{p.prospects ?? 0}</dd></div>
         <div><dt className="text-xs text-stone-500">Imported</dt><dd className="tabular-nums">{run.created_count} new · {run.duplicate_count} dup</dd></div>
       </dl>
+      {p.register && (
+        <p className="text-sm text-stone-600">
+          Norway&apos;s register: {p.register.confirmed} of {p.register.checked} listings confirmed
+          {p.register.closed > 0 && ` · ${p.register.closed} closed or bankrupt, left out`}
+          {p.register.merged > 0 && ` · ${p.register.merged} joined to a business already found`}
+        </p>
+      )}
       {(p.warnings?.length ?? 0) > 0 && (
         <details className="text-sm">
-          <summary className="cursor-pointer text-amber-800">{p.warnings!.length} quer{p.warnings!.length === 1 ? "y" : "ies"} failed (the sweep carried on)</summary>
+          <summary className="cursor-pointer text-amber-800">{p.warnings!.length} problem{p.warnings!.length === 1 ? "" : "s"} (the sweep carried on)</summary>
           <ul className="mt-2 space-y-1 font-mono text-xs text-stone-600">{p.warnings!.map((w, i) => <li key={i}>{w}</li>)}</ul>
         </details>
       )}
@@ -114,6 +140,8 @@ export default function DiscoveryPage() {
   const [campaigns, setCampaigns] = useState<DiscoveryCampaign[] | null>(null);
   const [sources, setSources] = useState<DiscoverySourceInfo[]>([]);
   const [tiers, setTiers] = useState<EnrichmentTierInfo[]>([]);
+  const [countries, setCountries] = useState<CampaignCountry[]>([]);
+  const [billing, setBilling] = useState<BillingSettings | null>(null);
   const [form, setForm] = useState<FormState | null>(null);
   const [history, setHistory] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "red" | "green"; text: string } | null>(null);
@@ -124,6 +152,8 @@ export default function DiscoveryPage() {
     load();
     api<DiscoverySourceInfo[]>("/businesses/discovery-sources").then(setSources);
     api<EnrichmentTierInfo[]>("/businesses/enrichment-tiers").then(setTiers);
+    api<CampaignCountry[]>("/discovery/countries").then(setCountries);
+    api<BillingSettings>("/billing/settings").then(setBilling);
   }, [load]);
 
   const active = campaigns?.find((c) => c.last_run && ACTIVE.has(c.last_run.status));
@@ -152,22 +182,33 @@ export default function DiscoveryPage() {
     run("save", async () => {
       const body = {
         name: form.name.trim(), description: form.description.trim() || null,
-        cities: splitList(form.cities), categories: splitList(form.categories), sources: form.sources,
+        cities: splitCities(form.cities, form.country), categories: splitList(form.categories), sources: form.sources,
         enrichment_tiers: form.enrichMode === "all" ? null : form.enrichMode === "none" ? [] : form.tiers,
-        target: Number(form.target), per_query: Number(form.perQuery),
+        target: Number(form.target), per_query: Number(form.perQuery), country: form.country,
       };
       const saved = form.id
         ? await api<DiscoveryCampaign>(`/discovery/campaigns/${form.id}`, { method: "PUT", body })
         : await api<DiscoveryCampaign>("/discovery/campaigns", { body });
+      if (form.currency !== (saved.currency ?? "")) {
+        setForm({ ...form, id: saved.id }); // if this second step fails, saving again must not add another campaign
+        await api(`/discovery/campaigns/${saved.id}/currency`, { method: "PUT", body: { currency: form.currency || null } });
+      }
       setForm(null);
       return `Saved “${saved.name}”.`;
     });
   };
 
   const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const planned = form ? splitList(form.cities).length * splitList(form.categories).length * form.sources.length : 0;
+  const planned = form ? splitCities(form.cities, form.country).length * splitList(form.categories).length * form.sources.length : 0;
+  const covers = (s: DiscoverySourceInfo, code: string) => !s.countries || s.countries.includes(code);
+  const country = countries.find((c) => c.code === form?.country);
+  const currencyName = (code: string) => billing?.currencies.find((c) => c.code === code)?.name ?? code;
+  const currencyOn = (code: string) => billing?.currencies.some((c) => c.code === code && c.enabled) ?? false;
+  const pickCountry = (code: string) => form && setForm({
+    ...form, country: code, sources: form.sources.filter((id) => sources.some((s) => s.id === id && covers(s, code))),
+  });
   const groups = Object.entries(
-    sources.reduce<Record<string, DiscoverySourceInfo[]>>((acc, s) => ({ ...acc, [s.category]: [...(acc[s.category] ?? []), s] }), {}),
+    sources.filter((s) => !form || covers(s, form.country)).reduce<Record<string, DiscoverySourceInfo[]>>((acc, s) => ({ ...acc, [s.category]: [...(acc[s.category] ?? []), s] }), {}),
   );
 
   return (
@@ -175,7 +216,12 @@ export default function DiscoveryPage() {
       <PageHeader
         title="Discovery"
         description="Saved sweeps that find businesses across cities and categories. One sweep runs at a time; results land in Businesses."
-        actions={canEdit && <Button onClick={() => setForm(form ? null : EMPTY)}>{form ? "Close" : "New campaign"}</Button>}
+        actions={canEdit && (
+          <>
+            <Link href="/admin/discovery/vendor-check" className="inline-flex h-10 items-center rounded-lg border border-line bg-white px-4 text-sm font-medium hover:bg-stone-50 max-sm:h-11">Check a data vendor</Link>
+            <Button onClick={() => setForm(form ? null : EMPTY)}>{form ? "Close" : "New campaign"}</Button>
+          </>
+        )}
       />
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
 
@@ -196,11 +242,33 @@ export default function DiscoveryPage() {
             <Field label="Description" hint="Optional: who it is for, how often to run it.">
               <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </Field>
-            <Field label="Cities" hint="One per line, or comma-separated.">
-              <Textarea rows={4} required value={form.cities} placeholder={"Cebu City\nAngeles City"}
+            <Field label="Country" hint="Where to look. Phone numbers, calling hours and contact rules follow it.">
+              <Select value={form.country} onChange={(e) => pickCountry(e.target.value)}>
+                {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+              </Select>
+            </Field>
+            {country?.needs_review ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-stone-700">
+                <div className="font-medium text-ink">Contact rules for {country.name}: {country.rules_reviewed} of {country.rules_total} reviewed</div>
+                <p className="mt-1">
+                  Sweeps find and score businesses straight away. Emails, texts and calls wait: a rule nobody has reviewed needs
+                  each business&apos;s consent first.{" "}
+                  {country.ai_calls === "landline"
+                    ? "Without consent, an AI agent may only ever call a confirmed business landline."
+                    : country.ai_calls === "review"
+                      ? "That includes AI calls: get legal advice before allowing them here."
+                      : "An AI agent only ever calls a business that has agreed to it."}
+                </p>
+                <Link href={`/admin/contact-rules?country=${country.code}`} className="mt-2 inline-flex min-h-9 items-center font-medium text-brand-700 underline underline-offset-2">
+                  Review {country.name}&apos;s contact rules
+                </Link>
+              </div>
+            ) : <div />}
+            <Field label="Cities" hint={form.country === "PH" ? "One per line, or comma-separated." : country?.has_regions ? "One per line, with the state or province: Austin, Texas." : country?.european ? "One per line, with the local name (München) or the English one (Munich)." : "One per line."}>
+              <Textarea rows={4} required value={form.cities} placeholder={CITY_EXAMPLES[form.country] ?? "Capital city\nAnother city"}
                 onChange={(e) => setForm({ ...form, cities: e.target.value })} />
             </Field>
-            <Field label="Categories" hint="One per line, e.g. dental clinic, bakery, plumbing.">
+            <Field label="Categories" hint="One per line, e.g. dental clinic, bakery, plumbing. A business register also takes an activity code, e.g. 10.71.">
               <Textarea rows={4} required value={form.categories} placeholder={"dental clinic\nbakery"}
                 onChange={(e) => setForm({ ...form, categories: e.target.value })} />
             </Field>
@@ -253,10 +321,19 @@ export default function DiscoveryPage() {
               <Field label="Stop after" hint="Unique businesses found.">
                 <Input type="number" min={1} max={5000} required value={form.target} onChange={(e) => setForm({ ...form, target: e.target.value })} />
               </Field>
-              <Field label="Results per query">
+              <Field label="Results per query" hint="Up to 500.">
                 <Input type="number" min={1} max={500} required value={form.perQuery} onChange={(e) => setForm({ ...form, perQuery: e.target.value })} />
               </Field>
             </div>
+            {user.role === "admin" && billing && (
+              <Field label="Plan prices in" hint="What the businesses this campaign finds see and pay in.">
+                <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
+                  <option value="">Default ({currencyName(form.country === "PH" ? billing.default_currency : billing.abroad_currency)})</option>
+                  {billing.currencies.filter((c) => c.enabled).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                  {form.currency && !currencyOn(form.currency) && <option value={form.currency}>{currencyName(form.currency)} (off, using the default)</option>}
+                </Select>
+              </Field>
+            )}
             <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
               <Button type="submit" busy={busy === "save"} disabled={!form.sources.length}>Save campaign</Button>
               <span className="text-sm text-stone-500">
@@ -277,7 +354,7 @@ export default function DiscoveryPage() {
               <Fragment key={c.id}>
                 <tr>
                   <Td>
-                    <div className="font-medium">{c.name}</div>
+                    <div className="flex items-center gap-2 font-medium">{c.name}<Badge tone="gray">{countries.find((x) => x.code === c.country)?.name ?? c.country}</Badge>{c.currency && currencyOn(c.currency) && <Badge tone="gray">{c.currency}</Badge>}</div>
                     <div className="max-w-md truncate text-xs text-stone-500" title={`${c.cities.join(", ")} × ${c.categories.join(", ")}`}>
                       {c.cities.join(", ")} × {c.categories.join(", ")} · stop at {c.target}
                     </div>
@@ -288,6 +365,7 @@ export default function DiscoveryPage() {
                       <div className="flex flex-col gap-1">
                         <span className="flex items-center gap-2"><Badge>{c.last_run.status}</Badge>{when(c.last_run.started_at)}</span>
                         <span>{c.last_run.progress.found ?? 0} found · {c.last_run.created_count} new</span>
+                        {c.last_run.progress.register && <span>{c.last_run.progress.register.confirmed} confirmed in Norway&apos;s register</span>}
                       </div>
                     ) : "Never run"}
                   </Td>

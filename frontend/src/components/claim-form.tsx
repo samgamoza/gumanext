@@ -252,7 +252,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
                 <div className="relative">
                   <input id={id} aria-describedby={describedBy} className={cx(input, "pr-20")} type={showPassword ? "text" : "password"} required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}
-                    className="gw-press absolute inset-y-0 right-1 my-1 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                    className="gw-press absolute inset-y-0 right-1 my-0.5 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>

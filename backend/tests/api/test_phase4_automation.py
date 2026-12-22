@@ -9,10 +9,17 @@ import pytest
 from sqlalchemy import text as text_sql
 
 from app.domains.integrations.webhooks import verify
-from app.models import Appointment, AutomationRun, Contact, WebhookDelivery
+from app.models import Appointment, AutomationRun, Contact, Plan, WebhookDelivery
 from app.services.automation_service import AutomationService
 from app.services.providers import providers
 from app.workers.factory_worker import FactoryWorker
+
+
+@pytest.fixture(autouse=True)
+def _voice_ai_on_sale(seeded, db) -> None:
+    """Voice AI is not offered yet (domains/billing/plans.py). What it does is still tested, as if it were."""
+    db.get(Plan, "voice_ai").is_active = True
+    db.commit()
 
 
 def _owner(client, published_site, plan="business"):
@@ -156,7 +163,7 @@ def test_signed_webhooks_with_retries(public_dns, client, published_site, worker
                        json={"url": "ftp://internal/x", "events": ["lead.captured"]})
     assert ssrf.status_code == 422
     endpoint = client.post("/api/v1/customer/integrations/webhooks", headers=headers,
-                           json={"url": "http://hooks.example.com/gumazeus", "events": ["lead.captured"]}).json()
+                           json={"url": "http://hooks.example.com/gumanext", "events": ["lead.captured"]}).json()
     secret = client.get(f"/api/v1/customer/integrations/webhooks/{endpoint['id']}/secret", headers=headers).json()
 
     _lead(client, published_site["website"]["subdomain"], name="Rosa", email="rosa@example.ph")
@@ -174,8 +181,8 @@ def test_signed_webhooks_with_retries(public_dns, client, published_site, worker
     assert delivery["status"] == "delivered" and delivery["attempts"] == 2
 
     last = received[-1]
-    assert last.headers["Gumazeus-Event"] == "lead.captured"
-    assert verify(secret["secret"], last.content, last.headers["Gumazeus-Signature"])
+    assert last.headers["GumaNext-Event"] == "lead.captured"
+    assert verify(secret["secret"], last.content, last.headers["GumaNext-Signature"])
     payload = json.loads(last.content)
     assert payload["type"] == "lead.captured" and payload["data"]["contact"]["email"] == "rosa@example.ph"
 
@@ -192,7 +199,7 @@ def test_api_keys_scopes_and_lifecycle(client, published_site):
     created = client.post("/api/v1/customer/integrations/api-keys", headers=headers,
                           json={"name": "Guma One sync", "read_only": True}).json()
     key = created["key"]
-    assert key.startswith("gz_live_") and created["prefix"] == key[:12]
+    assert key.startswith("gn_live_") and created["prefix"] == key[:12]
     listed = client.get("/api/v1/customer/integrations/api-keys", headers=headers).json()
     assert "key" not in listed[0]  # never shown again
 

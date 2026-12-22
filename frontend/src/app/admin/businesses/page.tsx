@@ -189,6 +189,11 @@ export default function BusinessesPage() {
                 <Td>
                   <div className="font-medium">{b.name}</div>
                   <div className="text-xs text-stone-500">{[b.city, b.province].filter(Boolean).join(", ")}</div>
+                  {b.registry_id && (
+                    <div className="mt-1 text-xs text-stone-600" title={b.registry_match === "register" ? "Found in the official register" : `Matched to the official register by ${b.registry_match}`}>
+                      {b.sole_trader === null ? "Registered" : b.sole_trader ? "Sole trader" : "Company"} · reg. {b.registry_id}
+                    </div>
+                  )}
                 </Td>
                 <Td className="text-stone-600">{b.industry ?? "—"}</Td>
                 <Td className="text-xs text-stone-600">

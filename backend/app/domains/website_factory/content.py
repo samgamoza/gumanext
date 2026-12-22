@@ -33,6 +33,7 @@ class ContentContext:
     services: list[str]
     target_audience: str | None
     brand_tone: str | None
+    country: str | None = None  # ISO code of the business's country; None is the home country
 
 
 @dataclass
