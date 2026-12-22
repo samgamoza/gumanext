@@ -159,6 +159,7 @@ class ChatbotSettingsRead(ORMModel):
     greeting: str
     handoff_message: str
     collect_leads: bool
+    notify_owner: bool
 
 
 class ChatbotSettingsUpdate(BaseModel):
@@ -166,6 +167,17 @@ class ChatbotSettingsUpdate(BaseModel):
     greeting: str | None = Field(None, min_length=2, max_length=300)
     handoff_message: str | None = Field(None, min_length=2, max_length=300)
     collect_leads: bool | None = None
+    notify_owner: bool | None = None
+
+
+class ChatbotUsageRead(BaseModel):
+    """This month's conversations against the plan's allowance (`limit` is null when the plan has none)."""
+
+    month: str
+    answered: int
+    missed: int
+    limit: int | None
+    remaining: int | None
 
 
 class KnowledgeRead(ORMModel):

@@ -136,7 +136,11 @@ def test_entitlements_follow_the_plan_ladder():
     features = {p["code"].value: p["features"] for p in PLAN_CATALOG}
     assert not has_feature(features["free"], Feature.CRM) and not has_feature(features["professional"], Feature.BOOKING)
     assert has_feature(features["business"], Feature.CRM) and has_feature(features["business"], Feature.BOOKING)
-    assert not has_feature(features["professional"], Feature.AI_CHATBOT)
+    # The free helper: Free and Professional get the website assistant with a monthly allowance, Business has none.
+    assert has_feature(features["free"], Feature.AI_CHATBOT)
+    assert has_feature(features["professional"], Feature.AI_CHATBOT)
+    assert features["free"]["ai_chat_monthly_conversations"]
+    assert features["business"]["ai_chat_monthly_conversations"] is None
     assert has_feature(features["business"], Feature.AI_CHATBOT) and features["ai"] == features["business"]
     assert not has_feature(features["business"], Feature.VOICE_RECEPTIONIST)
     assert [p["code"].value for p in PLAN_CATALOG if p["is_active"]] == ["free", "professional", "business"]

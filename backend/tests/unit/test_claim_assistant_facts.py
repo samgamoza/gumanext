@@ -39,3 +39,11 @@ def test_platform_facts_only_promise_what_applies():
     assert "stops working" not in without["ignore"]
     draft = business_facts(name="Reyes Bakery", services=["Bread"], city="Angeles City", province=None)
     assert "Reyes Bakery in Angeles City" in draft[0].content and "Bread" in draft[0].content
+
+
+def test_the_assistant_is_described_as_answering_visitors_only_when_it_is_switched_on_at_claim():
+    off = {f.key: f.content for f in platform_facts(expires_at=None, has_email=True, has_phone=False)}
+    on = {f.key: f.content for f in platform_facts(expires_at=None, has_email=True, has_phone=False,
+                                                   free_helper=True)}
+    assert "available in your account once you've claimed" in off["visitors"] and "comes with" not in off["visitors"]
+    assert "comes with an AI assistant" in on["visitors"] and "monthly allowance" in on["visitors"]

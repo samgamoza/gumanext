@@ -11,6 +11,7 @@ import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, Button, Field, Input, Textarea, cx } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
+import { useFreeHelper } from "@/lib/free-helper";
 import type { StartDetails, StartInfo } from "@/lib/types";
 
 // Private claim link (owner-triggered publishing): the owner sees their private draft, confirms their details,
@@ -64,6 +65,7 @@ export default function StartPage() {
   const [busy, setBusy] = useState<"" | "save">("");
   const claimRef = useRef<HTMLDivElement>(null);
   const [claimInView, setClaimInView] = useState(false);
+  const helper = useFreeHelper();  // a free site answers its customers only when the assistant is on at claim
 
   useEffect(() => {
     setLoadError(null);
@@ -170,6 +172,7 @@ export default function StartPage() {
             {!claimed && (
               <p className="mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-stone-700">
                 We made this for you. Take a look, fix anything we got wrong, and claim it when you&apos;re happy.
+                {helper && " It comes with an assistant that answers your visitors' questions, using only the details you confirm here. You can switch it off any time."}
               </p>
             )}
           </div>

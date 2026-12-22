@@ -7,6 +7,7 @@ import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/compo
 import { BrandLogo } from "@/components/logo";
 import { cx } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
+import { useFreeHelper } from "@/lib/free-helper";
 
 const field =
   "h-12 w-full rounded-xl border-2 border-cream-200 bg-white px-3.5 text-base text-cocoa-900 placeholder:text-cocoa-600 focus:border-brand-600 focus:outline-none";
@@ -45,6 +46,7 @@ export default function GetStartedPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const helper = useFreeHelper();  // a free site answers its customers only when the assistant is on at claim
   const [kind, setKind] = useState<DiscoveryValue>(EMPTY_DISCOVERY);
 
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -97,6 +99,7 @@ export default function GetStartedPage() {
           {!sentTo && (
             <>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-cocoa-700">
+                {helper && <><strong className="font-semibold">A free website that answers your customers for you.</strong>{" "}</>}
                 Didn&apos;t hear from us? Tell us about your business and we&apos;ll make its website, then email you a
                 private link to it.
               </p>
@@ -129,7 +132,7 @@ export default function GetStartedPage() {
             </p>
             <ul className="mt-5 grid gap-2.5 text-base leading-relaxed text-cocoa-700">
               <li>Open the link to see your website, fix anything we got wrong, and claim it.</li>
-              <li>Claiming is free. Your website goes live when you claim it.</li>
+              <li>Claiming is free. Your website goes live when you claim it{helper ? ", with an assistant that answers your visitors' questions. You can switch it off any time." : "."}</li>
               <li>Nothing in your inbox? Look in your spam or promotions folder.</li>
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">

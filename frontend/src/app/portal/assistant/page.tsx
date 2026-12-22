@@ -4,8 +4,47 @@ import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Textarea } from "@/components/ui";
+import { UpgradeButton } from "@/components/upgrade-button";
 import { ApiError, api } from "@/lib/api";
-import type { ChatbotSettings, Conversation, ConversationDetail, KnowledgeEntry } from "@/lib/types";
+import type { ChatbotSettings, ChatbotUsage, Conversation, ConversationDetail, KnowledgeEntry } from "@/lib/types";
+
+/** How much of the plan's monthly allowance the assistant has used; offers Business once it runs out. */
+function UsageCard() {
+  const [u, setU] = useState<ChatbotUsage | null>(null);
+  useEffect(() => { api<ChatbotUsage>("/customer/chatbot/usage").then(setU).catch(() => setU(null)); }, []);
+  if (!u) return null;
+  if (u.limit === null) {
+    return (
+      <Card title="This month">
+        <p className="text-sm text-stone-600">
+          Your plan has no limit. The assistant has answered <strong>{u.answered}</strong> conversation{u.answered === 1 ? "" : "s"} this month.
+        </p>
+      </Card>
+    );
+  }
+  const pct = Math.min(100, Math.round((u.answered / u.limit) * 100));
+  const used = u.remaining === 0;
+  return (
+    <Card title="This month">
+      <div className="grid gap-3">
+        <p className="text-sm">
+          <strong>{u.answered}</strong> of <strong>{u.limit}</strong> free conversations answered.
+        </p>
+        <div className="h-2 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={u.answered} aria-valuemin={0} aria-valuemax={u.limit} aria-label="Free conversations used this month">
+          <div className={`h-full ${used ? "bg-amber-500" : "bg-brand-600"}`} style={{ width: `${pct}%` }} />
+        </div>
+        {used && (
+          <Alert tone="amber">
+            The allowance is used up until next month. Visitors can still leave their phone or email for you, but the assistant won&apos;t answer their questions.
+            {u.missed > 0 && ` ${u.missed} visitor${u.missed === 1 ? "" : "s"} came after it ran out.`}{" "}
+            The Business plan has no monthly limit.
+          </Alert>
+        )}
+        {used && <div><UpgradeButton plan="business" label="Business" onUpgraded={() => window.location.reload()} /></div>}
+      </div>
+    </Card>
+  );
+}
 
 function SettingsCard() {
   const [s, setS] = useState<ChatbotSettings | null>(null);
@@ -37,6 +76,10 @@ function SettingsCard() {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" className="accent-brand-600" checked={s.collect_leads} onChange={(e) => setS({ ...s, collect_leads: e.target.checked })} />
           Save visitors&apos; names, phones and emails to Leads &amp; CRM
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="accent-brand-600" checked={s.notify_owner} onChange={(e) => setS({ ...s, notify_owner: e.target.checked })} />
+          Email me when the assistant answers, collects a lead, and a weekly summary
         </label>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
         <div><Button onClick={() => save(s)}>Save</Button></div>
@@ -136,6 +179,7 @@ export default function AssistantPage() {
     <FeatureGate feature="ai_chatbot">
       <PageHeader title="AI assistant" description="Answers visitors' questions from your own information, day and night, and passes leads to you." />
       <div className="grid gap-6">
+        <UsageCard />
         <SettingsCard />
         <KnowledgeCard />
         <ConversationsCard />

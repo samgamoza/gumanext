@@ -34,6 +34,13 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     });
   }
 
+  await test.step("the free plan's assistant shows its monthly allowance", async () => {
+    await portal.open("AI assistant");
+    await expect(page.getByText("free conversations answered")).toBeVisible();
+    await expect(page.getByRole("progressbar", { name: "Free conversations used this month" })).toBeVisible();
+    await expect(page.getByLabel(/Email me when the assistant answers/)).toBeChecked();
+  });
+
   await test.step("with online payment on, a locked page's upgrade opens the payment page", async () => {
     // The payment provider is stood in for; the API answers the way it does with one configured.
     const asked: string[] = [];

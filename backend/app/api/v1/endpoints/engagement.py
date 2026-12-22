@@ -22,6 +22,7 @@ from app.schemas.engagement import (
     BookingSettingsUpdate,
     ChatbotSettingsRead,
     ChatbotSettingsUpdate,
+    ChatbotUsageRead,
     ContactCreate,
     ContactDetail,
     ContactRead,
@@ -168,6 +169,14 @@ def update_chatbot_settings(body: ChatbotSettingsUpdate, request: Request, user:
     customer = _customer(user, db, settings, Feature.AI_CHATBOT)
     return ChatbotService(db, settings).update_settings(customer.business, body.model_dump(exclude_unset=True),
                                                         actor_for(request, user))
+
+
+@router.get("/chatbot/usage", response_model=ChatbotUsageRead, summary="Conversations used this month")
+def chatbot_usage(user: CustomerUser, db: DbSession, settings: AppSettings) -> ChatbotUsageRead:
+    customer = _customer(user, db, settings, Feature.AI_CHATBOT)
+    usage = ChatbotService(db, settings).usage(customer.business_id)
+    return ChatbotUsageRead(month=usage.month, answered=usage.answered, missed=usage.missed, limit=usage.limit,
+                            remaining=usage.remaining)
 
 
 @router.get("/chatbot/knowledge", response_model=list[KnowledgeRead])

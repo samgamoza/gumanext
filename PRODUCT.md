@@ -24,6 +24,11 @@ only at claim. Success is an owner claiming their site, and later choosing a pai
 
 The website already exists before the owner is asked for anything. Nothing is published without the owner's say.
 
+Chosen owner-facing line (22 Dec 2026, see `founder/positioning.md`): "A free website that answers your customers for you."
+Owner-facing pages (landing, get-started, private claim page, claim assistant) say it only while the backend's
+`FREE_AI_HELPER_ENABLED` is on, read from `GET /public/features` (`frontend/src/lib/free-helper.ts`). While it is off
+they describe only what a free site certainly has, and the paid plans are described as "AI staff you can add".
+
 ## Operating Context
 
 Owners open a private claim link on a phone, look at their own draft, confirm details, verify by email link or SMS

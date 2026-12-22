@@ -11,15 +11,21 @@ from typing import Any, Protocol
 from app.domains.billing.enums import PlanCode
 
 # Each tier adds to the one below it (the product ladder in doc 14), so higher plans never lose features.
+# The free site's AI helper: conversations it will answer each calendar month before it only takes a visitor's
+# details for the owner. A placeholder until a pilot measures what a conversation costs (docs/FREE_AI_HELPER_SCOPE.md).
+# Business has no limit; the number lives in the plan's features so each plan can differ.
+FREE_CHAT_MONTHLY_CONVERSATIONS = 30
+
 _FREE = {"subdomain": True, "hosting": True, "content_editing": "basic", "seo": "basic", "contact_form": True,
-         "social_kit": True, "storage_mb": 100, "max_pages": 5}
+         "social_kit": True, "storage_mb": 100, "max_pages": 5,
+         "ai_chatbot": True, "ai_chat_monthly_conversations": FREE_CHAT_MONTHLY_CONVERSATIONS}
 _PROFESSIONAL = {**_FREE, "custom_domain": True, "business_email": True, "presence_kit": True,
                  "mailboxes": 5, "content_editing": "advanced",
                  "seo": "advanced", "analytics": True, "storage_mb": 2000, "max_pages": 15}
 _BUSINESS = {**_PROFESSIONAL, "crm": True, "booking": True, "lead_management": True, "customer_database": True,
              "lead_intelligence": True, "automation": True, "integrations": True,
              "ai_chatbot": True, "ai_content_writer": True, "knowledge_base": True, "lead_assistant": True,
-             "mailboxes": 20, "storage_mb": 20000, "max_pages": 50}
+             "mailboxes": 20, "storage_mb": 20000, "max_pages": 50, "ai_chat_monthly_conversations": None}
 _VOICE = {**_BUSINESS, "voice_receptionist": True, "appointment_booking": True, "call_routing": True,
           "call_summaries": True, "storage_mb": 50000, "max_pages": 100}
 
@@ -28,15 +34,16 @@ _VOICE = {**_BUSINESS, "voice_receptionist": True, "appointment_booking": True, 
 # and its minutes are limited. To offer Voice AI, set its `is_active` to True.
 PLAN_CATALOG: list[dict[str, Any]] = [
     {"code": PlanCode.FREE, "name": "Free", "price_monthly_cents": 0, "sort_order": 0, "is_active": True,
-     "description": "Hosted website on a free GumaNext address.", "features": _FREE},
+     "description": "Your website on a free GumaNext address, with an AI chat assistant for your visitors "
+                    "(a monthly allowance).", "features": _FREE},
     {"code": PlanCode.PROFESSIONAL, "name": "Professional", "price_monthly_cents": 64900, "other_prices": {"USD": 1000},
      "sort_order": 1, "is_active": True,
      "description": "Connect your own domain, with business email, analytics, advanced SEO and the full presence kit.",
      "features": _PROFESSIONAL},
     {"code": PlanCode.BUSINESS, "name": "Business", "price_monthly_cents": 184900, "other_prices": {"USD": 2900},
      "sort_order": 2, "is_active": True,
-     "description": "Bookings, customer list, automatic follow-ups, and an AI chat assistant that answers questions "
-                    "on your website.", "features": _BUSINESS},
+     "description": "AI staff for your business: bookings, a customer list, automatic follow-ups, and an AI chat "
+                    "assistant that answers your visitors with no monthly limit.", "features": _BUSINESS},
     {"code": PlanCode.AI, "name": "AI", "price_monthly_cents": 299900, "other_prices": {"USD": 4700},
      "sort_order": 3, "is_active": False,
      "description": "AI chatbot, AI content writer and knowledge base.", "features": _BUSINESS},

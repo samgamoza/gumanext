@@ -18,6 +18,8 @@
     python -m app.cli outbound-tick                        # one outbound engine pass now (even if switched off)
     python -m app.cli bounce-intake                        # read bounces and spam reports from the mailboxes now
     python -m app.cli email-test-report                    # the English-market email test's numbers
+    python -m app.cli enable-free-chat [--limit N]         # the free AI helper on sites claimed before it existed
+    python -m app.cli chat-digest                          # the weekly "what your assistant did" emails now
 """
 
 from __future__ import annotations
@@ -53,6 +55,30 @@ from app.services.website_service import WebsiteService
 from app.workers.factory_worker import FactoryWorker
 
 logger = logging.getLogger("gumanext.cli")
+
+
+def cmd_enable_free_chat(db: Session, settings, limit: int) -> dict[str, int]:
+    """Turn the website assistant on for claimed, published sites whose owner never touched it. Republishes each."""
+    from app.models import Customer
+    from app.services.chatbot_service import ChatbotService
+
+    if not settings.free_ai_helper_enabled:
+        return {"enabled": 0, "skipped": 0, "error": 1}  # switch FREE_AI_HELPER_ENABLED on first
+    done = skipped = 0
+    businesses = db.scalars(select(Business).join(Customer, Customer.business_id == Business.id)
+                            .join(Website, Website.business_id == Business.id)
+                            .where(Website.status == WebsiteStatus.PUBLISHED).limit(limit)).all()
+    for business in businesses:
+        try:
+            if ChatbotService(db, settings).enable_existing(business, SYSTEM):
+                done += 1
+            else:
+                skipped += 1
+        except Exception:  # noqa: BLE001 - one site's problem must not stop the rest
+            db.rollback()
+            logger.exception("could not enable the assistant for %s", business.id)
+            skipped += 1
+    return {"enabled": done, "skipped": skipped}
 
 
 def cmd_generate(limit: int, publish: bool) -> dict[str, int]:
@@ -145,6 +171,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("outbound-tick", help="run one outbound engine pass now: enroll and send due playbook steps")
     sub.add_parser("bounce-intake", help="read bounces and spam reports from the outreach mailboxes (IMAP)")
     sub.add_parser("email-test-report", help="the English-market email test: health, sends, claims and payments")
+    free_chat = sub.add_parser("enable-free-chat", help="switch the website assistant on for claimed sites that never "
+                                                        "touched it (needs FREE_AI_HELPER_ENABLED)")
+    free_chat.add_argument("--limit", type=int, default=500)
+    sub.add_parser("chat-digest", help="send the weekly assistant summaries that are due")
     mail = sub.add_parser("mail-bootstrap", help="first-run setup of a fresh Stalwart mail server")
     mail.add_argument("--hostname", required=True, help="the mail server's public name, e.g. mail.gumanext.dev")
     mail.add_argument("--domain", required=True, help="the platform's own mail domain, e.g. gumanext.dev")
@@ -245,6 +275,13 @@ def main(argv: list[str] | None = None) -> int:
                 from app.services.email_test import EmailTest
 
                 result = EmailTest(db, settings).report()
+            elif args.command == "enable-free-chat":
+                result = cmd_enable_free_chat(db, settings, args.limit)
+            elif args.command == "chat-digest":
+                from app.services.chat_notifications import ChatNotifier
+
+                result = ChatNotifier(db, settings).weekly()
+                db.commit()
             elif args.command == "create-admin":
                 user = AuthService(db).ensure_admin(args.email, args.password)
                 result = {"admin": user.email}

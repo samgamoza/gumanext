@@ -121,7 +121,7 @@ class ClaimAssistantService:
         profile = business.profile
         items = [
             *facts.platform_facts(expires_at=link.expires_at, has_email=bool(business.email),
-                                  has_phone=bool(business.phone)),
+                                  has_phone=bool(business.phone), free_helper=self.settings.free_ai_helper_enabled),
             *facts.plan_facts(plans),
             *facts.business_facts(name=business.name, services=list(profile.services) if profile else [],
                                   city=business.city, province=business.province),
