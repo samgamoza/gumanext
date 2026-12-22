@@ -150,7 +150,7 @@ def test_owner_confirms_pending_bookings(client, published_site, owner):
 def test_chatbot_retrieval_lead_capture_and_widget(client, published_site, owner, sites_dir):
     sub = published_site["website"]["subdomain"]
     _plan(client, owner, "professional")
-    assert client.get("/api/v1/customer/chatbot/settings", headers=owner).status_code == 403  # the Business plan has it
+    assert client.get("/api/v1/customer/chatbot/settings", headers=owner).status_code == 200  # free helper (limited)
     _plan(client, owner, "business")
     enabled = client.put("/api/v1/customer/chatbot/settings", headers=owner,
                          json={"enabled": True, "greeting": "Hi! Ask us about plumbing."})

@@ -403,7 +403,9 @@ export interface Appointment {
   customer_name: string; customer_email: string | null; customer_phone: string | null; notes: string | null; created_at: string;
 }
 
-export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean }
+export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean; notify_owner: boolean }
+
+export interface ChatbotUsage { month: string; answered: number; missed: number; limit: number | null; remaining: number | null }
 
 export interface KnowledgeEntry { id: string; source: "website" | "custom"; section: string | null; title: string; content: string; updated_at: string }
 

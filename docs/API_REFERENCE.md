@@ -169,11 +169,17 @@ Gated endpoints return `403 {"error": "plan_upgrade_required"}` when the plan la
 | GET / PUT | `/customer/booking/settings` | Business+ | Hours, services, slot step, notice, auto-confirm; enabling adds the widget to the site |
 | GET | `/customer/booking/appointments?start=&end=&status_filter=` | Business+ | Appointments |
 | POST | `/customer/booking/appointments/{id}/{confirm\|cancel\|complete\|no_show}` | Business+ | Owner actions (notify the visitor) |
-| GET / PUT | `/customer/chatbot/settings` | AI | Greeting, hand-off message, lead collection; enabling adds the chat widget |
-| GET / POST | `/customer/chatbot/knowledge` | AI | Knowledge entries (website-derived plus custom) |
-| PUT / DELETE | `/customer/chatbot/knowledge/{id}` | AI | Edit (becomes custom) / delete |
-| POST | `/customer/chatbot/knowledge/rebuild` | AI | Re-import from website content |
-| GET | `/customer/chatbot/conversations[/{id}]` | AI | Conversation list / transcript |
+| GET / PUT | `/customer/chatbot/settings` | Free+ | Greeting, hand-off message, lead collection, owner emails (`notify_owner`); enabling adds the chat widget |
+| GET | `/customer/chatbot/usage` | Free+ | This month's conversations against the plan's allowance (`limit` is null on Business) |
+| GET / POST | `/customer/chatbot/knowledge` | Free+ | Knowledge entries (website-derived plus custom) |
+| PUT / DELETE | `/customer/chatbot/knowledge/{id}` | Free+ | Edit (becomes custom) / delete |
+| POST | `/customer/chatbot/knowledge/rebuild` | Free+ | Re-import from website content |
+| GET | `/customer/chatbot/conversations[/{id}]` | Free+ | Conversation list / transcript |
+
+The website assistant is the free AI helper: Free and Professional get it with a monthly allowance of conversations
+(`ai_chat_monthly_conversations` in the plan's features, 30 as a placeholder); Business has no limit. Once the
+allowance is used, a new visitor gets a hand-off message and can leave a phone or email, and the assistant does not
+answer. With `FREE_AI_HELPER_ENABLED` on, the assistant is switched on at claim.
 
 Public endpoints (used by the site widgets, rate limited):
 

@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, func, text
+from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, false, func, text, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_type
@@ -117,6 +117,11 @@ class ChatbotSettings(TimestampMixin, Base):
     handoff_message: Mapped[str] = mapped_column(
         String(300), default="I'm not sure about that. Leave your name and phone or email and we'll get back to you.")
     collect_leads: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Emails to the owner about what the assistant did (first answer, a lead, the allowance used, a weekly summary).
+    notify_owner: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    first_answer_notified_at: Mapped[datetime | None]
+    last_digest_at: Mapped[datetime | None]
+    allowance_notified_month: Mapped[str | None] = mapped_column(String(7))  # "2026-12": told once a month
 
 
 class KnowledgeEntry(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -131,6 +136,7 @@ class KnowledgeEntry(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class ChatConversation(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "chat_conversations"
+    __table_args__ = (Index("ix_chat_conversations_business_started", "business_id", "started_at"),)  # monthly count
 
     business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
     session_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
@@ -143,6 +149,8 @@ class ChatConversation(UUIDPrimaryKeyMixin, Base):
     contact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("contacts.id", ondelete="SET NULL"))
     message_count: Mapped[int] = mapped_column(Integer, default=0)
     lead_captured: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Started after the plan's monthly allowance was used: visitors may leave their details, and nothing more.
+    over_allowance: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     visitor_hash: Mapped[str | None] = mapped_column(String(64))
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_message_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)

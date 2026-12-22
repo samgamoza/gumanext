@@ -217,6 +217,10 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 120.0
     llm_chat_timeout_seconds: float = 45.0  # live website chat; batch generation uses llm_timeout_seconds
     llm_json_mode: bool = True
+    # The free AI helper: switch the website chat on for every site at claim (and by `enable-free-chat` for sites
+    # already claimed). Off until the chat model is hosted and the claim page says the helper is on
+    # (docs/FREE_AI_HELPER_SCOPE.md). Owners can still switch the chat on themselves in the portal.
+    free_ai_helper_enabled: bool = False
     # Content quality gates for AI copy (doc 07). Flesch reading ease target; the effective gate per section
     # is min(target, readability of the template copy it would replace) - AI copy may never read worse.
     content_min_readability: float = 50.0

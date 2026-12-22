@@ -174,6 +174,7 @@ class FactoryWorker:
         self.worker_id = worker_id or f"{socket.gethostname()}-{os.getpid()}"
         self._stopping = False
         self._last_bounce_check = float("-inf")
+        self._last_chat_digest = float("-inf")
 
     def stop(self, *_: object) -> None:
         logger.info("worker %s stopping after current job", self.worker_id)
@@ -269,6 +270,11 @@ class FactoryWorker:
 
                     self._last_bounce_check = time.monotonic()
                     stats.update({f"bounces_{k}": v for k, v in BounceIntake(db, self.settings).run().items()})
+                if time.monotonic() - self._last_chat_digest > 6 * 3600:  # weekly summaries; checked a few times a day
+                    from app.services.chat_notifications import ChatNotifier
+
+                    self._last_chat_digest = time.monotonic()
+                    stats.update({f"chat_digest_{k}": v for k, v in ChatNotifier(db, self.settings).weekly().items()})
                 if self.settings.payment_provider != "manual":  # renewal links, overdue notices, ended plans
                     from app.services.customer_service import BillingService
 

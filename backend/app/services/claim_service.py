@@ -302,6 +302,7 @@ class ClaimService:
             .values(status=MessageStatus.SKIPPED, error="claimed")
         )
         self._apply_owner_answers(business, website)
+        self._switch_on_assistant(business, website)
         self._attribute(business.id, OutreachEventType.CLAIM_COMPLETED, None)
         ProspectService(self.db).record(business.id, ActivityType.CLAIM_APPROVED,
                                         external_id=f"claim:{claim.id}:approved",
@@ -320,6 +321,22 @@ class ClaimService:
                 except Exception:
                     logger.exception("publish at claim failed for %s", website.subdomain)
         self.db.commit()
+
+    def _switch_on_assistant(self, business, website: Website | None) -> None:
+        """The free AI helper: a claimed site gets its website assistant turned on, so it answers visitors from day
+        one (the owner can switch it off). Part of the claim, so the site is rebuilt before it publishes. A failure
+        here must never undo a claim."""
+        if website is None or not self.settings.free_ai_helper_enabled:
+            return
+        from app.services.chatbot_service import ChatbotService  # local: chatbot imports entitlements
+        from app.workflows.website_generation import WebsiteGenerationWorkflow  # local: heavy import
+
+        try:
+            with self.db.begin_nested():
+                if ChatbotService(self.db, self.settings).enable_for_claim(business):
+                    WebsiteGenerationWorkflow(self.db, self.settings).refresh_business_facts(website)
+        except Exception:
+            logger.exception("switching on the assistant at claim failed for %s", website.subdomain)
 
     def _apply_owner_answers(self, business, website: Website | None) -> None:
         """Contact details the owner entered on the claim-link form wait until ownership is proven (they are what

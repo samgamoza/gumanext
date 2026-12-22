@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.agents import registry
@@ -23,6 +23,7 @@ from app.domains.crm.enums import ActivityType, ContactSource
 from app.domains.website_factory.enums import WebsiteStatus
 from app.models import Business, ChatbotSettings, ChatConversation, ChatMessage, KnowledgeEntry
 from app.repositories.repositories import WebsiteRepository
+from app.services.chat_notifications import ANSWER_STRATEGIES, ChatNotifier
 from app.services.crm_service import CrmService
 from app.services.entitlements import plan_for_business, refresh_site
 from app.services.support import Actor, EventType, record_event
@@ -33,6 +34,29 @@ class ChatReply:
     session_token: str
     reply: str
     strategy: str
+
+
+@dataclass(frozen=True)
+class ChatUsage:
+    """This calendar month's conversations. `limit` is None when the plan has no limit."""
+
+    month: str  # "2026-12"
+    answered: int  # conversations the assistant answered (counted against the allowance)
+    missed: int  # conversations that started after the allowance ran out
+    limit: int | None
+
+    @property
+    def remaining(self) -> int | None:
+        return None if self.limit is None else max(0, self.limit - self.answered)
+
+
+def _month_start(now: datetime) -> datetime:
+    return now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def over_allowance_reply(business_name: str) -> str:
+    return (f"Thanks for your message! I can't answer questions right now, but leave your name and a phone "
+            f"number or email and {business_name} will get back to you.")
 
 
 class ChatbotService:
@@ -60,6 +84,37 @@ class ChatbotService:
             refresh_site(self.db, self.settings, business.id, actor)
         self.db.commit()
         return row
+
+    def enable_for_claim(self, business: Business) -> bool:
+        """Switch the assistant on for a business that has just been claimed. The caller rebuilds the site so the
+        chat widget appears, and commits."""
+        row = self.settings_for(business.id)
+        if row.enabled:
+            return False
+        row.enabled = True
+        self.rebuild_knowledge(business)
+        return True
+
+    def enable_existing(self, business: Business, actor: Actor) -> bool:
+        """For a site claimed before the free helper existed: only when the owner never touched the assistant."""
+        if self.db.get(ChatbotSettings, business.id) is not None:
+            return False
+        self.update_settings(business, {"enabled": True}, actor)
+        return True
+
+    # --- Allowance ---------------------------------------------------------------------------
+    def usage(self, business_id: uuid.UUID, now: datetime | None = None) -> ChatUsage:
+        now = (now or datetime.now(UTC)).astimezone(UTC)
+        start = _month_start(now)
+
+        def count(over: bool) -> int:
+            return self.db.scalar(select(func.count()).select_from(ChatConversation).where(
+                ChatConversation.business_id == business_id, ChatConversation.channel == "site",
+                ChatConversation.started_at >= start, ChatConversation.over_allowance.is_(over))) or 0
+
+        features, _ = plan_for_business(self.db, business_id)
+        limit = features.get("ai_chat_monthly_conversations")
+        return ChatUsage(now.strftime("%Y-%m"), count(False), count(True), int(limit) if limit else None)
 
     # --- Knowledge base ----------------------------------------------------------------------
     def _has_website_knowledge(self, business_id: uuid.UUID) -> bool:
@@ -124,11 +179,16 @@ class ChatbotService:
             conversation = self.db.scalar(select(ChatConversation).where(
                 ChatConversation.session_token_hash == hash_token(session_token),
                 ChatConversation.business_id == business.id, ChatConversation.channel == "site"))
+        newly_over = False
+        limit: int | None = None
         if conversation is None:
+            usage = self.usage(business.id)
+            limit = usage.limit
+            newly_over = limit is not None and usage.answered >= limit  # the plan's allowance for the month is used
             session_token = generate_url_token()
             visitor = hashlib.sha256(f"{self.settings.jwt_secret_key}|{date.today()}|{ip}".encode()).hexdigest()
             conversation = ChatConversation(business_id=business.id, session_token_hash=hash_token(session_token),
-                                            visitor_hash=visitor)
+                                            visitor_hash=visitor, over_allowance=newly_over)
             self.db.add(conversation)
             self.db.flush()
         if conversation.message_count >= MAX_TURNS_PER_CONVERSATION:
@@ -138,6 +198,7 @@ class ChatbotService:
         self.db.add(ChatMessage(conversation=conversation, role="user", content=text))
 
         lead_note = ""
+        newly_lead = False
         details = extract_contact(text) if row.collect_leads else {}
         if details.get("email") or details.get("phone"):
             contact = CrmService(self.db, self.settings).capture(
@@ -146,11 +207,27 @@ class ChatbotService:
                 body=text, data={"conversation_id": str(conversation.id)},
             )
             if not conversation.lead_captured:
+                newly_lead = True
                 record_event(self.db, EventType.CHAT_LEAD_CAPTURED, "chat_conversation", conversation.id,
                              {"business_id": str(business.id)})
             conversation.contact_id = contact.id
             conversation.lead_captured = True
             lead_note = "Thanks! We've passed your details to the team and they'll get back to you soon."
+
+        notifier = ChatNotifier(self.db, self.settings)
+        if conversation.over_allowance:
+            # No answers, no model: only a way for the visitor to leave their details. The owner is told.
+            reply = lead_note or over_allowance_reply(business.name)
+            self.db.add(ChatMessage(conversation=conversation, role="assistant", content=reply, strategy="handoff"))
+            conversation.message_count += 2
+            conversation.last_message_at = datetime.now(UTC)
+            self.db.commit()
+            if newly_over and limit is not None:
+                notifier.allowance_reached(business, row, limit)
+            if newly_lead:
+                notifier.lead(business, details, text)
+            self.db.commit()
+            return ChatReply(session_token, reply, "handoff")
 
         if not self._has_website_knowledge(business.id):
             self.rebuild_knowledge(business)
@@ -169,6 +246,11 @@ class ChatbotService:
                                 completion_tokens=answer.completion_tokens, latency_ms=answer.latency_ms))
         conversation.message_count += 2
         conversation.last_message_at = datetime.now(UTC)
+        self.db.commit()
+        if answer.strategy in ANSWER_STRATEGIES:
+            notifier.first_answer(business, row, text, answer.text)
+        if newly_lead:
+            notifier.lead(business, details, text)
         self.db.commit()
         return ChatReply(session_token, reply, answer.strategy)
 
