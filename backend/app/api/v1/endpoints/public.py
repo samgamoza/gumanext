@@ -175,6 +175,20 @@ def start_open(token: str, request: Request, response: Response, db: DbSession, 
     return ClaimLinkService(db, settings).open(token)
 
 
+@router.post("/start/{token}/new-link", response_model=PrivateLinkSent,
+             summary="Replace an expired private link, sent to the contact on record")
+def start_new_link(token: str, request: Request, db: DbSession, settings: AppSettings) -> PrivateLinkSent:
+    """Shares its limits with "Find my website": together they send at most three links an hour per website."""
+    limiter = get_rate_limiter()
+    limiter.check("private-link-ip", client_ip(request) or "unknown", 10)
+    service = ClaimLinkService(db, settings)
+    website = service.website_of(token)
+    limiter.check("private-link-site", website.subdomain, 3)
+    channel, sent_to = service.send_private_link(website)
+    db.commit()
+    return PrivateLinkSent(channel=channel, sent_to=sent_to)
+
+
 @router.get("/start/{token}/site/{path:path}", include_in_schema=False)
 def start_preview(token: str, path: str, request: Request, db: DbSession, settings: AppSettings) -> Response:
     get_rate_limiter().check("start-preview", client_ip(request) or "unknown", 600)

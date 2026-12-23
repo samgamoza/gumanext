@@ -57,6 +57,7 @@ export function problemMessage(err: unknown, fallback = "Something went wrong on
       ? "This is taking longer than it should. Please try again."
       : "We're having trouble connecting. Check your internet connection and try again.";
   }
+  if (err instanceof ApiError && err.status === 429) return "That's a few tries in a short time. Please wait an hour and try again.";
   if (err instanceof ApiError && err.status < 500) return err.message;
   return fallback;
 }

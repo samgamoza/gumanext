@@ -149,13 +149,22 @@ class ClaimLinkService:
         ))
         return channel, _mask_email(business.email) or ""
 
+    def website_of(self, token: str) -> Website:
+        """The draft a link was made for, even after the link expired: an expired link can still ask for a new one,
+        which goes to the contact on record and not to whoever holds the old link."""
+        link = self.db.scalar(select(ClaimLink).where(ClaimLink.token_hash == hash_token(token)))
+        website = self.db.get(Website, link.website_id) if link else None
+        if website is None:
+            raise NotFoundError("This link isn't valid")
+        return website
+
     def resolve(self, token: str) -> tuple[ClaimLink, Website]:
         link = self.db.scalar(select(ClaimLink).where(ClaimLink.token_hash == hash_token(token)))
         website = self.db.get(Website, link.website_id) if link else None
         if link is None or website is None:
             raise NotFoundError("This link isn't valid")
         if _utc(link.expires_at) < self.now and not website.is_claimed:
-            raise LinkExpiredError("This link has expired. Reply to our email and we'll send you a new one.")
+            raise LinkExpiredError("This link has expired. Ask for a new one.")
         return link, website
 
     # --- Owner actions -----------------------------------------------------------------------------
@@ -184,6 +193,7 @@ class ClaimLinkService:
         business = website.business
         pending = (link.answers or {}).get("pending") or {}
         profile = business.profile
+        claim = self._pending_claim(website)
         return StartInfo(
             business_name=business.name, industry=business.industry, city=business.city,
             province=business.province, status="claimed" if website.is_claimed else "ready",
@@ -192,7 +202,8 @@ class ClaimLinkService:
             details=StartDetails(name=business.name, description=business.description, address=business.address,
                                  facebook=business.facebook, services=list(profile.services) if profile else [],
                                  phone=pending.get("phone"), email=pending.get("email")),
-            pending_claim=self._pending_claim(website),
+            pending_claim=claim.status.value if claim else None,
+            pending_claim_since=claim.verified_at if claim else None,
         )
 
     def save_details(self, token: str, data: StartDetailsUpdate, actor: Actor) -> StartInfo:
@@ -252,14 +263,13 @@ class ClaimLinkService:
                            method=data.method, ref=message.tracking_token if message else None)
         return ClaimService(self.db, self.settings).start(start, actor, from_link=True)
 
-    def _pending_claim(self, website: Website) -> str | None:
+    def _pending_claim(self, website: Website) -> Claim | None:
         from app.domains.claims.enums import ClaimStatus
 
-        status = self.db.scalar(select(Claim.status).where(
+        return self.db.scalar(select(Claim).where(
             Claim.business_id == website.business_id,
             Claim.status.in_([ClaimStatus.PENDING_VERIFICATION, ClaimStatus.MANUAL_REVIEW]))
             .order_by(Claim.created_at.desc()).limit(1))
-        return status.value if status else None
 
     # --- Preview -----------------------------------------------------------------------------------
     def preview_file(self, token: str, path: str) -> tuple[bytes, str]:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Query, Request, status
 from sqlalchemy import select
@@ -18,13 +19,14 @@ from app.schemas.claim import (
     ClaimReview,
     ClaimStart,
     ClaimStarted,
+    ClaimState,
     ClaimVerified,
     ClaimVerify,
     ClaimVerifyInfo,
 )
 from app.schemas.common import Page
 from app.services.auth_service import issue_tokens
-from app.services.claim_service import ClaimService
+from app.services.claim_service import STATUS_MESSAGES, ClaimService
 
 router = APIRouter(prefix="/claims", tags=["Claims"])
 
@@ -34,19 +36,27 @@ def claimant_key(email: str | None, phone: str | None) -> str:
     return (email or phone or "unknown").strip().lower()
 
 
+def review_message(claim: Claim) -> str:
+    """What happens while our team checks a claim. Approval is announced the way `ClaimService.approve` sends it:
+    by email when there is one, otherwise by text."""
+    reach = (f"email {claim.claimant_email}" if claim.claimant_email
+             else f"text the number ending {(claim.claimant_phone or '')[-4:]}")
+    return f"A person on our team checks claims like this one. When yours is approved, we'll {reach}."
+
+
 def started(service: ClaimService, claim: Claim) -> ClaimStarted:
     """The answer to a started claim: where the code or link went, and whether a password is still needed."""
     sms = claim.method == VerificationMethod.SMS
     sent_to = (claim.claimant_phone or "")[-4:] if sms else claim.claimant_email
     message = {
-        ClaimStatus.MANUAL_REVIEW: ("Your claim is with our team for a quick check. "
-                                    "We will contact you once it is approved."),
+        ClaimStatus.MANUAL_REVIEW: review_message(claim),
         ClaimStatus.PENDING_VERIFICATION: (
             f"We sent a 6-digit code to the number ending {sent_to}." if sms
             else f"We sent a link to {sent_to}. Open it to finish."),
     }.get(claim.status, "Claim received.")
     return ClaimStarted(claim_id=claim.id, status=claim.status, method=claim.method, expires_at=claim.expires_at,
-                        message=message, sent_to=sent_to, needs_password=service.account_for(claim) is None)
+                        message=message, sent_to=sent_to, needs_password=service.account_for(claim) is None,
+                        needs_review=service.needs_review(claim))
 
 
 @router.post("", response_model=ClaimStarted, status_code=status.HTTP_201_CREATED,
@@ -87,8 +97,22 @@ def verify_claim(body: ClaimVerify, request: Request, db: DbSession, settings: A
         return ClaimVerified(claim_id=claim.id, status=claim.status, tokens=issue_tokens(user),
                              message="Confirmed. This website is yours.")
     return ClaimVerified(claim_id=claim.id, status=claim.status,
-                         message=("Confirmed. Our team checks claims like this one before handing the site over; "
-                                  "we will contact you soon."))
+                         message=review_message(claim))
+
+
+@router.get("/{claim_id}/state", response_model=ClaimState,
+            summary="Where a started claim stands (public; the claim's id is known only to who started it)")
+def claim_state(claim_id: uuid.UUID, request: Request, db: DbSession) -> ClaimState:
+    """An owner may confirm by email in another tab, or come back days later: the page they left open asks this
+    instead of still telling them to check their email."""
+    get_rate_limiter().check("claim-state", client_ip(request) or "unknown", 120)
+    claim = ClaimRepository(db).get_or_404(claim_id)
+    if claim.status == ClaimStatus.MANUAL_REVIEW:
+        return ClaimState(status=claim.status, message=review_message(claim))
+    expires_at = claim.expires_at if claim.expires_at.tzinfo else claim.expires_at.replace(tzinfo=UTC)
+    lapsed = claim.status == ClaimStatus.PENDING_VERIFICATION and expires_at < datetime.now(UTC)
+    state = ClaimStatus.EXPIRED if lapsed else claim.status
+    return ClaimState(status=state, message=STATUS_MESSAGES.get(state, ""))
 
 
 @router.get("", response_model=Page[ClaimRead])

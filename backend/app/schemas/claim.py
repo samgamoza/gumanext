@@ -38,6 +38,14 @@ class ClaimStarted(BaseModel):
     message: str
     sent_to: str | None = None  # the email address, or the last four digits of the mobile number
     needs_password: bool = True  # False when an account already exists for this email or number
+    needs_review: bool = False  # confirming hands the claim to our team instead of finishing it
+
+
+class ClaimState(BaseModel):
+    """Where a claim stands, for the browser that started it (it holds the claim's id)."""
+
+    status: ClaimStatus
+    message: str
 
 
 class ClaimVerifyInfo(BaseModel):

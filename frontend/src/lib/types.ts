@@ -504,6 +504,8 @@ export interface StartInfo {
   masked_phone: string | null;
   details: StartDetails;
   pending_claim: string | null;
+  /** When the claim our team is checking was confirmed. */
+  pending_claim_since: string | null;
 }
 
 /** Claim assistant (A7c) reply on a private claim link. */

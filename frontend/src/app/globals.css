@@ -32,19 +32,6 @@
   --color-coral-400: #f2b04a;
   --color-coral-500: #eb9c1a;
 
-  /* Warm surface for owner-facing reassurance on the claim pages. */
-  --color-sand-50: #f8f3ea;
-  --color-sand-200: #e9dcc3;
-  --color-sand-700: #6b5530;
-  --color-sand-900: #3a2d17;
-
-  /* Landing page: warm paper, cocoa ink and a mango band, drawn from Philippine main-street signage. */
-  --color-cream-50: #fbf7f0;
-  --color-cream-100: #f3eadb;
-  --color-cream-200: #e6d8c0;
-  --color-cocoa-600: #6e5841;
-  --color-cocoa-700: #54412d;
-  --color-cocoa-900: #22190f;
   --color-mango-300: #f7cf6a;
   --color-mango-400: #f1b93b;
 
@@ -102,6 +89,56 @@
 .theme-gn :is(input, select, textarea, button, a, summary):focus-visible {
   outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
+}
+
+/*
+ * The claim journey (/start, /claim, /claim/verify, /get-started): the landing page's palette in daylight. Added
+ * beside .theme-gn. Dawn is the page, white the cards, night the type and the quieter controls, and mango belongs to
+ * the one main action. The neutral and "success" scales are remapped too, so the shared kit follows without its own
+ * variants. The portal and sign-in keep .theme-gn alone.
+ */
+.theme-claim {
+  --color-ink: var(--color-night-900);
+  --color-paper: var(--color-dawn-50);
+  --color-line: #e4ddd8;
+  --color-brand-50: #f3eef8;
+  --color-brand-100: var(--color-dawn-200);
+  --color-brand-500: var(--color-night-500);
+  --color-brand-600: var(--color-night-600);
+  --color-brand-700: var(--color-night-600);
+  --color-brand-900: var(--color-night-800);
+  --color-ok-50: #f3eef8;
+  --color-ok-100: var(--color-dawn-200);
+  --color-ok-900: var(--color-night-800);
+  --color-stone-50: #faf5ee;
+  --color-stone-100: #f3ece4;
+  --color-stone-200: #e4ddd8;
+  --color-stone-300: #c9c0c8;
+  --color-stone-400: #8f85a3;
+  --color-stone-500: #6b6478;
+  --color-stone-600: #574c69;
+  --color-stone-700: #43375a;
+  /* Read outdoors on a phone: nothing here is smaller than 14px, the shared kit's captions included. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: calc(1.25 / 0.875);
+  color: var(--color-ink);
+}
+
+/* Mango alone can't be seen on a light page (1.7:1), so the ring is night ink with a mango band inside it. */
+.theme-claim :is(input, select, textarea, button, a, summary):focus-visible {
+  outline: 2px solid var(--color-night-900);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--color-mango-400);
+}
+
+/* A heading that takes the focus when its step appears isn't a control, so it gets no ring. */
+.theme-claim :is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* The claim pages are centred columns, so the page behind them has to change colour as well. */
+html:has(.theme-claim) {
+  background: var(--color-dawn-50);
 }
 
 html {

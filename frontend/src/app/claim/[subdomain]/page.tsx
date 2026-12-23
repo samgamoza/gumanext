@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { preload } from "react-dom";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { WhyThisSite } from "@/components/claim-trust";
 import { PrivateLink } from "@/components/private-link";
@@ -10,13 +11,14 @@ import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, cx } from "@/components/ui";
-import { ApiError, api, problemMessage } from "@/lib/api";
+import { API_URL, ApiError, api, problemMessage } from "@/lib/api";
 import type { PublicSiteInfo } from "@/lib/types";
 import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 
 function ClaimFlow() {
   const { subdomain } = useParams<{ subdomain: string }>();
   const search = useSearchParams();
+  preload(`${API_URL}/api/v1/public/sites/${subdomain}`, { as: "fetch", crossOrigin: "anonymous" });  // while the scripts arrive
   const [site, setSite] = useState<PublicSiteInfo | null>(null);
   const [loadError, setLoadError] = useState<{ title: string; message: string; retry: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -33,8 +35,9 @@ function ClaimFlow() {
   }, [subdomain, attempt]);
 
   return (
-    <div className={cx(display.variable, "theme-gn mx-auto max-w-xl px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-xl px-5 py-10")}>
       <BrandLogo />
+      <main>
       {loadError && (
         <div className="mt-10">
           <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
@@ -71,7 +74,7 @@ function ClaimFlow() {
           ) : site.is_claimed ? (
             <div className="mt-8 grid gap-3">
               <Alert tone="amber">This website has already been claimed by its owner.</Alert>
-              <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="font-medium text-brand-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
+              <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="py-3 font-medium text-brand-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
             </div>
           ) : (
             <>
@@ -92,6 +95,7 @@ function ClaimFlow() {
           )}
         </>
       )}
+      </main>
     </div>
   );
 }

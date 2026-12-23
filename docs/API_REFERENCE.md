@@ -129,6 +129,7 @@ A failing query is recorded in `progress.warnings` and the sweep continues; a ru
 |---|---|---|---|
 | POST | `/claims` | public | `{subdomain, claimant_name, claimant_email, claimant_phone?, method: email\|sms\|business_identity, evidence?, ref?}` |
 | POST | `/claims/verify` | public | `{token}` (email link) or `{claim_id, otp}` (SMS), plus `password` for new accounts. Returns `tokens` when approved immediately. |
+| GET | `/claims/{claim_id}/state` | public | `{status, message}` for the browser that started the claim (rate limited), so a page left open knows the claim was confirmed elsewhere, is being checked, or lapsed. |
 | GET | `/claims?status_filter=` | reader | Review queue |
 | GET | `/claims/{id}` | reader | Includes `risk_score` and `risk_factors` |
 | POST | `/claims/{id}/approve` | staff | Approve a verified claim in `manual_review` |
@@ -190,6 +191,7 @@ Public endpoints (used by the site widgets, rate limited):
 | POST | `/public/sites/{subdomain}/booking` | `{service, start (with offset), name, email?/phone?, notes?}` → 201, or 409 `slot_taken` |
 | GET | `/public/booking/{token}` · POST `/public/booking/{token}/cancel` | Manage-link details / cancel |
 | POST | `/public/sites/{subdomain}/chat` | `{message ≤ 1000, session_token?}` → `{session_token, reply}` |
+| POST | `/public/start/{token}/new-link` | Replaces a private claim link, expired or not: sends a fresh one to the contact on record → `{channel, sent_to (masked)}`; 422 `no_contact`; at most 3 an hour per website, shared with "Find my website" |
 | POST | `/public/start/{token}/assistant` | Claim assistant (A7c) on a private claim link: `{message ≤ 1000, session_token?, request_person?}` → `{session_token, reply, strategy, handed_off, ai}`; 404 once claimed or when `CLAIM_ASSISTANT_ENABLED=false` |
 
 ## Phase 4: Automations, receptionist, integrations

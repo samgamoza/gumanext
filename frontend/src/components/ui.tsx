@@ -9,7 +9,7 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50",
+  primary: "border border-transparent bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50",
   secondary: "bg-white text-ink border border-line hover:bg-stone-50 disabled:opacity-50",
   ghost: "text-ink hover:bg-stone-100 disabled:opacity-50",
   danger: "bg-white text-red-700 border border-red-200 hover:bg-red-50 disabled:opacity-50",
@@ -35,7 +35,7 @@ export function Button({
         className,
       )}
     >
-      {busy && <span aria-hidden="true" className="size-3.5 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-current border-t-transparent" />}
+      {busy && <span aria-hidden="true" className="size-3.5 motion-safe:animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>
   );

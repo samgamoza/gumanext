@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select
 
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import Business, ClaimLink, OutreachEvent, ProspectActivity, Website
+from app.models import Business, Claim, ClaimLink, OutreachEvent, ProspectActivity, Website
 from app.services.draft_prep import DraftPrep
 from app.services.outbound_engine import OutboundEngine
 from app.services.prospect_service import ProspectService
@@ -237,6 +237,81 @@ def test_a_private_draft_still_cannot_be_claimed_without_its_link(client, draft)
 
 def test_the_link_is_not_sent_for_a_site_that_does_not_exist(client):
     assert client.post(f"{SITES}/no-such-site/private-link").status_code == 404
+
+
+# --- No dead ends: an expired link, and a claim our team is checking ---------------------------------------
+def expire(db) -> None:
+    for link in db.scalars(select(ClaimLink)):
+        link.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    db.commit()
+
+
+def test_an_expired_link_can_ask_for_a_new_one_sent_to_the_contact_on_record(client, draft, engine_settings, db):
+    token = emailed_token(db, engine_settings)
+    expire(db)
+    sent = client.post(f"{START}/{token}/new-link")
+    assert sent.status_code == 200, sent.text
+    assert sent.json() == {"channel": "sms", "sent_to": "********0199"}  # masked, and never in the answer itself
+    phone, text = providers.sms.outbox[-1]
+    fresh = re.search(r"/start/([\w-]+)", text).group(1)
+    assert phone == "639175550199" and fresh != token and fresh not in sent.text
+    assert client.get(f"{START}/{fresh}").status_code == 200
+    assert client.get(f"{START}/{token}").status_code == 410  # the old one stays expired
+
+
+def test_new_links_share_the_limit_with_find_my_website(client, draft, engine_settings, db):
+    token = emailed_token(db, engine_settings)
+    for _ in range(2):
+        assert client.post(f"{SITES}/{draft['subdomain']}/private-link").status_code == 200
+    assert client.post(f"{START}/{token}/new-link").status_code == 200
+    assert client.post(f"{START}/{token}/new-link").status_code == 429
+
+
+def test_a_new_link_is_not_sent_for_an_unknown_link_or_a_contact_that_opted_out(
+        client, admin_headers, draft, engine_settings, db):
+    assert client.post(f"{START}/not-a-real-token/new-link").status_code == 404
+    token = emailed_token(db, engine_settings)
+    for kind, value in (("phone", "0917 555 0199"), ("email", OWNER_EMAIL)):
+        client.post("/api/v1/outreach/suppressions", headers=admin_headers,
+                    json={"kind": kind, "value": value, "reason": "requested"})
+    before = (len(providers.sms.outbox), len(providers.email.outbox))
+    refused = client.post(f"{START}/{token}/new-link")
+    assert refused.status_code == 422 and "no_contact" in refused.text
+    assert (len(providers.sms.outbox), len(providers.email.outbox)) == before
+
+
+def test_a_claim_that_needs_a_check_says_so_from_the_start_and_until_it_is_decided(
+        client, admin_headers, draft, engine_settings, db):
+    token = emailed_token(db, engine_settings)
+    started = client.post(f"{START}/{token}/claim", json={"claimant_name": "Someone Else",
+                                                           "claimant_email": "someone.else@example.com"}).json()
+    assert started["needs_review"] is True
+    state = f"/api/v1/claims/{started['claim_id']}/state"
+    assert client.get(state).json()["status"] == "pending_verification"
+
+    verify = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
+    verified = client.post("/api/v1/claims/verify", json={"token": verify, "password": "OwnerPass!2026"}).json()
+    assert "email someone.else@example.com" in verified["message"]  # how they will hear
+    now = client.get(state).json()
+    assert now == {"status": "manual_review", "message": verified["message"]}
+    info = client.get(f"{START}/{token}").json()
+    assert info["pending_claim"] == "manual_review" and info["pending_claim_since"]
+
+    client.post(f"/api/v1/claims/{started['claim_id']}/reject", headers=admin_headers, json={})
+    assert client.get(state).json()["status"] == "rejected"
+    assert client.get(f"{START}/{token}").json()["pending_claim"] is None
+
+
+def test_the_contact_on_record_needs_no_check_and_a_lapsed_claim_reads_as_expired(client, draft, engine_settings, db):
+    token = emailed_token(db, engine_settings)
+    started = client.post(f"{START}/{token}/claim", json={"claimant_name": "Ana Reyes",
+                                                           "claimant_email": OWNER_EMAIL}).json()
+    assert started["needs_review"] is False
+    claim = db.get(Claim, uuid.UUID(started["claim_id"]))
+    claim.expires_at = datetime.now(UTC) - timedelta(minutes=1)
+    db.commit()
+    assert client.get(f"/api/v1/claims/{started['claim_id']}/state").json()["status"] == "expired"
+    assert client.get(f"/api/v1/claims/{uuid.uuid4()}/state").status_code == 404
 
 
 # --- Validation messages reach people, so they are written for people ---------------------------------------

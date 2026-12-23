@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { ClaimInReview } from "@/components/claim-review";
+import { MainButton } from "@/components/main-action";
+import { StepHeading } from "@/components/step-heading";
 import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, Loading } from "@/components/public-states";
@@ -19,13 +22,12 @@ interface Info {
   needs_password: boolean; will_publish: boolean; needs_review: boolean;
 }
 
-const action = "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:opacity-60";
-const link = "font-medium text-brand-700 underline underline-offset-2";
+const link = "inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2";
 
-function LinkProblem({ title, children }: { title: string; children: React.ReactNode }) {
+function LinkProblem({ title, focus, children }: { title: string; focus?: boolean; children: React.ReactNode }) {
   return (
     <Card>
-      <h1 className="font-display text-2xl font-bold tracking-[-0.015em]">{title}</h1>
+      <StepHeading as="h1" title={title} focus={focus}>{title}</StepHeading>
       <div className="mt-2 grid gap-3 text-base leading-relaxed text-stone-700">{children}</div>
     </Card>
   );
@@ -55,6 +57,7 @@ function VerifyForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -79,16 +82,17 @@ function VerifyForm() {
     return (
       <LinkProblem title="This link is incomplete">
         <p>Open it again from the email we sent you, or copy the whole link into your browser.</p>
+        <p><Link prefetch={false} href="/#find" className={link}>Find my website and start again</Link></p>
       </LinkProblem>
     );
   }
   if (problem === "used") {
     return (
-      <LinkProblem title="This link has already been used">
+      <LinkProblem title="This link has already been used" focus={!!info}>
         <p>Each link works once. If you have already claimed your website, sign in to manage it.</p>
         <p className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/login" className={link}>Sign in</Link>
-          <Link href="/#find" className={link}>Find my website and start again</Link>
+          <Link prefetch={false} href="/#find" className={link}>Find my website and start again</Link>
         </p>
       </LinkProblem>
     );
@@ -103,9 +107,9 @@ function VerifyForm() {
   }
   if (done) {
     return (
-      <LinkProblem title="Thank you. We're checking your claim.">
-        <p>{done}</p>
-      </LinkProblem>
+      <Card className="gw-enter">
+        <ClaimInReview heading="h1" focus message={done} willPublish={!!info?.will_publish} />
+      </Card>
     );
   }
   if (!info) {
@@ -126,10 +130,10 @@ function VerifyForm() {
           </h1>
           <p className="mt-3 text-base leading-relaxed text-stone-700">
             {info.needs_review
-              ? "Thank you for confirming your email. Our team checks claims like this one before handing the website over, and will email you when that is done."
+              ? <>Tap the button to confirm it&apos;s you. A person on our team then checks your claim. {info.will_publish && "Nothing goes online until it is approved. "}We&apos;ll email you when it is.</>
               : info.will_publish
-                ? <>Tapping the button puts your website online at <strong className="break-all font-semibold">{info.address}</strong> and makes it yours to manage. You can change anything afterwards.</>
-                : <>Tapping the button makes the website at <strong className="break-all font-semibold">{info.address}</strong> yours to manage.</>}
+                ? <>Tapping the button puts your website online at <strong className="font-semibold [overflow-wrap:anywhere]">{info.address}</strong> and makes it yours to manage. You can change anything afterwards.</>
+                : <>Tapping the button makes the website at <strong className="font-semibold [overflow-wrap:anywhere]">{info.address}</strong> yours to manage.</>}
           </p>
         </div>
         {info.needs_password ? (
@@ -144,13 +148,13 @@ function VerifyForm() {
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
-            <p id="new-password-hint" className="text-sm text-stone-600">At least 10 characters. You sign in with your email and this password.</p>
+            <p id="new-password-hint" className="text-sm text-stone-600">At least 10 characters. You use it with your email to sign in and manage your website.</p>
           </div>
         ) : (
           <p className="text-sm leading-relaxed text-stone-600">You already have a {BRAND} account with this email, so there is no new password to set.</p>
         )}
         {error && <Alert>{error}</Alert>}
-        <button type="submit" className={action} disabled={busy} aria-busy={busy}>{busy ? "One moment…" : button}</button>
+        <MainButton type="submit" busy={busy}>{busy ? "One moment…" : button}</MainButton>
         <p className="text-sm text-stone-600">Not you, or changed your mind? Close this page and nothing happens.</p>
       </form>
     </Card>
@@ -159,13 +163,13 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <div className={cx(display.variable, "theme-gn mx-auto max-w-md px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-md px-5 py-10")}>
       <BrandLogo />
-      <div className="mt-10">
+      <main className="mt-10">
         <Suspense>
           <VerifyForm />
         </Suspense>
-      </div>
+      </main>
     </div>
   );
 }

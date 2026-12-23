@@ -113,7 +113,7 @@ components:
 
 # Design System: GumaNext
 
-**Scope.** This system covers the public landing page only (`frontend/src/app/page.tsx`, the `.gw-landing` root). The admin dashboard, customer portal and claim pages were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gn` navy scales, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper`, `line`, and the GumaNext logos). None of those tokens belong to this world, and nothing here describes them. `mango-300` and `mango-400` sit beside the cream and cocoa tokens in the stylesheet but are used by this page and are part of this world.
+**Scope.** This system covers the public landing page (`frontend/src/app/page.tsx`, the `.gw-landing` root) and, in its daylight form, the claim journey (`.theme-claim`; see "Daylight" below). The admin dashboard, customer portal and sign-in were not redesigned. They run on an older system that lives in the same `frontend/src/app/globals.css` (the `brand-*` green and `.theme-gn` violet scales, `ok-*`, `coral-*`, `ink`, `paper`, `line`, and the GumaNext logos). Nothing here describes them.
 
 ## Overview
 
@@ -161,6 +161,16 @@ A violet night ground with warm off-white type, one mango accent, and the logo's
 **The One Mango Rule.** Mango is the only accent on the night ground. It fills the primary action, marks the current position and the offer, and no second accent competes with it.
 
 **The Ribbon Is Artwork Rule.** Coral, rose and violet appear in the hero glow, the ticker dots, the closing band and inside depicted objects. They never fill a button or colour a heading.
+
+### Daylight: the claim journey
+The private claim page, claim by address, verification and "Get a free website" are read on a phone outdoors, so they keep a light page in the same palette. `.theme-claim`, added beside `.theme-gn`, remaps the shared kit's variables; components need no variants of their own.
+
+- **Page** Dawn; **cards** white with a hairline (#e4ddd8). The page behind the column changes too (`html:has(.theme-claim)`).
+- **Type** Night Ground, then violet-tinted neutrals: #43375a, #574c69, #6b6478 (5.2:1 on Dawn, the lightest allowed for text). Control borders #8f85a3.
+- **Size** nothing under 14px (`--text-xs` is remapped) and nothing tappable under 44px; a link inside a sentence gets its height from vertical padding.
+- **Mango** fills the one main action on each screen and nothing else. A second action is Night Ground with Dawn text (get-started) or a white button with a hairline.
+- **Selection, links, the owner's chat bubble** Night Line (#3b2073). **Reassurance and "saved" notices** a pale violet (#f3eef8) ringed in Dawn Soft. Warnings stay amber and errors red.
+- **Focus** a 2px Night Ground outline with a 2px mango band inside it. Mango alone is 1.7:1 on Dawn and can't be seen.
 
 ## Typography
 
@@ -264,10 +274,10 @@ One easing curve, ease-out-expo (`cubic-bezier(0.16, 1, 0.3, 1)`), for everythin
 - **Do** gate every animation behind `prefers-reduced-motion: no-preference` and leave a complete resting state.
 
 ### Don't:
-- **Don't** use the `brand-*`, `ok-*`, `coral-*`, `sand-*`, `cream-*`, `cocoa-*`, `ink`, `paper` or `line` tokens on this page; they belong to the older system on the admin, portal and claim pages.
+- **Don't** use the `brand-*`, `ok-*`, `coral-*`, `ink`, `paper` or `line` tokens on the landing page; they belong to the shared kit on the admin, portal and claim pages.
 - **Don't** fill a button or colour a heading with the ribbon colours.
 - **Don't** place the wordmark straight on a night surface.
-- **Don't** add a light section; the only light surfaces are the capsule, fields, bubbles and depicted screens.
+- **Don't** add a light section to the landing page; its only light surfaces are the capsule, fields, bubbles and depicted screens.
 - **Don't** put a shadow on a panel that sits in the page; shadows belong to the capsule, the browser frame and the phone.
 - **Don't** use a second easing curve for arriving or moving elements.
 - **Don't** set body copy in Bricolage Grotesque.

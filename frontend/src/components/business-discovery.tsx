@@ -23,12 +23,12 @@ export interface DiscoveryValue {
 export const EMPTY_DISCOVERY: DiscoveryValue = { category: null, secondary: [], description: "", runId: null, offerings: [] };
 
 const input =
-  "w-full rounded-xl border-2 border-cream-200 bg-white px-3.5 text-base text-cocoa-900 placeholder:text-cocoa-600 focus:border-brand-600 focus:outline-none";
+  "w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-600";
 const quiet =
   "inline-flex min-h-11 items-center rounded-lg px-2 text-base font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900";
 
 function Spinner() {
-  return <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />;
+  return <span aria-hidden="true" className="size-4 rounded-full motion-safe:animate-spin border-2 border-current border-t-transparent" />;
 }
 
 export function BusinessDiscovery({ value, onChange, businessName }: {
@@ -50,6 +50,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
 
   async function analyze(e?: React.FormEvent | React.MouseEvent) {
     e?.preventDefault();
+    if (busy) return;
     if (text.trim().length < 2) { setError("Tell us a few words about what you sell or do."); return; }
     setBusy(true); setError("");
     try {
@@ -107,17 +108,17 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
     <div className="grid gap-4">
       {mode === "describe" ? (
         <div className="grid gap-2">
-          <label htmlFor={describeId} className="text-sm font-medium text-cocoa-900">What does your business do?</label>
+          <label htmlFor={describeId} className="text-sm font-medium text-ink">What does your business do?</label>
           <textarea id={describeId} rows={3} maxLength={2000} value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void analyze(); } }}
             placeholder="For example: We bake pandesal and cakes, and take custom orders."
             className={cx(input, "min-h-24 py-3")} aria-describedby={`${describeId}-hint`} />
-          <p id={`${describeId}-hint`} className="text-sm text-cocoa-600">In your own words, English or Filipino. We&apos;ll find the right type.</p>
+          <p id={`${describeId}-hint`} className="text-sm text-stone-600">In your own words, English or Filipino. We&apos;ll find the right type.</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button type="button" onClick={analyze} disabled={busy}
-              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl bg-cocoa-900 px-5 text-base font-semibold text-white hover:bg-cocoa-700 disabled:cursor-progress disabled:opacity-80">
-              {busy && <Spinner />}{result ? "Check again" : "Find my type of business"}
+            <button type="button" onClick={analyze} aria-disabled={busy || undefined} aria-busy={busy || undefined}
+              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-night-900 px-5 text-base font-semibold text-dawn-50 hover:bg-night-700 aria-disabled:cursor-progress aria-disabled:opacity-80">
+              {busy && <Spinner />}{busy ? "Looking…" : result ? "Check again" : "Find my type of business"}
             </button>
             <button type="button" className={quiet} onClick={() => setMode("browse")}>Or choose from a list</button>
           </div>
@@ -134,28 +135,28 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
         )}
 
         {mode === "describe" && result && choices.length > 0 && (
-          <fieldset className="gw-fade grid gap-2 rounded-2xl bg-cream-50 p-4 ring-1 ring-cream-200">
+          <fieldset className="gw-fade grid gap-2 rounded-2xl bg-paper p-4 ring-1 ring-line">
             <legend className="sr-only">Type of business</legend>
-            <p className="text-base font-semibold text-cocoa-900">
+            <p className="text-base font-semibold text-ink">
               {result.tier === "high" ? "We think it's this. Is that right?" : "Which is closest?"}
             </p>
             {choices.map((c) => (
               <label key={c.key} className={cx(
                 "flex min-h-12 cursor-pointer items-start gap-3 rounded-xl bg-white px-3.5 py-3 ring-1 transition-shadow",
-                value.category?.key === c.key ? "ring-2 ring-brand-600" : "ring-cream-200 hover:ring-cocoa-600/40")}>
+                value.category?.key === c.key ? "ring-2 ring-brand-600" : "ring-line hover:ring-stone-600/40")}>
                 <input type="radio" name="discovery-category" className="mt-1 size-4 accent-brand-600"
                   checked={value.category?.key === c.key} onChange={() => pick(c)} />
                 <span>
-                  <span className="block font-semibold text-cocoa-900">{c.seller_name}</span>
-                  <span className="block text-sm text-cocoa-700">{c.description}</span>
+                  <span className="block font-semibold text-ink">{c.seller_name}</span>
+                  <span className="block text-sm text-stone-700">{c.description}</span>
                 </span>
               </label>
             ))}
             {result.secondary.length > 0 && value.category && (
               <div className="mt-1 grid gap-1.5">
-                <p className="text-sm font-medium text-cocoa-900">It also does:</p>
+                <p className="text-sm font-medium text-ink">It also does:</p>
                 {result.secondary.filter((s) => s.key !== value.category?.key).map((s) => (
-                  <label key={s.key} className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-cocoa-900">
+                  <label key={s.key} className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-ink">
                     <input type="checkbox" className="size-4 accent-brand-600" checked={value.secondary.includes(s.key)}
                       onChange={(e) => choose(value.category, {
                         secondary: e.target.checked ? [...value.secondary, s.key] : value.secondary.filter((k) => k !== s.key) })} />
@@ -169,9 +170,9 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
         )}
 
         {(mode === "browse" || chosenOutsideResult) && value.category && (
-          <p className="text-base text-cocoa-900">
+          <p className="text-base text-ink">
             Your type of business: <strong className="font-semibold">{value.category.seller_name}</strong>
-            {value.category.path.length > 0 && <span className="text-cocoa-600"> ({value.category.path.join(" › ")})</span>}
+            {value.category.path.length > 0 && <span className="text-stone-600"> ({value.category.path.join(" › ")})</span>}
           </p>
         )}
 
@@ -190,13 +191,13 @@ function Clarify({ question, busy, onAnswer }: {
   const [reply, setReply] = useState("");
   const id = useId();
   return (
-    <div className="gw-fade grid gap-2.5 rounded-2xl bg-mango-300/30 p-4 ring-1 ring-mango-400/60">
-      <p id={id} className="text-base font-semibold text-cocoa-900">{question.prompt}</p>
+    <div className="gw-fade grid gap-2.5 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100">
+      <p id={id} className="text-base font-semibold text-ink">{question.prompt}</p>
       {question.kind === "choice" ? (
         <div role="group" aria-labelledby={id} className="grid gap-2 sm:grid-cols-2">
           {question.options.map((label, i) => (
             <button key={label} type="button" disabled={busy} onClick={() => onAnswer(question.key, i)}
-              className="gw-press min-h-12 rounded-xl bg-white px-3.5 py-2.5 text-left text-base text-cocoa-900 ring-1 ring-cream-200 hover:ring-cocoa-600/40 disabled:opacity-60">
+              className="gw-press min-h-12 rounded-xl bg-white px-3.5 py-2.5 text-left text-base text-ink ring-1 ring-line hover:ring-stone-600/40 disabled:opacity-60">
               {label}
             </button>
           ))}
@@ -207,7 +208,7 @@ function Clarify({ question, busy, onAnswer }: {
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (reply.trim()) onAnswer(question.key, reply.trim()); } }}
             className={cx(input, "h-12")} />
           <button type="button" disabled={busy || !reply.trim()} onClick={() => onAnswer(question.key, reply.trim())}
-            className="gw-press h-12 shrink-0 rounded-xl bg-cocoa-900 px-4 text-base font-semibold text-white disabled:opacity-60">
+            className="gw-press h-12 shrink-0 rounded-xl border border-transparent bg-night-900 px-4 text-base font-semibold text-dawn-50 hover:bg-night-700 disabled:opacity-60">
             Continue
           </button>
         </div>
@@ -227,16 +228,16 @@ function Offerings({ value, onChange }: { value: Offering[]; onChange: (next: Of
   }
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className="text-sm font-medium text-cocoa-900">
-        What you sell or offer <span className="font-normal text-cocoa-600">(optional)</span>
+      <label htmlFor={id} className="text-sm font-medium text-ink">
+        What you sell or offer <span className="font-normal text-stone-600">(optional)</span>
       </label>
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {value.map((o) => (
-            <li key={o.name} className="inline-flex items-center gap-1 rounded-full bg-cream-100 py-1 pl-3 pr-1 text-base text-cocoa-900">
+            <li key={o.name} className="inline-flex items-center gap-1 rounded-full bg-stone-100 py-1 pl-3 pr-1 text-base text-ink">
               {o.name}
               <button type="button" aria-label={`Remove ${o.name}`} onClick={() => onChange(value.filter((x) => x !== o))}
-                className="grid size-8 place-items-center rounded-full text-cocoa-700 hover:bg-cream-200">×</button>
+                className="-my-1.5 grid size-11 place-items-center rounded-full text-stone-700 hover:bg-line">×</button>
             </li>
           ))}
         </ul>
@@ -245,7 +246,7 @@ function Offerings({ value, onChange }: { value: Offering[]; onChange: (next: Of
         <input id={id} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={120}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
           placeholder="Add another" className={cx(input, "h-12")} />
-        <button type="button" onClick={add} className="gw-press h-12 shrink-0 rounded-xl px-4 text-base font-medium text-cocoa-900 ring-1 ring-cream-200 hover:bg-cream-100">Add</button>
+        <button type="button" onClick={add} className="gw-press h-12 shrink-0 rounded-xl px-4 text-base font-medium text-ink ring-1 ring-line hover:bg-stone-100">Add</button>
       </div>
     </div>
   );
@@ -254,15 +255,15 @@ function Offerings({ value, onChange }: { value: Offering[]; onChange: (next: Of
 function PlanPreview({ plan }: { plan: WebsitePlan }) {
   const available = plan.features.filter((f) => f.available);
   return (
-    <div className="gw-fade rounded-2xl p-4 ring-1 ring-cream-200">
-      <p className="text-sm font-medium text-cocoa-900">Your website will have</p>
+    <div className="gw-fade rounded-2xl p-4 ring-1 ring-line">
+      <p className="text-sm font-medium text-ink">Your website will have</p>
       <ol className="mt-2 flex flex-wrap gap-2">
         {plan.pages.map((p) => (
-          <li key={p.role} className="rounded-lg bg-white px-2.5 py-1 text-sm text-cocoa-900 ring-1 ring-cream-200">{p.title}</li>
+          <li key={p.role} className="rounded-lg bg-white px-2.5 py-1 text-sm text-ink ring-1 ring-line">{p.title}</li>
         ))}
       </ol>
       {available.length > 0 && (
-        <p className="mt-2.5 text-sm text-cocoa-700">Made for your trade: {available.map((f) => f.label.toLowerCase()).join(", ")}.</p>
+        <p className="mt-2.5 text-sm text-stone-700">Made for your trade: {available.map((f) => f.label.toLowerCase()).join(", ")}.</p>
       )}
     </div>
   );
@@ -313,16 +314,16 @@ function CategoryBrowser({ selected, onPick, onBack }: {
   const option = (c: CategoryBrief, note?: string) => (
     <button type="button" onClick={() => onPick(c)} aria-pressed={selected?.key === c.key}
       className={cx("flex min-h-12 w-full flex-col items-start rounded-xl px-3.5 py-2.5 text-left ring-1 transition-shadow",
-        selected?.key === c.key ? "bg-white ring-2 ring-brand-600" : "bg-white ring-cream-200 hover:ring-cocoa-600/40")}>
-      <span className="font-semibold text-cocoa-900">{c.seller_name}</span>
-      <span className="text-sm text-cocoa-700">{note ?? c.description}</span>
+        selected?.key === c.key ? "bg-white ring-2 ring-brand-600" : "bg-white ring-line hover:ring-stone-600/40")}>
+      <span className="font-semibold text-ink">{c.seller_name}</span>
+      <span className="text-sm text-stone-700">{note ?? c.description}</span>
     </button>
   );
 
   return (
     <div className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={searchId} className="text-sm font-medium text-cocoa-900">Find your type of business</label>
+        <label htmlFor={searchId} className="text-sm font-medium text-ink">Find your type of business</label>
         <button type="button" className={quiet} onClick={onBack}>Describe it instead</button>
       </div>
       <input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
@@ -330,33 +331,33 @@ function CategoryBrowser({ selected, onPick, onBack }: {
       {failed && <p role="alert" className="text-base text-red-800">We couldn&apos;t load the list. Check your connection and try again.</p>}
       {found !== null ? (
         found.length === 0 ? (
-          <p className="text-base text-cocoa-700">No match. Try another word, or pick &ldquo;Something else&rdquo; from the list.</p>
+          <p className="text-base text-stone-700">No match. Try another word, or pick &ldquo;Something else&rdquo; from the list.</p>
         ) : (
           <ul className="grid gap-2">
             {found.map((r) => <li key={r.category.key}>{option(r.category, r.category.path.length ? r.category.path.join(" › ") : r.category.description)}</li>)}
           </ul>
         )
       ) : top === null ? (
-        <div className="h-24 animate-pulse rounded-xl bg-cream-100" aria-hidden="true" />
+        <div className="h-24 motion-safe:animate-pulse rounded-xl bg-stone-100" aria-hidden="true" />
       ) : (
         <ul className="grid gap-2">
           {top.map((c) => {
             const kids = open[c.key];
             return (
-              <li key={c.key} className="rounded-xl ring-1 ring-cream-200">
+              <li key={c.key} className="rounded-xl ring-1 ring-line">
                 {c.has_children ? (
                   <button type="button" onClick={() => toggle(c)} aria-expanded={!!kids}
                     className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-2.5 text-left">
                     <span>
-                      <span className="block font-semibold text-cocoa-900">{c.seller_name}</span>
-                      <span className="block text-sm text-cocoa-700">{c.examples.slice(0, 3).join(", ")}</span>
+                      <span className="block font-semibold text-ink">{c.seller_name}</span>
+                      <span className="block text-sm text-stone-700">{c.examples.slice(0, 3).join(", ")}</span>
                     </span>
-                    <span aria-hidden="true" className={cx("text-cocoa-600 transition-transform", kids && "rotate-90")}>›</span>
+                    <span aria-hidden="true" className={cx("text-stone-600 transition-transform", kids && "rotate-90")}>›</span>
                   </button>
                 ) : option(c)}
-                {kids === "loading" && <div className="m-3 h-12 animate-pulse rounded-xl bg-cream-100" aria-hidden="true" />}
+                {kids === "loading" && <div className="m-3 h-12 motion-safe:animate-pulse rounded-xl bg-stone-100" aria-hidden="true" />}
                 {Array.isArray(kids) && (
-                  <ul className="grid gap-2 border-t border-cream-200 p-3">
+                  <ul className="grid gap-2 border-t border-line p-3">
                     {kids.map((k) => <li key={k.key}>{option(k)}</li>)}
                     <li>{option(c, "None of the above fits exactly")}</li>
                   </ul>
