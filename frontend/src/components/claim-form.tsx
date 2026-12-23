@@ -234,10 +234,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
     business_identity: { title: "Check my business registration", detail: "Our team reviews it. This takes longer." },
   };
   const finish = saved?.started.needs_review ? "Confirm my claim" : willPublish ? "Publish my website" : "Claim my website";
-  const elsewhere = willPublish ? "works too, but a person checks it first" : "works too, though we may check it first";
-  const reviewFirst = "A person on our team then checks your claim before the website goes online.";
-  const checkedFirst = willPublish && (
-    method === "sms" ? differsFromRecord(form.phone, maskedPhone, "phone") : differsFromRecord(form.email, maskedEmail, "email"));
+  const elsewhere = "works too, but a person checks it first";
+  const outcome = willPublish ? "the website goes online" : "we hand the website over";
+  const reviewFirst = `A person on our team then checks your claim before ${outcome}.`;
+  // A registration check always goes to our team and says so itself.
+  const checkedFirst = method === "sms" ? differsFromRecord(form.phone, maskedPhone, "phone")
+    : method === "email" && differsFromRecord(form.email, maskedEmail, "email");
 
   // --- Someone's claim is with our team, and this tab didn't make it ----------------------------------
   if (!saved && pending?.inReview && !claimAnyway) {
@@ -294,12 +296,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
 
           {method === "sms" ? (
             <FieldBlock label="Your mobile number"
-              hint={last4 ? `Use the number ending ${last4} and the website is yours as soon as you enter the code. Another number ${elsewhere}.` : `We text a 6-digit code to this number.${willPublish ? ` ${reviewFirst}` : ""}`}>
+              hint={last4 ? `Use the number ending ${last4} and the website is yours as soon as you enter the code. Another number ${elsewhere}.` : `We text a 6-digit code to this number. ${reviewFirst}`}>
               {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="tel" inputMode="tel" required autoComplete="tel" placeholder="0917 123 4567" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
             </FieldBlock>
           ) : (
             <FieldBlock label="Your email"
-              hint={method === "business_identity" ? "We send a link to this address to confirm it's yours. Our team then checks your registration." : maskedEmail ? <>Use <span className="[overflow-wrap:anywhere]">{maskedEmail}</span> and the website is yours as soon as you open the link. Another address {elsewhere}.</> : `We send a link to this address.${willPublish ? ` ${reviewFirst}` : ""}`}>
+              hint={method === "business_identity" ? "We send a link to this address to confirm it's yours. Our team then checks your registration." : maskedEmail ? <>Use <span className="[overflow-wrap:anywhere]">{maskedEmail}</span> and the website is yours as soon as you open the link. Another address {elsewhere}.</> : `We send a link to this address. ${reviewFirst}`}>
               {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
             </FieldBlock>
           )}
@@ -314,7 +316,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             {checkedFirst && (
               <Alert tone="amber">
                 That isn&apos;t the {method === "sms" ? "number" : "email"} we have for this business. You can carry on,
-                and a person on our team will check your claim before the website goes online.
+                and a person on our team will check your claim before {outcome}.
               </Alert>
             )}
           </div>

@@ -66,6 +66,13 @@ test("opening a private link asks for the website once", async ({ page, reviewDr
   expect(asked).toBe(1);
 });
 
+test("a published website warns about a number that is not on record", async ({ page, published, stranger }) => {
+  await page.goto(`/claim/${published.subdomain}`);
+  await page.getByRole("radio", { name: /Text me a code/ }).check();
+  await page.getByLabel("Your mobile number").fill(stranger.phone);
+  await expect(page.getByText(/will check your claim before we hand the website over/)).toBeVisible();
+});
+
 test("asking to check a registration does not promise the website at once", async ({ page, published }) => {
   await page.goto(`/claim/${published.subdomain}`);
   await page.getByRole("radio", { name: /Check my business registration/ }).check();
