@@ -107,7 +107,7 @@ export function ClaimAssistant({ token }: { token: string }) {
           <p className="text-xs text-stone-600">A person from our team has been asked to get in touch with you.</p>
         ) : (
           <Button type="button" variant="ghost" size="sm" busy={busy === "person"} disabled={!!busy}
-            onClick={() => send("", true)} className="justify-self-start">
+            onClick={() => send("", true)} className="h-auto! min-h-11 justify-self-start whitespace-normal! py-2">
             Talk to a person
           </Button>
         )}

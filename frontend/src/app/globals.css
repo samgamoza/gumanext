@@ -131,6 +131,12 @@
   box-shadow: 0 0 0 2px var(--color-mango-400);
 }
 
+/* A long word breaks rather than widening the page: fonts differ from phone to phone, and owners enlarge their text.
+   `anywhere` also lets the box around it shrink, which the kit's `break-words` does not. */
+.theme-claim, .theme-claim .break-words {
+  overflow-wrap: anywhere;
+}
+
 /* A heading that takes the focus when its step appears isn't a control, so it gets no ring. */
 .theme-claim :is(h1, h2)[tabindex="-1"]:focus {
   outline: none;
