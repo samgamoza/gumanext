@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { cx } from "@/components/ui";
+import { useEffect, useRef } from "react";
 
 /**
- * The band under the hero: a dotted globe of the whole world, turning slowly. Lights travel in and land on towns,
- * and a small card says what happens there: a site is built, the owner is told, the site is claimed. The
- * Philippines, where the product starts, is picked out in mango.
+ * The hero's background: a dotted globe that sways slowly around the Philippines, where the product starts, picked
+ * out in mango. Lights travel in and land on towns. It sits behind text, so it is dimmed there (.gw-globe) and
+ * carries no words of its own.
  *
- * Everything shown is sample activity, and the page says so. The coastlines are rough outlines drawn by hand for
- * this page, enough to read as the continents in dots; they are not survey data. Drawn on a canvas; it only
- * animates while it is on screen, and with reduced motion it draws one still frame with one card.
+ * The coastlines are rough outlines drawn by hand for this page, enough to read as the continents in dots; they are
+ * not survey data. Drawn on a canvas; it only animates while it is on screen, and with reduced motion it draws one
+ * still frame.
  */
 
 type Ring = [number, number][]; // [longitude, latitude]
@@ -49,32 +48,18 @@ const WORLD: Ring[] = [
   [[114, -22], [122, -17], [129, -15], [131, -12], [136, -12], [137, -16], [142, -11], [146, -19], [153, -26], [151, -34], [147, -38], [140, -38], [135, -35], [129, -32], [123, -34], [115, -34]], // Australia
 ];
 
-// Sample activity only: the page's own sample listings and plain trades, never customers.
-const TOWNS = [
-  { lon: 120.69, lat: 15.03, place: "San Fernando, Philippines", trade: "Carinderia", status: "Website built" },
-  { lon: -99.13, lat: 19.43, place: "Mexico City, Mexico", trade: "Taqueria", status: "Owner texted" },
-  { lon: 123.89, lat: 10.32, place: "Cebu City, Philippines", trade: "Barbershop", status: "Claimed and online" },
-  { lon: 72.88, lat: 19.08, place: "Mumbai, India", trade: "Tailor", status: "Website built" },
-  { lon: -9.14, lat: 38.72, place: "Lisbon, Portugal", trade: "Bakery", status: "Claimed and online" },
-  { lon: 125.61, lat: 7.07, place: "Davao City, Philippines", trade: "Hardware store", status: "Owner texted" },
-  { lon: 3.38, lat: 6.52, place: "Lagos, Nigeria", trade: "Print shop", status: "Website built" },
-  { lon: 106.7, lat: 10.78, place: "Ho Chi Minh City, Vietnam", trade: "Café", status: "Owner texted" },
-  { lon: -97.74, lat: 30.27, place: "Austin, United States", trade: "Auto repair shop", status: "Claimed and online" },
-  { lon: 28.98, lat: 41.01, place: "Istanbul, Türkiye", trade: "Salon", status: "Website built" },
-  { lon: 120.81, lat: 14.84, place: "Malolos, Philippines", trade: "Dental clinic", status: "Claimed and online" },
-  { lon: -74.07, lat: 4.71, place: "Bogotá, Colombia", trade: "Laundry shop", status: "Owner texted" },
-  { lon: 55.27, lat: 25.2, place: "Dubai, UAE", trade: "Pharmacy", status: "Website built" },
-  { lon: -79.38, lat: 43.65, place: "Toronto, Canada", trade: "Veterinary clinic", status: "Owner texted" },
-  { lon: 139.69, lat: 35.68, place: "Tokyo, Japan", trade: "Noodle shop", status: "Claimed and online" },
-] as const;
+// Where the lights land, [longitude, latitude]: decoration, not real activity.
+const TOWNS = [[120.69, 15.03], [139.69, 35.68], [123.89, 10.32], [106.7, 10.78], [125.61, 7.07], [101.69, 3.14],
+  [120.81, 14.84], [126.98, 37.57], [106.83, -6.2], [121.56, 25.04]];
 
 const RAD = Math.PI / 180;
-const START_LON = 122; // it opens on the Philippines
+const HOME_LON = 122; // the Philippines
+const SWAY = 7; // degrees either side of home, so the islands never leave
+const SWAY_SECONDS = 80; // there and back
 const TILT = -12; // the view's centre, just south of the equator: the dome shows the tropics up to the far north
-const TURN_SECONDS = 200; // one full turn
 const FLIGHT_MS = 1500;
 const HOLD_MS = 4200;
-const EVERY_MS = 2300;
+const EVERY_MS = 3200;
 
 function inRing(lon: number, lat: number, ring: Ring): boolean {
   let inside = false;
@@ -114,15 +99,10 @@ function buildDots(): Dot[] {
 }
 
 interface Flight { town: number; start: number; from: { x: number; y: number } }
-interface Card { town: number; left: boolean; leaving: boolean; key: number }
-const EXIT_MS = 180;
 
 export function LandingGlobe() {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [cards, setCards] = useState<Card[]>([]);
-  // Where each card is right now. The animation loop writes it and moves the element; React only mounts cards.
-  const spots = useRef(new Map<number, { x: number; y: number; el: HTMLElement | null }>());
 
   useEffect(() => {
     const host = wrap.current, cv = canvas.current;
@@ -130,14 +110,13 @@ export function LandingGlobe() {
     if (!host || !cv || !ctx) return;
 
     const dots = buildDots();
-    const towns = TOWNS.map((t) => unit(t.lon, t.lat));
+    const towns = TOWNS.map(([lon, lat]) => unit(lon, lat));
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let width = 0, height = 0, radius = 0, cx = 0, cy = 0;
-    let frame = 0, visible = false, next = 0, turn = 0, lastCards = "", lastLon = START_LON * RAD;
+    let frame = 0, visible = false, next = 0, turn = 0, lastLon = HOME_LON * RAD;
     const began = performance.now();
     let flights: Flight[] = [];
     const landed = new Map<number, number>(); // town -> time it landed
-    const sides = new Map<number, boolean>(); // landing time -> card sits left of its dot
 
     function size() {
       const rect = host!.getBoundingClientRect();
@@ -145,9 +124,11 @@ export function LandingGlobe() {
       width = rect.width; height = rect.height;
       cv!.width = Math.round(width * ratio); cv!.height = Math.round(height * ratio);
       ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
-      // A dome: the globe's upper half, sitting on the band's bottom edge with room around it.
-      radius = Math.min(width * 0.46, height * 0.9);
-      cx = width / 2; cy = height;
+      // A dome on the box's lower edge. The islands fall where there are no words: between the text and the phone on
+      // a wide screen, to the right of the headline on a small one.
+      const wide = width >= 1024;
+      radius = wide ? height * 0.9 : Math.min(width * 1.15, height * 1.25);
+      cx = width * (wide ? 0.61 : 0.8); cy = height;
     }
 
     function project(p: { x: number; y: number; z: number }, lon0: number) {
@@ -158,8 +139,7 @@ export function LandingGlobe() {
     }
 
     function draw(now: number) {
-      // The surface drifts east, as the Earth turns.
-      const lon0 = (START_LON - (still ? 0 : ((now - began) / 1000 / TURN_SECONDS) * 360)) * RAD;
+      const lon0 = (HOME_LON - (still ? 0 : SWAY * Math.sin(((now - began) / 1000 / SWAY_SECONDS) * Math.PI * 2))) * RAD;
       lastLon = lon0;
       ctx!.clearRect(0, 0, width, height);
 
@@ -181,26 +161,16 @@ export function LandingGlobe() {
         else { ctx!.fillStyle = `rgba(140, 118, 214, ${0.3 * edge})`; ctx!.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
       }
 
-      const shown: Card[] = [];
       for (const [town, at] of landed) {
         const age = now - at;
         if (age > HOLD_MS) { landed.delete(town); continue; }
         const p = project(towns[town], lon0);
-        if (p.depth <= 0.12 || p.y > height - 30) { landed.delete(town); continue; } // it has turned out of view
         // The ping where it landed.
         const ring = Math.min(1, age / 900);
         ctx!.strokeStyle = `rgba(241, 185, 59, ${0.7 * (1 - ring)})`; ctx!.lineWidth = 1.5;
         ctx!.beginPath(); ctx!.arc(p.x, p.y, 4 + ring * 18, 0, Math.PI * 2); ctx!.stroke();
         ctx!.fillStyle = "#f1b93b"; ctx!.beginPath(); ctx!.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx!.fill();
-        // The card rides with its dot by transform alone: no layout, and no React render per frame.
-        const spot = spots.current.get(at) ?? { x: p.x, y: p.y, el: null };
-        spot.x = p.x; spot.y = p.y;
-        spots.current.set(at, spot);
-        if (spot.el) spot.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
-        if (!sides.has(at)) sides.set(at, p.x > width * 0.58); // decided once, so a card never flips sides
-        shown.push({ town, left: sides.get(at)!, leaving: age > HOLD_MS - EXIT_MS, key: at });
       }
-      for (const key of spots.current.keys()) if (!shown.some((c) => c.key === key)) { spots.current.delete(key); sides.delete(key); }
 
       for (const flight of flights) {
         const t = Math.min(1, (now - flight.start) / FLIGHT_MS);
@@ -222,23 +192,15 @@ export function LandingGlobe() {
         if (t >= 1) landed.set(flight.town, now);
       }
       flights = flights.filter((f) => now - f.start < FLIGHT_MS);
-
-      const signature = shown.map((c) => `${c.key}:${c.leaving ? 1 : 0}`).join("|");
-      if (signature !== lastCards) { lastCards = signature; setCards(shown); }
     }
 
     function launch(now: number) {
-      // Towns in turn, taking the next one that faces us and has room for its card, and skipping any still showing.
+      // Towns in turn, taking the next one in view and skipping any still lit.
       for (let tries = 0; tries < TOWNS.length; tries++) {
         const town = turn++ % TOWNS.length;
         if (landed.has(town) || flights.some((f) => f.town === town)) continue;
         const p = project(towns[town], lastLon);
         if (p.depth < 0.3 || p.x < 40 || p.x > width - 40 || p.y < 30 || p.y > height - 70) continue;
-        const crowded = [...landed.keys()].some((other) => {
-          const q = project(towns[other], lastLon);
-          return Math.abs(q.x - p.x) < 220 && Math.abs(q.y - p.y) < 90;
-        });
-        if (crowded) continue;
         flights.push({ town, start: now, from: { x: p.x + (p.x > width / 2 ? -1 : 1) * width * 0.22, y: -20 } });
         return;
       }
@@ -252,13 +214,9 @@ export function LandingGlobe() {
     }
 
     size();
-    if (still) {
-      landed.set(0, performance.now() - 1000);
-      draw(performance.now());
-      return;
-    }
     const resize = new ResizeObserver(() => { size(); draw(performance.now()); });
     resize.observe(host);
+    if (still) return () => resize.disconnect();
     const watch = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       cancelAnimationFrame(frame);
@@ -269,38 +227,8 @@ export function LandingGlobe() {
   }, []);
 
   return (
-    <div ref={wrap} className="relative mx-auto h-[15rem] max-w-6xl overflow-hidden sm:h-[22rem] lg:h-[27rem]">
-      <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
-      <p className="sr-only">
-        An animated globe of the world, turning slowly, with the Philippines picked out. Lights land on towns and
-        show sample activity: a website built, the owner told, the website claimed.
-      </p>
-      <div aria-hidden="true">
-        {cards.map((card) => {
-          const town = TOWNS[card.town];
-          return (
-            <div key={card.key} className="pointer-events-none absolute left-0 top-0 will-change-transform"
-              ref={(el) => {
-                const spot = spots.current.get(card.key);
-                if (!spot) return;
-                spot.el = el;
-                if (el) el.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
-              }}>
-              <div data-leaving={card.leaving || undefined}
-                className={cx("gw-card w-[11.5rem] -translate-y-1/2 rounded-xl bg-night-800/95 px-3.5 py-2.5 shadow-[0_14px_30px_-12px_rgb(0_0_0/0.9)] ring-1 ring-white/15",
-                  card.left ? "origin-right -translate-x-[calc(100%+14px)]" : "origin-left translate-x-[14px]")}>
-                <div className="flex items-center gap-2 text-xs font-medium text-mango-300">
-                  <span className="size-1.5 rounded-full bg-mango-400" />{town.status}
-                </div>
-                <div className="mt-1 text-sm font-semibold leading-snug text-dawn-50">{town.trade}</div>
-                <div className="text-xs leading-snug text-dawn-300">{town.place}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {/* The horizon fades into the page so the band below reads as the globe's base. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-night-900" />
+    <div ref={wrap} aria-hidden="true" className="gw-globe pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22.5rem] lg:h-full">
+      <canvas ref={canvas} className="absolute inset-0 size-full" />
     </div>
   );
 }
