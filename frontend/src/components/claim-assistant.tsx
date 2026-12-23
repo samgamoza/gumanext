@@ -65,7 +65,7 @@ export function ClaimAssistant({ token }: { token: string }) {
         </svg>
       </summary>
 
-      <div className="grid gap-3 border-t border-line p-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line p-5">
         <div ref={logRef} aria-live="polite" className="grid max-h-80 content-start gap-2.5 overflow-y-auto">
           {turns.length === 0 ? (
             <p className="text-sm leading-relaxed text-stone-600">

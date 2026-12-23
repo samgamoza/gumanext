@@ -131,6 +131,11 @@
   box-shadow: 0 0 0 2px var(--color-mango-400);
 }
 
+/* A heading that takes the focus when its step appears isn't a control, so it gets no ring. */
+.theme-claim :is(h1, h2)[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* The claim pages are centred columns, so the page behind them has to change colour as well. */
 html:has(.theme-claim) {
   background: var(--color-dawn-50);

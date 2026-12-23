@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { preload } from "react-dom";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { WhyThisSite } from "@/components/claim-trust";
 import { PrivateLink } from "@/components/private-link";
@@ -10,13 +11,14 @@ import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, cx } from "@/components/ui";
-import { ApiError, api, problemMessage } from "@/lib/api";
+import { API_URL, ApiError, api, problemMessage } from "@/lib/api";
 import type { PublicSiteInfo } from "@/lib/types";
 import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 
 function ClaimFlow() {
   const { subdomain } = useParams<{ subdomain: string }>();
   const search = useSearchParams();
+  preload(`${API_URL}/api/v1/public/sites/${subdomain}`, { as: "fetch", crossOrigin: "anonymous" });  // while the scripts arrive
   const [site, setSite] = useState<PublicSiteInfo | null>(null);
   const [loadError, setLoadError] = useState<{ title: string; message: string; retry: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);

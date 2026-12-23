@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { StepHeading } from "@/components/step-heading";
 import { Button, cx } from "@/components/ui";
 
 /** A placeholder block in the shape of the content that's on its way. */
@@ -25,7 +26,7 @@ export function Loading({ label, children }: { label: string; children: ReactNod
 export function LoadProblem({ title, message, onRetry }: { title: string; message: string; onRetry?: () => void }) {
   return (
     <div role="alert" className="rounded-xl border border-line bg-white p-5">
-      <h1 className="font-display text-2xl font-bold tracking-[-0.015em]">{title}</h1>
+      <StepHeading as="h1" title={title}>{title}</StepHeading>
       <p className="mt-3 text-base leading-relaxed text-stone-700">{message}</p>
       {onRetry && (
         <Button variant="secondary" className="mt-4" onClick={onRetry}>Try again</Button>

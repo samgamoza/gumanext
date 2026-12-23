@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ClaimInReview } from "@/components/claim-review";
+import { MainButton } from "@/components/main-action";
+import { StepHeading } from "@/components/step-heading";
 import { Alert, Card, cx } from "@/components/ui";
 import { ApiError, api, problemMessage, tokens } from "@/lib/api";
 import type { TokenPair } from "@/lib/types";
@@ -32,8 +34,7 @@ export interface ClaimBody {
 
 interface Saved { started: ClaimStarted; body: ClaimBody }
 
-const action = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:opacity-60";
-const quiet = "gw-press inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium tabular-nums text-brand-700 underline underline-offset-2 hover:text-brand-900 disabled:text-stone-500 disabled:no-underline";
+const quiet = "gw-press inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium tabular-nums text-brand-700 underline underline-offset-2 hover:text-brand-900 aria-disabled:text-stone-500 aria-disabled:no-underline";
 const input = "h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-500";
 const RESEND_WAIT = 30;
 
@@ -92,6 +93,9 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   const [wait, setWait] = useState(0);
   const [resent, setResent] = useState(false);
   const [claimAnyway, setClaimAnyway] = useState(false);
+  // Set once the owner has moved between steps: from then on, each new step takes the focus.
+  const [moved, setMoved] = useState(false);
+  const codeRef = useRef<HTMLInputElement>(null);
 
   const remember = useCallback((next: Saved | null) => {
     setSaved(next);
@@ -120,6 +124,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
       api<{ status: string; message: string }>(`/claims/${claimId}/state`, { auth: false, timeoutMs: 15_000 })
         .then((now) => {
           if (!live || now.status === "pending_verification") return;
+          setMoved(true);
           if (now.status === "manual_review") {
             setSaved((s) => {
               if (!s) return s;
@@ -160,11 +165,14 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy("start"); setError("");
     try {
       await beforeStart?.();
       const body = bodyFromForm();
-      remember({ started: await start(body), body });
+      const started = await start(body);
+      setMoved(true);
+      remember({ started, body });
       setWait(RESEND_WAIT); setResent(false); setOtp(""); setPassword("");
     } catch (err) {
       setError(problemMessage(err));
@@ -174,7 +182,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   }
 
   async function resend() {
-    if (!saved) return;
+    if (!saved || busy || wait > 0) return;
     setBusy("resend"); setError("");
     try {
       remember({ started: await start(saved.body), body: saved.body });
@@ -192,12 +200,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
       setMethod(saved.body.method);
       setForm({ ...form, name: saved.body.claimant_name, email: saved.body.claimant_email ?? "", phone: saved.body.claimant_phone ?? "" });
     }
-    remember(null); setError(""); setResent(false);
+    setMoved(true); remember(null); setError(""); setResent(false);
   }
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
-    if (!saved) return;
+    if (!saved || busy) return;
     setBusy("verify"); setError("");
     try {
       const result = await api<{ status: string; message: string; tokens: TokenPair | null }>("/claims/verify", {
@@ -208,10 +216,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
         tokens.set(result.tokens);
         router.replace("/portal");
       } else {
+        setMoved(true);
         remember({ ...saved, started: { ...saved.started, status: result.status, message: result.message } });
       }
     } catch (err) {
       setError(problemMessage(err));
+      codeRef.current?.focus();  // the message sits under the code, which is what needs another try
     } finally {
       setBusy("");
     }
@@ -235,13 +245,13 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
     return (
       <Card key="under-review" className="gw-enter">
         <div className="grid gap-3">
-          <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">This website&apos;s claim is being checked</h2>
+          <StepHeading title="Claim being checked">This website&apos;s claim is being checked</StepHeading>
           <p className="text-base leading-relaxed text-stone-700">
             {since ? `Someone claimed it on ${since}, and a` : "Someone claimed it, and a"} person on our team is checking
             that claim. The website stays private until it is approved.
           </p>
           <p className="text-base leading-relaxed text-stone-700">If that was you, there is nothing else to do for now.</p>
-          <button type="button" className={cx(quiet, "-ml-2 justify-self-start")} onClick={() => setClaimAnyway(true)}>
+          <button type="button" className={cx(quiet, "-ml-2 justify-self-start")} onClick={() => { setMoved(true); setClaimAnyway(true); }}>
             It wasn&apos;t me. I want to claim it
           </button>
         </div>
@@ -255,7 +265,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
       <Card key="form" className="gw-enter">
         <form onSubmit={submit} className="grid gap-5">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Claim your website</h2>
+            <StepHeading focus={moved}>Claim your website</StepHeading>
             <p className="mt-1 text-sm text-stone-600">Step 1 of 2: tell us who you are</p>
           </div>
           {pending && !pending.inReview && (
@@ -289,7 +299,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             </FieldBlock>
           ) : (
             <FieldBlock label="Your email"
-              hint={maskedEmail ? <>Use <span className="[overflow-wrap:anywhere]">{maskedEmail}</span> and the website is yours as soon as you open the link. Another address {elsewhere}.</> : `We send a link to this address.${willPublish ? ` ${reviewFirst}` : ""}`}>
+              hint={method === "business_identity" ? "We send a link to this address to confirm it's yours. Our team then checks your registration." : maskedEmail ? <>Use <span className="[overflow-wrap:anywhere]">{maskedEmail}</span> and the website is yours as soon as you open the link. Another address {elsewhere}.</> : `We send a link to this address.${willPublish ? ` ${reviewFirst}` : ""}`}>
               {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
             </FieldBlock>
           )}
@@ -310,9 +320,9 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
           </div>
           {note}
           {error && <Alert>{error}</Alert>}
-          <button type="submit" className={action} disabled={busy === "start"} aria-busy={busy === "start"}>
+          <MainButton type="submit" busy={busy === "start"}>
             {busy === "start" ? (method === "sms" ? "Sending your code…" : "Sending your link…") : "Continue"}
-          </button>
+          </MainButton>
           <p className="text-sm leading-relaxed text-stone-600">
             Claiming is free, and we never ask for bank, card or GCash details to claim. We use your number or email
             only to confirm it&apos;s you and to sign you in.
@@ -330,7 +340,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
       <Card key="code" className="gw-enter">
         <form onSubmit={verify} className="grid gap-5">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Enter your code</h2>
+            <StepHeading focus={moved} title="Enter your code">Enter your code</StepHeading>
             <p className="mt-1 text-sm text-stone-600">Step 2 of 2: confirm it&apos;s you</p>
           </div>
           <p className="text-base leading-relaxed text-stone-700">
@@ -339,7 +349,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
           </p>
           {resent && !error && <Alert tone="green">A new code is on its way. The earlier one no longer works.</Alert>}
           <FieldBlock label="6-digit code" error={error || undefined}>
-            {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} aria-invalid={!!error} className={cx(input, "text-center font-mono text-2xl tracking-[0.3em]")} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }} />}
+            {({ id, describedBy }) => <input ref={codeRef} id={id} aria-describedby={describedBy} aria-invalid={!!error} className={cx(input, "text-center font-mono text-2xl tracking-[0.3em]")} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }} />}
           </FieldBlock>
           {started.needs_password && (
             <FieldBlock label="Choose a password" hint="At least 10 characters. You use it with your mobile number to sign in and manage your website.">
@@ -354,14 +364,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
               )}
             </FieldBlock>
           )}
-          <button type="submit" className={action} disabled={busy === "verify"} aria-busy={busy === "verify"}>
-            {busy === "verify" ? "Checking your code…" : finish}
-          </button>
+          <MainButton type="submit" busy={busy === "verify"}>{busy === "verify" ? "Checking your code…" : finish}</MainButton>
           {started.needs_review
             ? <p className="text-sm leading-relaxed text-stone-600">A person on our team checks your claim after this.{willPublish && " Nothing goes online until it is approved."}</p>
             : willPublish && <p className="text-sm leading-relaxed text-stone-600">Your website goes online when you tap the button. You can change anything afterwards.</p>}
           <div className="flex flex-wrap gap-x-4 border-t border-line pt-3">
-            <button type="button" className={quiet} onClick={resend} disabled={wait > 0 || busy === "resend"}>
+            <button type="button" className={quiet} onClick={resend} aria-disabled={wait > 0 || busy === "resend"}>
               {busy === "resend" ? "Sending…" : wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
             </button>
             <button type="button" className={quiet} onClick={change}>Use a different number or email</button>
@@ -377,7 +385,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
       <Card key="email" className="gw-enter">
         <div className="grid gap-4">
           <div>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Check your email</h2>
+            <StepHeading focus={moved} title="Check your email">Check your email</StepHeading>
             <p className="mt-1 text-sm text-stone-600">Step 2 of 2: confirm it&apos;s you</p>
           </div>
           <p className="text-base leading-relaxed text-stone-700">
@@ -394,7 +402,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
           {resent && !error && <Alert tone="green">We sent the link again. Use the newest email; the earlier link no longer works.</Alert>}
           {error && <Alert>{error}</Alert>}
           <div className="flex flex-wrap gap-x-4 border-t border-line pt-3">
-            <button type="button" className={quiet} onClick={resend} disabled={wait > 0 || busy === "resend"}>
+            <button type="button" className={quiet} onClick={resend} aria-disabled={wait > 0 || busy === "resend"}>
               {busy === "resend" ? "Sending…" : wait > 0 ? `Send it again in ${wait}s` : "Send it again"}
             </button>
             <button type="button" className={quiet} onClick={change}>Wrong address? Change it</button>
@@ -407,7 +415,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   // --- Confirmed, waiting for our team -----------------------------------------------------------------
   return (
     <Card key="review" className="gw-enter">
-      <ClaimInReview message={started.message} willPublish={willPublish} />
+      <ClaimInReview focus={moved} message={started.message} willPublish={willPublish} />
     </Card>
   );
 }

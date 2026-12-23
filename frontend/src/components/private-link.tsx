@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { MainButton } from "@/components/main-action";
+import { StepHeading } from "@/components/step-heading";
 import { Alert, Card } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
 import type { PrivateLinkSent, PublicSiteInfo } from "@/lib/types";
-
-const action = "gw-press inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 hover:bg-mango-300 disabled:opacity-60";
 
 // The padding is hit area only: it makes a link inside a sentence tall enough for a thumb without moving the text.
 const inlineLink = "py-3 font-medium text-brand-700 underline underline-offset-2";
@@ -49,7 +49,7 @@ export function PrivateLink({ site }: { site: PublicSiteInfo }) {
           We have none on record that we may use.
         </p>
         <p className="mt-4 text-base">
-          <Link href="/get-started" className="inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2">
+          <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2">
             Tell us about your business and we&apos;ll send you a link
           </Link>
         </p>
@@ -68,24 +68,24 @@ export function PrivateLink({ site }: { site: PublicSiteInfo }) {
       </p>
       <div className="mt-5 grid gap-3">
         {error && <Alert>{error}</Alert>}
-        <button type="button" className={action} onClick={send} disabled={busy} aria-busy={busy}>
+        <MainButton type="button" onClick={send} busy={busy}>
           {busy ? "Sending…" : bySms ? "Text me my private link" : "Email me my private link"}
-        </button>
+        </MainButton>
         <p className="text-sm leading-relaxed text-stone-600">
           Free, and nothing goes online until you say so.{" "}
           {bySms ? "Not your number? " : "Not your email? "}
-          <Link href="/get-started" className={inlineLink}>Tell us about your business</Link>.
+          <Link prefetch={false} href="/get-started" className={inlineLink}>Tell us about your business</Link>.
         </p>
       </div>
     </Card>
   );
 }
 
-function LinkSent({ sent, heading: Heading }: { sent: PrivateLinkSent; heading: "h1" | "h2" }) {
+function LinkSent({ sent, heading }: { sent: PrivateLinkSent; heading: "h1" | "h2" }) {
   return (
     <Card className="gw-enter">
-      <div role="status">
-        <Heading className="font-display text-2xl font-bold tracking-[-0.015em]">{sent.channel === "sms" ? "Check your texts" : "Check your email"}</Heading>
+      <div>
+        <StepHeading as={heading} focus title={sent.channel === "sms" ? "Check your texts" : "Check your email"}>{sent.channel === "sms" ? "Check your texts" : "Check your email"}</StepHeading>
         <p className="mt-3 text-base leading-relaxed text-stone-700">
           We sent the private link to {sent.channel === "sms" ? `the number ending ${sent.sent_to.slice(-4)}` : <strong className="font-semibold [overflow-wrap:anywhere]">{sent.sent_to}</strong>}.
           Open it to see your website and claim it. It can take a minute to arrive.
@@ -93,7 +93,7 @@ function LinkSent({ sent, heading: Heading }: { sent: PrivateLinkSent; heading: 
       </div>
       <p className="mt-4 text-sm leading-relaxed text-stone-600">
         {sent.channel === "sms" ? "Not your number any more? " : "Not your email any more? "}
-        <Link href="/get-started" className={inlineLink}>Tell us about your business</Link> and we&apos;ll send a link to you.
+        <Link prefetch={false} href="/get-started" className={inlineLink}>Tell us about your business</Link> and we&apos;ll send a link to you.
       </p>
     </Card>
   );
@@ -120,18 +120,18 @@ export function ExpiredLink({ token }: { token: string }) {
   if (sent) return <LinkSent sent={sent} heading="h1" />;
   return (
     <Card>
-      <h1 className="font-display text-2xl font-bold tracking-[-0.015em]">This link has expired</h1>
+      <StepHeading as="h1" title="This link has expired">This link has expired</StepHeading>
       <p className="mt-3 text-base leading-relaxed text-stone-700">
         Private links work for a few weeks. Your website is still saved and still private. We can send a new link to the
         number or email we have for the business.
       </p>
       <div className="mt-5 grid gap-3">
         {error && <Alert>{error}</Alert>}
-        <button type="button" className={action} onClick={send} disabled={busy} aria-busy={busy}>
+        <MainButton type="button" onClick={send} busy={busy}>
           {busy ? "Sending…" : "Send me a new link"}
-        </button>
+        </MainButton>
         <p className="text-sm leading-relaxed text-stone-600">
-          Changed your number or email? <Link href="/get-started" className={inlineLink}>Tell us about your business</Link>.
+          Changed your number or email? <Link prefetch={false} href="/get-started" className={inlineLink}>Tell us about your business</Link>.
         </p>
       </div>
     </Card>

@@ -50,6 +50,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
 
   async function analyze(e?: React.FormEvent | React.MouseEvent) {
     e?.preventDefault();
+    if (busy) return;
     if (text.trim().length < 2) { setError("Tell us a few words about what you sell or do."); return; }
     setBusy(true); setError("");
     try {
@@ -115,8 +116,8 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
             className={cx(input, "min-h-24 py-3")} aria-describedby={`${describeId}-hint`} />
           <p id={`${describeId}-hint`} className="text-sm text-stone-600">In your own words, English or Filipino. We&apos;ll find the right type.</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button type="button" onClick={analyze} disabled={busy}
-              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl bg-night-900 px-5 text-base font-semibold text-dawn-50 hover:bg-night-700 disabled:cursor-progress disabled:opacity-80">
+            <button type="button" onClick={analyze} aria-disabled={busy || undefined} aria-busy={busy || undefined}
+              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-night-900 px-5 text-base font-semibold text-dawn-50 hover:bg-night-700 aria-disabled:cursor-progress aria-disabled:opacity-80">
               {busy && <Spinner />}{busy ? "Looking…" : result ? "Check again" : "Find my type of business"}
             </button>
             <button type="button" className={quiet} onClick={() => setMode("browse")}>Or choose from a list</button>
@@ -207,7 +208,7 @@ function Clarify({ question, busy, onAnswer }: {
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (reply.trim()) onAnswer(question.key, reply.trim()); } }}
             className={cx(input, "h-12")} />
           <button type="button" disabled={busy || !reply.trim()} onClick={() => onAnswer(question.key, reply.trim())}
-            className="gw-press h-12 shrink-0 rounded-xl bg-night-900 px-4 text-base font-semibold text-dawn-50 hover:bg-night-700 disabled:opacity-60">
+            className="gw-press h-12 shrink-0 rounded-xl border border-transparent bg-night-900 px-4 text-base font-semibold text-dawn-50 hover:bg-night-700 disabled:opacity-60">
             Continue
           </button>
         </div>

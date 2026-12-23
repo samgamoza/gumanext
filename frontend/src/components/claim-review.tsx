@@ -1,12 +1,15 @@
 import type { ReactNode } from "react";
+import { StepHeading } from "@/components/step-heading";
 import { CLAIM_REVIEW_TIME, SUPPORT_CONTACT } from "@/lib/brand";
 
 /**
  * What an owner reads while our team checks their claim: what happens next, how they will hear, and what they can do
  * meanwhile. The time it takes and a direct contact appear only once we have real ones to give (lib/brand.ts).
  */
-export function ClaimInReview({ heading: Heading = "h2", message, willPublish, children }: {
+export function ClaimInReview({ heading = "h2", focus, message, willPublish, children }: {
   heading?: "h1" | "h2";
+  /** This replaced the step before it (see StepHeading). */
+  focus?: boolean;
   message: string;
   /** The site is a private draft, so approval is also what puts it online. */
   willPublish: boolean;
@@ -14,7 +17,7 @@ export function ClaimInReview({ heading: Heading = "h2", message, willPublish, c
 }) {
   return (
     <div className="grid gap-3">
-      <Heading className="text-balance font-display text-2xl font-bold tracking-[-0.015em]">Thank you. We&apos;re checking your claim.</Heading>
+      <StepHeading as={heading} focus={focus} title="We're checking your claim">Thank you. We&apos;re checking your claim.</StepHeading>
       <p className="text-base leading-relaxed text-stone-700">{message}</p>
       <ul className="grid list-disc gap-1.5 pl-5 text-base leading-relaxed text-stone-700 marker:text-stone-400">
         {CLAIM_REVIEW_TIME && <li>This usually takes {CLAIM_REVIEW_TIME}.</li>}

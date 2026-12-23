@@ -5,6 +5,8 @@ import { useState } from "react";
 import { display } from "@/components/landing-font";
 import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/components/business-discovery";
 import { BrandLogo } from "@/components/logo";
+import { MainButton, MainLink } from "@/components/main-action";
+import { StepHeading } from "@/components/step-heading";
 import { cx } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
 import { useFreeHelper } from "@/lib/free-helper";
@@ -46,6 +48,7 @@ export default function GetStartedPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const [moved, setMoved] = useState(false);  // between the form and "check your email", the heading takes the focus
   const helper = useFreeHelper();  // a free site answers its customers only when the assistant is on at claim
   const [kind, setKind] = useState<DiscoveryValue>(EMPTY_DISCOVERY);
 
@@ -54,6 +57,7 @@ export default function GetStartedPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     if (!kind.category) {
       setError("Tell us what your business does, or choose its type from the list.");
       document.getElementById("business-kind")?.scrollIntoView({ block: "center" });
@@ -73,7 +77,7 @@ export default function GetStartedPage() {
           website: form.website || null,
         },
       });
-      setSentTo(form.owner_email.trim());
+      setMoved(true); setSentTo(form.owner_email.trim());
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(requestError(err));
@@ -86,16 +90,17 @@ export default function GetStartedPage() {
     <div className={cx(display.variable, "theme-gn theme-claim min-h-dvh")}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <BrandLogo />
-        <Link href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-ink">
+        <Link prefetch={false} href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-ink">
           Sign in
         </Link>
       </header>
 
-      <main className="mx-auto grid max-w-6xl gap-10 px-5 pb-20 pt-6 md:pt-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+      <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pb-20 pt-6 md:pt-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
         <div className="lg:pt-6">
-          <h1 className="font-display text-[2.5rem] font-extrabold leading-[1] tracking-[-0.03em] text-balance sm:text-6xl">
+          <StepHeading key={sentTo ? "sent" : "form"} as="h1" focus={moved} title={sentTo ? "Check your email" : undefined}
+            className="text-[2.5rem] font-extrabold leading-[1] tracking-[-0.03em] sm:text-6xl">
             {sentTo ? "Check your email" : "Get your free website"}
-          </h1>
+          </StepHeading>
           {!sentTo && (
             <>
               <p className="mt-5 max-w-md text-lg leading-relaxed text-stone-700">
@@ -136,12 +141,10 @@ export default function GetStartedPage() {
               <li>Nothing in your inbox? Look in your spam or promotions folder.</li>
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/" className="gw-press inline-flex h-12 items-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 hover:bg-mango-300">
-                Back to the home page
-              </Link>
+              <MainLink href="/">Back to the home page</MainLink>
               <button
                 type="button"
-                onClick={() => { setSentTo(""); setKind(EMPTY_DISCOVERY); setForm({ ...EMPTY, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
+                onClick={() => { setMoved(true); setSentTo(""); setKind(EMPTY_DISCOVERY); setForm({ ...EMPTY, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
                 className="inline-flex h-12 items-center rounded-xl px-4 text-base font-medium text-stone-700 ring-1 ring-line hover:bg-stone-100"
               >
                 Add another business
@@ -207,15 +210,14 @@ export default function GetStartedPage() {
             {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base text-red-800 ring-1 ring-red-200">{error}</p>}
 
             <div>
-              <button type="submit" disabled={busy}
-                className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-mango-400 px-6 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:cursor-progress disabled:opacity-60">
+              <MainButton type="submit" busy={busy} className="min-h-14">
                 {busy && <span aria-hidden="true" className="size-4 rounded-full motion-safe:animate-spin border-2 border-current border-t-transparent" />}
                 {busy ? "Building your website…" : "Build my website"}
-              </button>
+              </MainButton>
               <p className="mt-3 text-center text-sm text-stone-600">
                 Free. Nothing goes live until you claim it.
               </p>
-              <Link href="/#find" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-sm font-medium text-brand-700 underline underline-offset-2">Already got a link from us?</Link>
+              <Link prefetch={false} href="/#find" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-sm font-medium text-brand-700 underline underline-offset-2">Already got a link from us?</Link>
             </div>
           </form>
         )}

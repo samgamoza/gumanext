@@ -18,7 +18,11 @@ test.describe("claiming a website from a private link", () => {
       await expect(warning).toBeHidden();
     });
 
-    await test.step("ask for a code", async () => { await claim.askForTextCode(owner); });
+    await test.step("ask for a code: the new step takes the focus and names the tab", async () => {
+      await claim.askForTextCode(owner);
+      await expect(page.getByRole("heading", { name: "Enter your code" })).toBeFocused();
+      await expect(page).toHaveTitle(/^Enter your code · /);
+    });
 
     await test.step("the code step survives a reload", async () => {
       await page.reload();
@@ -28,6 +32,7 @@ test.describe("claiming a website from a private link", () => {
     await test.step("a wrong code is refused and says how many tries are left", async () => {
       await claim.submitCode("000000", owner.password);
       await expect(page.getByText(/tr(y|ies) left/)).toBeVisible();
+      await expect(claim.codeInput).toBeFocused();   // ready for another try
     });
 
     await test.step("the right code publishes the site and opens the portal", async () => {
@@ -90,7 +95,7 @@ test.describe("claims that are not handed over automatically", () => {
     });
 
     await test.step("they are told the claim is being checked, and are not let into the portal", async () => {
-      await expect(page.getByRole("heading", { name: "Thank you. We're checking your claim." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Thank you. We're checking your claim." })).toBeFocused();
       await expect(page).not.toHaveURL(/\/portal/);
       await expect(page.getByText(`text the number ending ${stranger.phone.slice(-4)}`)).toBeVisible();
     });

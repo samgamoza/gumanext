@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ClaimInReview } from "@/components/claim-review";
+import { MainButton } from "@/components/main-action";
+import { StepHeading } from "@/components/step-heading";
 import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, Loading } from "@/components/public-states";
@@ -20,13 +22,12 @@ interface Info {
   needs_password: boolean; will_publish: boolean; needs_review: boolean;
 }
 
-const action = "inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:opacity-60";
 const link = "inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2";
 
-function LinkProblem({ title, children }: { title: string; children: React.ReactNode }) {
+function LinkProblem({ title, focus, children }: { title: string; focus?: boolean; children: React.ReactNode }) {
   return (
     <Card>
-      <h1 className="font-display text-2xl font-bold tracking-[-0.015em]">{title}</h1>
+      <StepHeading as="h1" title={title} focus={focus}>{title}</StepHeading>
       <div className="mt-2 grid gap-3 text-base leading-relaxed text-stone-700">{children}</div>
     </Card>
   );
@@ -56,6 +57,7 @@ function VerifyForm() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
@@ -80,17 +82,17 @@ function VerifyForm() {
     return (
       <LinkProblem title="This link is incomplete">
         <p>Open it again from the email we sent you, or copy the whole link into your browser.</p>
-        <p><Link href="/#find" className={link}>Find my website and start again</Link></p>
+        <p><Link prefetch={false} href="/#find" className={link}>Find my website and start again</Link></p>
       </LinkProblem>
     );
   }
   if (problem === "used") {
     return (
-      <LinkProblem title="This link has already been used">
+      <LinkProblem title="This link has already been used" focus={!!info}>
         <p>Each link works once. If you have already claimed your website, sign in to manage it.</p>
         <p className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/login" className={link}>Sign in</Link>
-          <Link href="/#find" className={link}>Find my website and start again</Link>
+          <Link prefetch={false} href="/#find" className={link}>Find my website and start again</Link>
         </p>
       </LinkProblem>
     );
@@ -106,7 +108,7 @@ function VerifyForm() {
   if (done) {
     return (
       <Card className="gw-enter">
-        <div role="status"><ClaimInReview heading="h1" message={done} willPublish={!!info?.will_publish} /></div>
+        <ClaimInReview heading="h1" focus message={done} willPublish={!!info?.will_publish} />
       </Card>
     );
   }
@@ -152,7 +154,7 @@ function VerifyForm() {
           <p className="text-sm leading-relaxed text-stone-600">You already have a {BRAND} account with this email, so there is no new password to set.</p>
         )}
         {error && <Alert>{error}</Alert>}
-        <button type="submit" className={action} disabled={busy} aria-busy={busy}>{busy ? "One moment…" : button}</button>
+        <MainButton type="submit" busy={busy}>{busy ? "One moment…" : button}</MainButton>
         <p className="text-sm text-stone-600">Not you, or changed your mind? Close this page and nothing happens.</p>
       </form>
     </Card>

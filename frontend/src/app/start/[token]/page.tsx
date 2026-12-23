@@ -3,15 +3,17 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { preload } from "react-dom";
 import { ClaimAssistant } from "@/components/claim-assistant";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { display } from "@/components/landing-font";
 import { WhyThisSite } from "@/components/claim-trust";
 import { BrandLogo } from "@/components/logo";
+import { MainLink } from "@/components/main-action";
 import { ExpiredLink } from "@/components/private-link";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, Button, Card, Field, Input, Textarea, cx } from "@/components/ui";
-import { ApiError, api, problemMessage } from "@/lib/api";
+import { API_URL, ApiError, api, problemMessage } from "@/lib/api";
 import { useFreeHelper } from "@/lib/free-helper";
 import type { StartDetails, StartInfo } from "@/lib/types";
 
@@ -74,6 +76,9 @@ function loadFailure(err: unknown): LoadFailure {
 
 export default function StartPage() {
   const { token } = useParams<{ token: string }>();
+  // Asks the browser for the website while the scripts are still arriving, so the request below finds it waiting. The
+  // server must not ask itself: opening a link counts as the owner's click, and message apps fetch pages for previews.
+  preload(`${API_URL}/api/v1/public/start/${token}`, { as: "fetch", crossOrigin: "anonymous" });
   const [info, setInfo] = useState<StartInfo | null>(null);
   const [loadError, setLoadError] = useState<LoadFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -140,8 +145,8 @@ export default function StartPage() {
           )}
           {loadError.kind === "unknown" && (
             <div className="mt-5 grid gap-1.5 text-base font-medium sm:justify-items-start">
-              <Link href="/#find" className="gw-press inline-flex min-h-12 items-center justify-center rounded-xl bg-mango-400 px-6 font-semibold text-night-950 hover:bg-mango-300">Find my website</Link>
-              <Link href="/get-started" className="inline-flex min-h-11 items-center justify-center text-brand-700 underline underline-offset-2">Or tell us about your business</Link>
+              <MainLink href="/#find">Find my website</MainLink>
+              <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center justify-center text-brand-700 underline underline-offset-2">Or tell us about your business</Link>
             </div>
           )}
         </main>
@@ -187,7 +192,7 @@ export default function StartPage() {
         </span>}
       </header>
 
-      <main className="mt-5 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+      <main className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
         <div className="grid content-start gap-5">
           <div>
             <h1 className="text-balance font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
@@ -236,12 +241,12 @@ export default function StartPage() {
           {!claimed && <Reassurance expiresAt={info.expires_at} helper={helper} />}
         </div>
 
-        <div className="grid content-start gap-5 lg:sticky lg:top-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 lg:sticky lg:top-6">
           {claimed ? (
             <Card>
               <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">It&apos;s online</h2>
               <p className="mt-3 text-base leading-relaxed text-stone-700">This website has been claimed. Is it yours? Sign in to change it.</p>
-              <Link href="/login" className="gw-press mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 hover:bg-mango-300">Sign in</Link>
+              <MainLink href="/login" className="mt-5 w-full">Sign in</MainLink>
             </Card>
           ) : (
             <>
@@ -276,7 +281,7 @@ export default function StartPage() {
                     <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </summary>
-                <form onSubmit={saveDetails} className="grid gap-3 border-t border-line p-5">
+                <form onSubmit={saveDetails} className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line p-5">
                   <Field label="Business name"><Input required minLength={2} autoComplete="organization" value={details.name} onChange={set("name")} /></Field>
                   <Field label="Services" hint="Separate with commas."><Input value={details.services} onChange={set("services")} /></Field>
                   <Field label="About your business"><Textarea rows={3} maxLength={2000} value={details.description} onChange={set("description")} /></Field>
@@ -290,7 +295,7 @@ export default function StartPage() {
                   <Field label="Facebook page"><Input value={details.facebook} onChange={set("facebook")} /></Field>
                   {notice && <Alert tone="green">{notice} <a href="#preview" className="py-3 font-medium underline underline-offset-2">See it</a></Alert>}
                   <Alert>{detailsError}</Alert>
-                  <Button type="submit" variant="secondary" busy={busy === "save"}>Save and update preview</Button>
+                  <Button type="submit" variant="secondary" busy={busy === "save"} className="h-auto! min-h-11 whitespace-normal! py-2">Save and update preview</Button>
                 </form>
               </details>
             </>
@@ -304,9 +309,7 @@ export default function StartPage() {
         <div inert={!showClaimBar} aria-hidden={!showClaimBar}
           className={cx("fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-transform ease-(--ease-out-expo) lg:hidden",
             showClaimBar ? "translate-y-0 duration-300" : "translate-y-full duration-200")}>
-          <a href="#claim" className="gw-press flex h-12 w-full items-center justify-center rounded-xl bg-mango-400 text-base font-semibold text-night-950 hover:bg-mango-300">
-            Claim my website, free
-          </a>
+          <MainLink href="#claim" className="w-full">Claim my website, free</MainLink>
         </div>
       )}
     </div>
