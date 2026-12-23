@@ -8,7 +8,8 @@
   the quality gates - falling back to the template copy per section.
 
 Integrity rule: generated copy must not invent facts (years in business, awards,
-reviews, prices). Testimonials/gallery stay empty until real data exists.
+reviews, prices), nor praise or a mission the owner never gave us ("trusted",
+"reliable", "free consultation"). Testimonials/gallery stay empty until real data exists.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from app.domains.business_profile.industry_catalog import COMMON_FAQ, get_industry
+from app.domains.presence.facts import join_names
 from app.domains.website_factory.enums import ContentSource
 
 
@@ -50,10 +52,9 @@ class ContentGenerator(Protocol):
 
 
 def _join(items: list[str]) -> str:
-    items = [i.lower() for i in items]
-    if len(items) <= 1:
-        return "".join(items)
-    return ", ".join(items[:-1]) + f", and {items[-1]}"
+    """"Leak Repairs", "LPG Delivery" -> "leak repairs and LPG delivery"."""
+    items = [" ".join(w if len(w) > 1 and w.isupper() else w.lower() for w in i.split()) for i in items]
+    return join_names(items, "and")
 
 
 class TemplateContentGenerator:
@@ -68,41 +69,41 @@ class TemplateContentGenerator:
         service_lookup = dict(spec.services)
         services = ctx.services or [n for n, _ in spec.services]
         where = f" in {ctx.city}" if ctx.city else ""
-        audience = ctx.target_audience or spec.target_audience
+        ask = "call us or send a message" if ctx.phone else "send us a message"
         builders = {
             "hero": lambda: {
-                "headline": f"Trusted {spec.label} Services{where}",
-                "subheadline": f"{ctx.name} serves {audience} with {_join(services[:3])}.",
-                "cta_label": "Request a Free Consultation" if spec.category != "restaurant" else "Visit Us Today",
+                "headline": f"{spec.headline or ctx.name}{where}",
+                "subheadline": f"{ctx.name} offers {_join(services[:3])}.",
+                "cta_label": "Send us a message" if spec.category != "restaurant" else "How to find us",
                 "cta_target": "contact",
             },
             "about": lambda: {
                 "heading": f"About {ctx.name}",
                 "company_story": (
-                    f"{ctx.name} is a {spec.label.lower()} business{where} serving {audience}. "
-                    f"We focus on {_join(services[:3])}, delivered with care and attention to detail."
+                    f"{ctx.name} is {spec.noun}{where}{f', {ctx.province}' if ctx.city and ctx.province else ''}. "
+                    f"If there's anything you'd like to know, {ask}."
                 ),
-                "mission_statement": f"To provide {audience}{where} with reliable {spec.label.lower()} services.",
-                "service_summary": f"Our services include {_join(services)}.",
+                "mission_statement": "",  # the owner's to write; the page leaves it out until then
+                "service_summary": f"We offer {_join(services)}.",
             },
             "services": lambda: {
-                "heading": "Our Services",
-                "intro": f"What {ctx.name} can do for you.",
+                "heading": "Our services",
+                "intro": f"What you can get at {ctx.name}.",
                 "items": [
-                    {"name": s, "description": service_lookup.get(s, f"Professional {s.lower()} services.")}
+                    {"name": s, "description": service_lookup.get(s, f"Ask us about {_join([s])}.")}
                     for s in services
                 ],
             },
-            "faq": lambda: {"heading": "Frequently Asked Questions", "items": self._faq(ctx, spec, services)},
+            "faq": lambda: {"heading": "Questions people ask", "items": self._faq(ctx, spec, services)},
             "cta": lambda: {
-                "heading": f"Ready to work with {ctx.name}?",
-                "text": "Get in touch today and tell us what you need.",
-                "button_label": "Contact Us",
+                "heading": f"Have a question for {ctx.name}?",
+                "text": "Tell us what you need and we'll get back to you.",
+                "button_label": "Contact us",
                 "button_target": "contact",
             },
             "contact": lambda: {
-                "heading": "Contact Us",
-                "intro": "Send us a message and we will get back to you.",
+                "heading": "Contact us",
+                "intro": "Send us a message and we'll get back to you.",
                 "phone": ctx.phone,
                 "email": ctx.email,
                 "address": ctx.address,
@@ -111,10 +112,10 @@ class TemplateContentGenerator:
                 "facebook": ctx.facebook,
                 "show_form": True,
             },
-            "testimonials": lambda: {"heading": "What Our Customers Say", "items": []},
+            "testimonials": lambda: {"heading": "What our customers say", "items": []},
             "gallery": lambda: {"heading": "Gallery", "images": []},
-            "booking": lambda: {"heading": "Book an Appointment",
-                                "intro": "Choose a service and a time that works for you."},
+            "booking": lambda: {"heading": "Book an appointment",
+                                "intro": "Pick a service and a time that suits you."},
         }
         return {key: builders[key]() for key in section_keys if key in builders}
 
@@ -122,9 +123,9 @@ class TemplateContentGenerator:
     def _faq(ctx: ContentContext, spec: Any, services: list[str]) -> list[dict[str, str]]:
         values = {
             "name": ctx.name,
-            "city": ctx.city or "our area",
+            "city": ctx.city,
             "province_suffix": f", {ctx.province}" if ctx.province else "",
             "service_list": _join(services),
         }
-        entries = [*spec.faq, *COMMON_FAQ]
+        entries = [(q, a) for q, a in (*spec.faq, *COMMON_FAQ) if ctx.city or "{city}" not in a]
         return [{"question": q.format(**values), "answer": a.format(**values)} for q, a in entries]

@@ -36,23 +36,27 @@ from app.domains.website_factory.enums import ContentSource
 
 logger = logging.getLogger("gumanext.ai.content")
 
-PROMPT_VERSION = "content-v3"
+PROMPT_VERSION = "content-v4"
 AI_SECTIONS = ("hero", "about", "services", "faq", "cta")
 
 SYSTEM_PROMPT = """You write website copy for small local businesses in {country}.
-Write clear, warm, professional English ({spelling} spelling) that sounds like the business itself, not like an
-advertisement.
+Write plain, warm English ({spelling} spelling), the way the owner would talk to a customer at the counter. It must
+not sound like an advertisement or a brochure.
 Strict rules:
 - Use ONLY the facts provided. If something is unknown, do not guess - invite the reader to contact the business.
 - Never invent: years in business, awards, certifications, licenses, prices, discounts, statistics,
   staff or client names, ratings, reviews or testimonials.
 - No superlatives such as "best", "#1", "world-class", "guaranteed". No exclamation marks.
+- No praise the facts don't give: not "trusted", "reliable", "quality", "professional", "dedicated", "committed",
+  "passionate", "seamless" or "attention to detail". No slogans, no mission statement, no promises.
+- Say what the business does and what the reader can do next. Use everyday words and contractions.
 - Keep the service names exactly as given.
 - Respond with a single JSON object and nothing else."""
 
 REVIEW_PROMPT = """You are an editor. Improve this website copy JSON for a local business:
-fix grammar, make sentences natural and concise, and REMOVE any statement not supported by the facts
-(years, awards, licenses, prices, numbers, ratings, reviews). Keep exactly the same JSON structure, keys
+fix grammar, make sentences sound like a person talking, and REMOVE any statement not supported by the facts
+(years, awards, licenses, prices, numbers, ratings, reviews) and any empty praise ("trusted", "quality").
+Keep exactly the same JSON structure, keys
 and service names. Respond with the corrected JSON object only.
 
 FACTS:
@@ -72,7 +76,6 @@ class HeroCopy(BaseModel):
 class AboutCopy(BaseModel):
     heading: str = Field(min_length=3, max_length=80)
     company_story: str = Field(min_length=60, max_length=900)
-    mission_statement: str = Field(min_length=20, max_length=300)
     service_summary: str = Field(min_length=20, max_length=400)
 
 
@@ -108,7 +111,7 @@ SCHEMAS: dict[str, type[BaseModel]] = {
 SCHEMA_HINTS = {
     "hero": '{"headline": "<= 70 chars, mention the city if known", "subheadline": "1 sentence <= 160 chars", '
             '"cta_label": "2-5 words"}',
-    "about": '{"heading": "short", "company_story": "2-3 sentences", "mission_statement": "1 sentence", '
+    "about": '{"heading": "short", "company_story": "2-3 sentences", '
              '"service_summary": "1 sentence"}',
     "services": '{"intro": "1 sentence", "items": [{"name": "<one of the given services, exact>", '
                 '"description": "1 sentence <= 140 chars"}]}',

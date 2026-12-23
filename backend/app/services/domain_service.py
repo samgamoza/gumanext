@@ -205,7 +205,7 @@ class DomainService:
         if business and business.email:
             providers.email.send(EmailMessage(
                 to=business.email, subject=f"{row.domain} is no longer connected to your website",
-                text=(f"We could no longer find the verification record for {row.domain}, so your website is "
-                      f"back on its {self.settings.public_site_domain} address. Add the record again and re-verify "
-                      f"the domain in your portal to reconnect it."),
+                text=(f"The DNS record that shows you own {row.domain} is gone, so your website is back on its "
+                      f"{self.settings.public_site_domain} address. To connect the domain again, add the record back, "
+                      f"then check it in your account under Domain & email."),
             ))

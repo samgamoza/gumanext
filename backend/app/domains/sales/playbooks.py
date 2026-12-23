@@ -58,15 +58,17 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
                   "It takes about a minute.\n\nRegards,\n{{ brand }}")},
         {"key": "resend", "channel": "email", "when": "not_opened", "ref": "intro", "hours": 48,
          "subject": "{{ business_name }}: your free website is waiting",
-         "body": ("Hi {{ business_name }},\n\nIn case you missed it: your website is ready to claim, free.\n\n"
+         "body": ("Hi {{ business_name }},\n\nWe made you a website, and it's free to claim. Here it is again:\n\n"
                   "{{ claim_url }}\n\nRegards,\n{{ brand }}")},
         {"key": "waiting", "channel": "email", "when": "clicked_not_claimed", "hours": 24,
          "subject": "Your website is still waiting for you",
-         "body": ("Hi {{ business_name }},\n\nYou took a look at your website. Claiming it is free and takes a "
-                  "minute; you can change anything afterwards.\n\n{{ claim_url }}\n\nRegards,\n{{ brand }}")},
+         "body": ("Hi {{ business_name }},\n\nYou had a look at your website but haven't claimed it yet. It's free, it "
+                  "takes about a minute, and you can change anything afterwards.\n\n{{ claim_url }}\n\n"
+                  "Regards,\n{{ brand }}")},
         {"key": "almost", "channel": "email", "when": "claim_abandoned", "hours": 2,
          "subject": "Almost done: finish claiming your website",
-         "body": ("Hi {{ business_name }},\n\nYou're one step away from owning your website.\n\n"
+         "body": ("Hi {{ business_name }},\n\nYou started claiming your website but didn't finish. "
+                  "You can pick it up here:\n\n"
                   "{{ claim_url }}\n\nIf something didn't work, just reply to this email.\n\nRegards,\n{{ brand }}")},
         {"key": "text_again", "channel": "sms", "when": "not_opened", "ref": "text", "hours": 72,
          "body": ("{{ business_name }}: your free website is still waiting. Claim it here: {{ claim_url }} "

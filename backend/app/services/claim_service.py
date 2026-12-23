@@ -257,7 +257,8 @@ class ClaimService:
         if claim.claimant_email:
             providers.email.send(EmailMessage(
                 to=claim.claimant_email, subject="Your website claim was approved",
-                text=f"Good news! You now manage your website. Sign in at {login}\n\n{BRAND}"))
+                text=f"We checked your claim and approved it. The website is yours to manage now. "
+                     f"Sign in here:\n{login}\n\n{BRAND}"))
         elif claim.claimant_phone:
             providers.sms.send(claim.claimant_phone, f"{BRAND}: your website claim was approved. Sign in at {login}")
         return claim

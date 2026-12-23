@@ -32,7 +32,7 @@ def test_generate_and_publish(client, admin_headers, published_site, sites_dir):
     assert slugs[0] == "home" and {"about", "services", "faq", "contact"} <= set(slugs)
 
     home = (sites_dir / website["subdomain"] / "index.html").read_text(encoding="utf-8")
-    assert "Trusted Plumbing Services in Angeles City" in home and "Claim this website" in home
+    assert "Plumbing repairs and installation in Angeles City" in home and "Claim this website" in home
     assert (sites_dir / website["subdomain"] / "sitemap.xml").exists()
 
     deployments = client.get(f"/api/v1/websites/{website['id']}/deployments", headers=admin_headers).json()

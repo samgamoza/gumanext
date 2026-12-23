@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from app.domains.business_profile.industry_catalog import get_industry
 from app.domains.presence.facts import PresenceFacts, format_hours, join_names, truncate, with_utm
 
 DESCRIPTION_LIMIT = 750
@@ -81,13 +82,13 @@ def name_issues(name: str, city: str | None, services: list[str]) -> list[str]:
 def _clean_description(f: PresenceFacts) -> str:
     names = [n.lower() for n, _ in f.services[:5]]
     about = (f.about or "").strip()
-    opener = f"{f.name} is a {f.industry_label.lower()}{' in ' + f.place if f.place else ''}."
+    opener = f"{f.name} is {get_industry(f.industry).noun}{' in ' + f.place if f.place else ''}."
     # The about story usually introduces the business already; repeating it reads like filler.
     parts = [about] if f.name.lower() in about.lower() else [opener, about]
     if names and sum(n in about.lower() for n in names) < max(1, len(names) // 2):
         parts.append(f"We offer {join_names(names, 'and')}.")
-    parts.append("Book an appointment online through our website." if f.booking_enabled else
-                 "Send us a message through our website to get started.")
+    parts.append("You can book an appointment on our website." if f.booking_enabled else
+                 "You can send us a message through our website.")
     text = " ".join(p.strip() for p in parts if p and p.strip())
     # Drop whole sentences that break the guidelines (deleting just the offending words leaves
     # fragments like "Call or visit for the !"), and repeats (the about story often restates the opener).
@@ -107,8 +108,8 @@ def google_business_pack(f: PresenceFacts) -> dict:
     website = with_utm(f.website_url, "google", "organic", "gbp")
     posts = [{
         "key": "welcome",
-        "text": truncate(f"Welcome to {f.name}! Visit our website to see our services"
-                         f"{' and book online' if f.booking_enabled else ''}.", POST_LIMIT),
+        "text": truncate(f"{f.name} now has a website. See what we offer"
+                         f"{' and book online' if f.booking_enabled else ' and send us a message'}.", POST_LIMIT),
         "button": "Book" if f.booking_enabled else "Learn more",
     }]
     for name, desc in f.services[:2]:

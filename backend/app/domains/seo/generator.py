@@ -9,6 +9,7 @@ from typing import Any
 from xml.sax.saxutils import escape
 
 from app.domains.business_profile.industry_catalog import get_industry
+from app.domains.presence.facts import join_names
 
 
 @dataclass(frozen=True)
@@ -38,12 +39,10 @@ def generate_seo(data: SeoInput) -> dict[str, Any]:
     spec = get_industry(data.industry)
     where = f" in {data.city}" if data.city else ""
     title = _truncate(f"{data.name} | {spec.label}{where}", 60)
-    services = ", ".join(s.lower() for s in data.services[:3])
+    services = join_names([s.lower() for s in data.services[:3]], "and")
     description = _truncate(
-        f"{data.name} offers {services}{where}. Contact us today for inquiries and quotations.", 160
+        f"{data.name} offers {services}{where}. See our services, location and contact details.", 160
     )
-    if len(description) < 50:
-        description = _truncate(f"{description} Professional {spec.label.lower()} services you can trust.", 160)
 
     local_keywords = list(dict.fromkeys(data.local_keywords))
     if data.city:
@@ -96,16 +95,17 @@ def _first_sentence(text: str | None) -> str:
 def generate_page_meta(pages: list[dict[str, Any]], content: dict[str, dict[str, Any]], name: str,
                        industry: str, city: str | None, home_title: str, home_description: str) -> dict[str, Any]:
     """Unique title + description per page (duplicate titles/descriptions dilute local SEO)."""
-    label = get_industry(industry).label
+    spec = get_industry(industry)
+    label = spec.label
     where = f" in {city}" if city else ""
-    services = [i.get("name", "") for i in content.get("services", {}).get("items", [])][:4]
+    services = [i.get("name", "").lower() for i in content.get("services", {}).get("items", [])][:4]
     describe = {
         "about": _first_sentence(content.get("about", {}).get("company_story"))
-        or f"Learn about {name}, a {label.lower()} business{where}.",
-        "services": f"{name} offers {', '.join(s.lower() for s in services)}{where}. Contact us for details."
+        or f"{name} is {spec.noun}{where}. Read more about us.",
+        "services": f"{name} offers {join_names(services, 'and')}{where}. Ask us for details and prices."
         if services else f"Services offered by {name}{where}.",
-        "faq": f"Answers to common questions about {name}: services, location, hours, and how to get a quote.",
-        "contact": f"Contact {name}{where}. Call, email, or send a message and we will get back to you.",
+        "faq": f"Questions people ask {name}: what we offer, where we are, our hours and how to ask for a price.",
+        "contact": f"How to reach {name}{where}. Send us a message and we'll get back to you.",
     }
     meta: dict[str, Any] = {"home": {"title": home_title, "description": home_description}}
     for page in pages:

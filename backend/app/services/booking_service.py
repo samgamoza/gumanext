@@ -208,12 +208,14 @@ class BookingService:
         business = website.business
         when = self._local(row, appt.starts_at)
         manage = f"{self.settings.frontend_url.rstrip('/')}/booking/{token}"
-        state = "is confirmed" if appt.status == AppointmentStatus.CONFIRMED else "was received and awaits confirmation"
+        what = f"{appt.service_name} on {when}"
+        state = (f"You're booked for {what}." if appt.status == AppointmentStatus.CONFIRMED else
+                 f"We got your booking request for {what}. We'll email you when it's confirmed.")
         if appt.customer_email:
             providers.email.send(EmailMessage(
                 to=appt.customer_email, subject=f"Your {appt.service_name} booking with {business.name}",
-                text=f"Hi {appt.customer_name},\n\nYour booking for {appt.service_name} on {when} {state}.\n\n"
-                     f"View or cancel: {manage}\n\n{business.name}",
+                text=f"Hi {appt.customer_name},\n\n{state}\n\n"
+                     f"See or cancel your booking: {manage}\n\n{business.name}",
             ))
         owner_email = business.email
         if owner_email:

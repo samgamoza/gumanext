@@ -82,7 +82,7 @@ export function SeoPanel({ seo }: { seo: { score: number; content_gaps: ContentG
         <div className="h-full rounded-full bg-brand-600" style={{ width: `${seo.score}%` }} />
       </div>
       {seo.content_gaps.length === 0 ? (
-        <p className="text-sm text-stone-600">Nice work. Your site covers everything search engines look for.</p>
+        <p className="text-sm text-stone-600">Nothing to fix. Your site passes all our search checks.</p>
       ) : (
         <ul className="grid gap-2.5">
           {seo.content_gaps.map((g) => (

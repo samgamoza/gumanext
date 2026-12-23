@@ -14,7 +14,7 @@ def test_campaign_launch_dispatch_and_tracking(client, admin_headers, published_
     sent = client.post(f"/api/v1/outreach/campaigns/{result['campaign_id']}/dispatch", headers=admin_headers).json()
     assert sent == {"sent": 1, "skipped": 0, "failed": 0}  # only the Day 0 step is due
     email = providers.email.outbox[-1]  # type: ignore[attr-defined]
-    assert email.subject == "We Built a Website for Your Business" and "Unsubscribe:" in email.text
+    assert email.subject == "We made a website for Santos Plumbing Services" and "Unsubscribe:" in email.text
 
     token = re.search(r"/public/outreach/click/([\w-]+)", email.text).group(1)
     click = client.get(f"/api/v1/public/outreach/click/{token}", follow_redirects=False)
