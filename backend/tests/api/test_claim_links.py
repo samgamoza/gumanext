@@ -138,10 +138,12 @@ def test_claiming_with_the_email_on_record_publishes_at_claim(client, draft, eng
     assert client.get(f"{START}/{token}").json()["status"] == "claimed"
 
 
-def test_a_forwarded_link_cannot_publish_someone_elses_business(client, draft, engine_settings, db):
+@pytest.mark.parametrize("extra", [{}, {"claimant_phone": "0917 555 0199"}],
+                         ids=["own email only", "and typing the business's public number"])
+def test_a_forwarded_link_cannot_publish_someone_elses_business(client, draft, engine_settings, db, extra):
     token = emailed_token(db, engine_settings)
     started = client.post(f"{START}/{token}/claim", json={"claimant_name": "Someone Else",
-                                                           "claimant_email": "someone.else@example.com"})
+                                                           "claimant_email": "someone.else@example.com", **extra})
     verify = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
     verified = client.post("/api/v1/claims/verify", json={"token": verify, "password": "OwnerPass!2026"})
     assert started.status_code == 201 and verified.json()["status"] == "manual_review"

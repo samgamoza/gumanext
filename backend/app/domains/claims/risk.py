@@ -1,10 +1,15 @@
-"""Claim abuse protection (11-claim-ownership-platform): risk scoring + review policy."""
+"""Claim abuse protection (11-claim-ownership-platform): risk scoring + review policy.
+
+A website is handed over without a person looking only when the claimant proves they hold a contact that belongs to the
+business. Proof means the channel they verify on: the code we text, or the link we email. A number or address they only
+typed proves nothing, because a business's own details are public.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.domains.business_discovery.normalization import email_domain, is_free_email, url_host
+from app.domains.business_discovery.normalization import email_domain, is_free_email, is_real_website, url_host
 from app.domains.claims.enums import VerificationMethod
 
 BASE_RISK = 30
@@ -25,9 +30,6 @@ class RiskInput:
     business_website: str | None
     recent_claims_from_ip: int
     competing_active_claims: int
-    # A7: claimed from a private claim link, so the site isn't public yet. Publishing at claim needs proof on the
-    # verified channel: the email (or, by SMS, the phone) on record; anyone else goes to manual review.
-    private_draft: bool = False
 
 
 @dataclass
@@ -46,15 +48,18 @@ def assess_claim_risk(data: RiskInput) -> RiskAssessment:
         factors.append(f"{'+' if points >= 0 else ''}{points}: {reason}")
 
     domain = email_domain(data.claimant_email)
-    if data.business_email and data.claimant_email == data.business_email:
+    if data.method == VerificationMethod.SMS:
+        if data.claimant_phone and data.claimant_phone == data.business_phone:
+            add(-30, "claimant phone matches the business phone on record")
+        else:
+            add(40, "claimed with a phone that is not on record")
+    elif data.claimant_email and data.claimant_email == data.business_email:
         add(-40, "claimant email matches the business email on record")
-    elif domain and not is_free_email(data.claimant_email) and domain == email_domain(data.business_email):
-        add(-25, "claimant email domain matches business email domain")
-    elif domain and domain == url_host(data.business_website):
+    elif (domain and not is_free_email(data.claimant_email) and is_real_website(data.business_website)
+          and domain == url_host(data.business_website)):
         add(-25, "claimant email domain matches business website")
-
-    if data.claimant_phone and data.business_phone and data.claimant_phone == data.business_phone:
-        add(-30, "claimant phone matches the business phone on record")
+    else:  # sharing the domain of the business's email is not enough: it may be an internet provider's
+        add(40, "claimed with an email that is not on record")
     if domain in DISPOSABLE_DOMAINS:
         add(50, "disposable email domain")
     if data.recent_claims_from_ip > 1:
@@ -63,14 +68,6 @@ def assess_claim_risk(data: RiskInput) -> RiskAssessment:
         add(25, "another claim for this business is in progress")
     if data.method == VerificationMethod.BUSINESS_IDENTITY:
         add(30, "document-based verification requires human review")
-    if data.private_draft:
-        verified_on_record = (
-            data.claimant_phone is not None and data.claimant_phone == data.business_phone
-            if data.method == VerificationMethod.SMS
-            else bool(data.business_email) and data.claimant_email == data.business_email
-        )
-        if not verified_on_record:
-            add(40, "private draft claimed without the contact on record")
 
     return RiskAssessment(score=max(0, min(100, score)), factors=factors)
 
