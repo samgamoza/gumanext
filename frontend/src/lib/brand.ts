@@ -9,3 +9,7 @@ export const BRAND = process.env.NEXT_PUBLIC_BRAND_NAME ?? "GumaNext";
 export const TAGLINE = "The Next Step for Every Business";
 /** Where claimed websites are served, e.g. `my-shop.<SITE_DOMAIN>`. Not final: set NEXT_PUBLIC_SITE_DOMAIN. */
 export const SITE_DOMAIN = process.env.NEXT_PUBLIC_SITE_DOMAIN ?? "gumanext.dev";
+/** How an owner reaches a person, e.g. "help@example.com" or "0917 000 0000". Pages say nothing while it is empty. */
+export const SUPPORT_CONTACT = process.env.NEXT_PUBLIC_SUPPORT_CONTACT ?? "";
+/** How long our team takes to check a claim, e.g. "one working day". Pages promise no time while it is empty. */
+export const CLAIM_REVIEW_TIME = process.env.NEXT_PUBLIC_CLAIM_REVIEW_TIME ?? "";

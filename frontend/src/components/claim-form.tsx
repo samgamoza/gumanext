@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { ClaimInReview } from "@/components/claim-review";
 import { Alert, Card, cx } from "@/components/ui";
-import { api, problemMessage, tokens } from "@/lib/api";
+import { ApiError, api, problemMessage, tokens } from "@/lib/api";
 import type { TokenPair } from "@/lib/types";
 
 /**
@@ -20,6 +21,8 @@ export type ClaimMethod = "sms" | "email" | "business_identity";
 export interface ClaimStarted {
   claim_id: string; status: string; method: ClaimMethod; message: string;
   sent_to: string | null; needs_password: boolean;
+  /** Confirming hands the claim to our team instead of finishing it. */
+  needs_review: boolean;
 }
 
 export interface ClaimBody {
@@ -34,7 +37,21 @@ const quiet = "gw-press inline-flex min-h-11 items-center rounded-lg px-2 text-s
 const input = "h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-500";
 const RESEND_WAIT = 30;
 
-function FieldBlock({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (ids: { id: string; describedBy?: string }) => React.ReactNode }) {
+/** Whether a typed number or email is plainly not the one on record, judged only from the masked hint the owner can
+    already see. It can miss a near match, so the server still decides; it never raises a false alarm. */
+function differsFromRecord(typed: string, masked: string | null, kind: "phone" | "email"): boolean {
+  if (!masked) return false;
+  if (kind === "phone") {
+    const digits = typed.replace(/\D/g, "");
+    return digits.length >= 10 && digits.slice(-4) !== masked.slice(-4);
+  }
+  const [local, domain] = typed.trim().toLowerCase().split("@");
+  if (!local || !domain || !/\.[a-z]{2,}$/.test(domain)) return false;
+  const [maskedLocal, maskedDomain] = masked.toLowerCase().split("@");
+  return domain !== maskedDomain || local[0] !== maskedLocal[0];
+}
+
+function FieldBlock({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string; children: (ids: { id: string; describedBy?: string }) => ReactNode }) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
@@ -47,7 +64,7 @@ function FieldBlock({ label, hint, error, children }: { label: string; hint?: st
   );
 }
 
-export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willPublish, start, beforeStart, note }: {
+export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willPublish, start, beforeStart, note, pending, onReview }: {
   storageKey: string;
   methods: ClaimMethod[];
   maskedEmail: string | null;
@@ -57,7 +74,11 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   start: (body: ClaimBody) => Promise<ClaimStarted>;
   /** Runs before the claim is sent (the private link saves pending detail edits here). */
   beforeStart?: () => Promise<void>;
-  note?: React.ReactNode;
+  note?: ReactNode;
+  /** A claim on this website that this browser tab did not start (or no longer remembers). */
+  pending?: { inReview: boolean; since: string | null };
+  /** This tab's claim is with our team. */
+  onReview?: () => void;
 }) {
   const router = useRouter();
   const [method, setMethod] = useState<ClaimMethod>(methods[0]);
@@ -70,6 +91,15 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   const [busy, setBusy] = useState<"" | "start" | "verify" | "resend">("");
   const [wait, setWait] = useState(0);
   const [resent, setResent] = useState(false);
+  const [claimAnyway, setClaimAnyway] = useState(false);
+
+  const remember = useCallback((next: Saved | null) => {
+    setSaved(next);
+    try {
+      if (next) window.sessionStorage.setItem(storageKey, JSON.stringify(next));
+      else window.sessionStorage.removeItem(storageKey);
+    } catch { /* a blocked store only means starting again after a reload */ }
+  }, [storageKey]);
 
   // Pick up a claim this tab already started.
   useEffect(() => {
@@ -79,19 +109,44 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
     } catch { /* a blocked or corrupt store only means starting again */ }
   }, [storageKey]);
 
+  // The link in the email opens another tab. When the owner comes back to this one, say where the claim really is
+  // instead of still telling them to check their email.
+  const claimId = saved?.started.status === "pending_verification" ? saved.started.claim_id : null;
+  useEffect(() => {
+    if (!claimId) return;
+    let live = true;
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      api<{ status: string; message: string }>(`/claims/${claimId}/state`, { auth: false, timeoutMs: 15_000 })
+        .then((now) => {
+          if (!live || now.status === "pending_verification") return;
+          if (now.status === "manual_review") {
+            setSaved((s) => {
+              if (!s) return s;
+              const next = { ...s, started: { ...s.started, ...now } };
+              try { window.sessionStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* see above */ }
+              return next;
+            });
+          } else {
+            remember(null);
+            setError(now.message);
+          }
+        })
+        .catch((err) => { if (live && err instanceof ApiError && err.status === 404) remember(null); });
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => { live = false; document.removeEventListener("visibilitychange", check); };
+  }, [claimId, remember, storageKey]);
+
+  const inReview = saved?.started.status === "manual_review";
+  useEffect(() => { if (inReview) onReview?.(); }, [inReview, onReview]);
+
   useEffect(() => {
     if (wait <= 0) return;
     const timer = window.setTimeout(() => setWait(wait - 1), 1000);
     return () => window.clearTimeout(timer);
   }, [wait]);
-
-  function remember(next: Saved | null) {
-    setSaved(next);
-    try {
-      if (next) window.sessionStorage.setItem(storageKey, JSON.stringify(next));
-      else window.sessionStorage.removeItem(storageKey);
-    } catch { /* see above */ }
-  }
 
   function bodyFromForm(): ClaimBody {
     const sms = method === "sms";
@@ -168,7 +223,31 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
     email: { title: "Email me a link", detail: "Open the link to finish." },
     business_identity: { title: "Check my business registration", detail: "Our team reviews it. This takes longer." },
   };
-  const finish = willPublish ? "Publish my website" : "Claim my website";
+  const finish = saved?.started.needs_review ? "Confirm my claim" : willPublish ? "Publish my website" : "Claim my website";
+  const elsewhere = willPublish ? "works too, but a person checks it first" : "works too, though we may check it first";
+  const reviewFirst = "A person on our team then checks your claim before the website goes online.";
+  const checkedFirst = willPublish && (
+    method === "sms" ? differsFromRecord(form.phone, maskedPhone, "phone") : differsFromRecord(form.email, maskedEmail, "email"));
+
+  // --- Someone's claim is with our team, and this tab didn't make it ----------------------------------
+  if (!saved && pending?.inReview && !claimAnyway) {
+    const since = pending.since && new Date(pending.since).toLocaleDateString(undefined, { day: "numeric", month: "long" });
+    return (
+      <Card key="under-review" className="gw-enter">
+        <div className="grid gap-3">
+          <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">This website&apos;s claim is being checked</h2>
+          <p className="text-base leading-relaxed text-stone-700">
+            {since ? `Someone claimed it on ${since}, and a` : "Someone claimed it, and a"} person on our team is checking
+            that claim. The website stays private until it is approved.
+          </p>
+          <p className="text-base leading-relaxed text-stone-700">If that was you, there is nothing else to do for now.</p>
+          <button type="button" className={cx(quiet, "-ml-2 justify-self-start")} onClick={() => setClaimAnyway(true)}>
+            It wasn&apos;t me. I want to claim it
+          </button>
+        </div>
+      </Card>
+    );
+  }
 
   // --- Step 1: who you are and how to reach you -----------------------------------------------------
   if (!saved) {
@@ -179,6 +258,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Claim your website</h2>
             <p className="mt-1 text-sm text-stone-600">Step 1 of 2: tell us who you are</p>
           </div>
+          {pending && !pending.inReview && (
+            <Alert tone="amber">
+              A claim for this website was already started. If that was you, carry on: a new code or link replaces the
+              old one. If it wasn&apos;t you, claim it here anyway, or ask our assistant for a person.
+            </Alert>
+          )}
           <FieldBlock label="Your name">
             {({ id }) => <input id={id} className={input} required minLength={2} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />}
           </FieldBlock>
@@ -199,12 +284,12 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
 
           {method === "sms" ? (
             <FieldBlock label="Your mobile number"
-              hint={last4 ? `Use the number ending ${last4} and your site is yours as soon as you enter the code. Another number works too; we check it first.` : "We text a 6-digit code to this number."}>
+              hint={last4 ? `Use the number ending ${last4} and the website is yours as soon as you enter the code. Another number ${elsewhere}.` : `We text a 6-digit code to this number.${willPublish ? ` ${reviewFirst}` : ""}`}>
               {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="tel" inputMode="tel" required autoComplete="tel" placeholder="0917 123 4567" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
             </FieldBlock>
           ) : (
             <FieldBlock label="Your email"
-              hint={maskedEmail ? `Use ${maskedEmail} and your site is yours as soon as you open the link. Another address works too; we check it first.` : "We send a link to this address."}>
+              hint={maskedEmail ? <>Use <span className="[overflow-wrap:anywhere]">{maskedEmail}</span> and the website is yours as soon as you open the link. Another address {elsewhere}.</> : `We send a link to this address.${willPublish ? ` ${reviewFirst}` : ""}`}>
               {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
             </FieldBlock>
           )}
@@ -214,13 +299,23 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             </FieldBlock>
           )}
 
+          {/* Said before they continue, not after they have done the work. Always mounted, so it is announced. */}
+          <div aria-live="polite" className="empty:hidden">
+            {checkedFirst && (
+              <Alert tone="amber">
+                That isn&apos;t the {method === "sms" ? "number" : "email"} we have for this business. You can carry on,
+                and a person on our team will check your claim before the website goes online.
+              </Alert>
+            )}
+          </div>
           {note}
           {error && <Alert>{error}</Alert>}
           <button type="submit" className={action} disabled={busy === "start"} aria-busy={busy === "start"}>
             {busy === "start" ? (method === "sms" ? "Sending your code…" : "Sending your link…") : "Continue"}
           </button>
           <p className="text-sm leading-relaxed text-stone-600">
-            Claiming is free. We use your number or email only to confirm it&apos;s you and to sign you in.
+            Claiming is free, and we never ask for bank, card or GCash details to claim. We use your number or email
+            only to confirm it&apos;s you and to sign you in.
           </p>
         </form>
       </Card>
@@ -247,7 +342,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} aria-invalid={!!error} className={cx(input, "text-center font-mono text-2xl tracking-[0.3em]")} inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "")); setError(""); }} />}
           </FieldBlock>
           {started.needs_password && (
-            <FieldBlock label="Choose a password" hint={`At least 10 characters. You sign in with your mobile number and this password.`}>
+            <FieldBlock label="Choose a password" hint="At least 10 characters. You use it with your mobile number to sign in and manage your website.">
               {({ id, describedBy }) => (
                 <div className="relative">
                   <input id={id} aria-describedby={describedBy} className={cx(input, "pr-20")} type={showPassword ? "text" : "password"} required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -262,7 +357,9 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
           <button type="submit" className={action} disabled={busy === "verify"} aria-busy={busy === "verify"}>
             {busy === "verify" ? "Checking your code…" : finish}
           </button>
-          {willPublish && <p className="text-sm text-stone-600">Your website goes online when you tap the button. You can change anything afterwards.</p>}
+          {started.needs_review
+            ? <p className="text-sm leading-relaxed text-stone-600">A person on our team checks your claim after this.{willPublish && " Nothing goes online until it is approved."}</p>
+            : willPublish && <p className="text-sm leading-relaxed text-stone-600">Your website goes online when you tap the button. You can change anything afterwards.</p>}
           <div className="flex flex-wrap gap-x-4 border-t border-line pt-3">
             <button type="button" className={quiet} onClick={resend} disabled={wait > 0 || busy === "resend"}>
               {busy === "resend" ? "Sending…" : wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
@@ -284,11 +381,14 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             <p className="mt-1 text-sm text-stone-600">Step 2 of 2: confirm it&apos;s you</p>
           </div>
           <p className="text-base leading-relaxed text-stone-700">
-            We sent a link to <strong className="break-all font-semibold">{body.claimant_email}</strong>. Open it to
-            {willPublish ? " publish your website" : " finish claiming your website"}. The link works for 48 hours.
+            We sent a link to <strong className="font-semibold [overflow-wrap:anywhere]">{body.claimant_email}</strong>. Open it to
+            {started.needs_review ? " confirm it's you" : willPublish ? " publish your website" : " finish claiming your website"}. The link works for 48 hours.
           </p>
-          {body.method === "business_identity" && (
-            <p className="text-sm leading-relaxed text-stone-600">After you open it, our team checks your registration before handing the site over. We will email you when that is done.</p>
+          {started.needs_review && (
+            <p className="text-base leading-relaxed text-stone-700">
+              After that, a person on our team checks {body.method === "business_identity" ? "your registration" : "your claim"}{" "}
+              before {willPublish ? "the website goes online" : "handing the website over"}. We&apos;ll email you when it is approved.
+            </p>
           )}
           <p className="text-sm leading-relaxed text-stone-600">Nothing after a few minutes? Look in your spam or promotions folder.</p>
           {resent && !error && <Alert tone="green">We sent the link again. Use the newest email; the earlier link no longer works.</Alert>}
@@ -307,11 +407,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
   // --- Confirmed, waiting for our team -----------------------------------------------------------------
   return (
     <Card key="review" className="gw-enter">
-      <div className="grid gap-3">
-        <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Thank you. We&apos;re checking your claim.</h2>
-        <p className="text-base leading-relaxed text-stone-700">{started.message}</p>
-        <p className="text-sm text-stone-600">You don&apos;t need to do anything else for now.</p>
-      </div>
+      <ClaimInReview message={started.message} willPublish={willPublish} />
     </Card>
   );
 }

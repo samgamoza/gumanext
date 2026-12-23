@@ -33,8 +33,9 @@ function ClaimFlow() {
   }, [subdomain, attempt]);
 
   return (
-    <div className={cx(display.variable, "theme-gn mx-auto max-w-xl px-5 py-10")}>
+    <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-xl px-5 py-10")}>
       <BrandLogo />
+      <main>
       {loadError && (
         <div className="mt-10">
           <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
@@ -71,7 +72,7 @@ function ClaimFlow() {
           ) : site.is_claimed ? (
             <div className="mt-8 grid gap-3">
               <Alert tone="amber">This website has already been claimed by its owner.</Alert>
-              <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="font-medium text-brand-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
+              <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="py-3 font-medium text-brand-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
             </div>
           ) : (
             <>
@@ -92,6 +93,7 @@ function ClaimFlow() {
           )}
         </>
       )}
+      </main>
     </div>
   );
 }

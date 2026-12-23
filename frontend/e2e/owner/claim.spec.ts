@@ -4,15 +4,21 @@ import { Portal } from "../pages/portal";
 import { SignIn } from "../pages/sign-in";
 
 test.describe("claiming a website from a private link", () => {
-  test("by text code, with the number on record: the site publishes and the portal opens", async ({ page, draftFor, ownerOf, smsCode }) => {
+  test("by text code, with the number on record: the site publishes and the portal opens", async ({ page, draftFor, ownerOf, stranger, smsCode }) => {
     const draft = draftFor("smsClaim");
     const owner = ownerOf(draft);
     const claim = new ClaimFlow(page);
 
-    await test.step("open the private link and ask for a code", async () => {
+    await test.step("a number that is not on record is flagged before continuing", async () => {
       await claim.openPrivateLink(draft);
-      await claim.askForTextCode(owner);
+      const warning = page.getByText(/That isn't the number we have for this business/);
+      await claim.form.getByLabel("Your mobile number").fill(stranger.phone);
+      await expect(warning).toBeVisible();
+      await claim.form.getByLabel("Your mobile number").fill(owner.phone);
+      await expect(warning).toBeHidden();
     });
+
+    await test.step("ask for a code", async () => { await claim.askForTextCode(owner); });
 
     await test.step("the code step survives a reload", async () => {
       await page.reload();
@@ -50,10 +56,24 @@ test.describe("claiming a website from a private link", () => {
     await new Portal(page).expectHome(draft.business_name);
   });
 
-  test("a link that was never issued is explained, not a blank page", async ({ page }) => {
+  test("a link that was never issued is explained and offers a way back to the website", async ({ page }) => {
     await page.goto("/start/this-token-does-not-exist");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("link").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "We couldn't find this link" })).toBeVisible();
+    await page.getByRole("link", { name: "Find my website" }).click();
+    await expect(page).toHaveURL(/#find$/);
+  });
+
+  test("an expired link sends a new one to the contact on record in one tap", async ({ page }) => {
+    // Links last weeks, so the API's two answers are stood in for here; its own tests cover the real ones.
+    await page.route("**/api/v1/public/start/an-old-link", (route) =>
+      route.fulfill({ status: 410, json: { error: "link_expired", message: "This link has expired." } }));
+    await page.route("**/api/v1/public/start/an-old-link/new-link", (route) =>
+      route.fulfill({ json: { channel: "sms", sent_to: "********0199" } }));
+    await page.goto("/start/an-old-link");
+    await expect(page.getByRole("heading", { name: "This link has expired" })).toBeVisible();
+    await page.getByRole("button", { name: "Send me a new link" }).click();
+    await expect(page.getByRole("heading", { name: "Check your texts" })).toBeVisible();
+    await expect(page.getByText("the number ending 0199")).toBeVisible();
   });
 });
 
@@ -65,12 +85,24 @@ test.describe("claims that are not handed over automatically", () => {
     await test.step("a stranger verifies their own number", async () => {
       await claim.openPrivateLink(reviewDraft);
       await claim.askForTextCode(stranger);
+      await expect(page.getByRole("button", { name: "Publish my website" })).toHaveCount(0);   // it won't, so don't say it
       await claim.submitCode(await smsCode(stranger.phone), stranger.password);
     });
 
     await test.step("they are told the claim is being checked, and are not let into the portal", async () => {
       await expect(page.getByRole("heading", { name: "Thank you. We're checking your claim." })).toBeVisible();
       await expect(page).not.toHaveURL(/\/portal/);
+      await expect(page.getByText(`text the number ending ${stranger.phone.slice(-4)}`)).toBeVisible();
+    });
+
+    await test.step("someone else opening the link sees the claim is being checked, and can still claim", async () => {
+      const context = await browser.newContext();
+      const other = await context.newPage();
+      await other.goto(page.url());
+      await expect(other.getByRole("heading", { name: "This website's claim is being checked" })).toBeVisible();
+      await other.getByRole("button", { name: /It wasn't me/ }).click();
+      await expect(other.getByRole("heading", { name: "Claim your website" })).toBeVisible();
+      await context.close();
     });
 
     await test.step("staff see the claim waiting", async () => {

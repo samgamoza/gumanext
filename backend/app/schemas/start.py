@@ -32,6 +32,7 @@ class StartInfo(BaseModel):
     masked_phone: str | None
     details: StartDetails
     pending_claim: str | None = None  # status of a claim already in progress
+    pending_claim_since: datetime | None = None  # when it was confirmed, once our team is checking it
 
 
 class StartDetailsUpdate(BaseModel):

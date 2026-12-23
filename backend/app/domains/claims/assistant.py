@@ -103,10 +103,11 @@ def platform_facts(*, expires_at: datetime | None, has_email: bool, has_phone: b
              "Right now this website is a private preview. Only people with this link can see it, search engines "
              "don't show it, and nothing goes live unless you claim it."),
         Fact("ignore", "What if I don't claim it? What if I do nothing? Not interested. Ayoko. Paano kung hindi?",
-             f"You don't need to do anything. Nothing goes live unless you claim it.{expiry} To stop our emails, "
-             "use the unsubscribe link at the bottom of the email we sent you."),
-        Fact("stop", "How do I stop your emails? Unsubscribe. Huwag na kayong mag-email. Stop messages",
-             "Use the unsubscribe link at the bottom of any email we sent you, and we'll stop emailing you."),
+             f"You don't need to do anything. Nothing goes live unless you claim it.{expiry} To stop hearing "
+             "from us, reply STOP to our text, or use the unsubscribe link at the bottom of our email."),
+        Fact("stop",
+             "How do I stop your emails or texts? Unsubscribe. Huwag na kayong mag-email o mag-text. Stop messages",
+             "Reply STOP to any text we sent you, or use the unsubscribe link at the bottom of any email from us."),
         Fact("how", "How do I claim it? Paano i-claim? Steps to claim. What happens when I claim?",
              "Enter your name and email under \"Claim your website\", then confirm it's you with the link we email "
              f"you.{sms}{on_record} Claiming from a different address works too, but our team reviews it first."),

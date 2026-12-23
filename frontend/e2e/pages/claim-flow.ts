@@ -49,6 +49,6 @@ export class ClaimFlow {
   async submitCode(code: string, password: string) {
     await this.codeInput.fill(code);
     await this.passwordInput.fill(password);
-    await this.page.getByRole("button", { name: /Publish my website|Claim my website/ }).click();
+    await this.page.getByRole("button", { name: /Publish my website|Claim my website|Confirm my claim/ }).click();
   }
 }

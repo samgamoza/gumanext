@@ -51,6 +51,8 @@ export function ClaimAssistant({ token }: { token: string }) {
     }
   }
 
+  const suggestions = SUGGESTIONS.filter((s) => !turns.some((t) => t.text === s));
+
   return (
     <details className="group rounded-xl border border-line bg-white">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3.5 [&::-webkit-details-marker]:hidden">
@@ -82,9 +84,9 @@ export function ClaimAssistant({ token }: { token: string }) {
           {busy === "ask" && <p className="justify-self-start text-xs text-stone-500">The assistant is typing…</p>}
         </div>
 
-        {turns.length === 0 && (
+        {suggestions.length > 0 && !handedOff && (
           <div className="flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s) => (
+            {suggestions.map((s) => (
               <button key={s} type="button" disabled={!!busy} onClick={() => send(s)}
                 className="gw-press min-h-11 rounded-full border border-line px-3.5 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:opacity-50">
                 {s}

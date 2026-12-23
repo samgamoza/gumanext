@@ -35,7 +35,7 @@ export function Button({
         className,
       )}
     >
-      {busy && <span aria-hidden="true" className="size-3.5 animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-current border-t-transparent" />}
+      {busy && <span aria-hidden="true" className="size-3.5 motion-safe:animate-[spin_0.6s_linear_infinite] rounded-full border-2 border-current border-t-transparent" />}
       {children}
     </button>
   );

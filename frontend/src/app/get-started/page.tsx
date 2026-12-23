@@ -10,13 +10,13 @@ import { ApiError, api, problemMessage } from "@/lib/api";
 import { useFreeHelper } from "@/lib/free-helper";
 
 const field =
-  "h-12 w-full rounded-xl border-2 border-cream-200 bg-white px-3.5 text-base text-cocoa-900 placeholder:text-cocoa-600 focus:border-brand-600 focus:outline-none";
+  "h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-600";
 
 function Label({ htmlFor, children, optional }: { htmlFor: string; children: React.ReactNode; optional?: boolean }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-medium text-cocoa-900">
+    <label htmlFor={htmlFor} className="mb-1.5 flex items-baseline justify-between gap-3 text-sm font-medium text-ink">
       <span>{children}</span>
-      {optional && <span className="text-xs font-normal text-cocoa-600">Optional</span>}
+      {optional && <span className="text-xs font-normal text-stone-600">Optional</span>}
     </label>
   );
 }
@@ -83,10 +83,10 @@ export default function GetStartedPage() {
   }
 
   return (
-    <div className={cx(display.variable, "theme-gn min-h-dvh bg-cream-50 text-cocoa-900 selection:bg-mango-300")}>
+    <div className={cx(display.variable, "theme-gn theme-claim min-h-dvh")}>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <BrandLogo />
-        <Link href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-cocoa-700 hover:bg-cream-100 hover:text-cocoa-900">
+        <Link href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-ink">
           Sign in
         </Link>
       </header>
@@ -98,7 +98,7 @@ export default function GetStartedPage() {
           </h1>
           {!sentTo && (
             <>
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-cocoa-700">
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-stone-700">
                 {helper && <><strong className="font-semibold">A free website that answers your customers for you.</strong>{" "}</>}
                 Didn&apos;t hear from us? Tell us about your business and we&apos;ll make its website, then email you a
                 private link to it.
@@ -110,12 +110,12 @@ export default function GetStartedPage() {
                   ["You get a private link", "Look it over, fix anything, and claim it for free. Nothing goes live until you do."],
                 ].map(([title, body], i) => (
                   <li key={title} className="grid grid-cols-[2.25rem_1fr] gap-3">
-                    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-mango-400 font-display text-base font-bold">
+                    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-night-900 font-display text-base font-bold text-dawn-50">
                       {i + 1}
                     </span>
                     <span>
                       <span className="block font-semibold">{title}</span>
-                      <span className="block text-base leading-relaxed text-cocoa-700">{body}</span>
+                      <span className="block text-base leading-relaxed text-stone-700">{body}</span>
                     </span>
                   </li>
                 ))}
@@ -125,31 +125,31 @@ export default function GetStartedPage() {
         </div>
 
         {sentTo ? (
-          <div role="status" className="self-start rounded-2xl bg-white p-6 ring-1 ring-cream-200 sm:p-8">
+          <div role="status" className="self-start rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
             <p className="text-lg leading-relaxed">
               We&apos;re building your website now and will send a private link to{" "}
               <strong className="font-semibold [overflow-wrap:anywhere]">{sentTo}</strong> within a few minutes.
             </p>
-            <ul className="mt-5 grid gap-2.5 text-base leading-relaxed text-cocoa-700">
+            <ul className="mt-5 grid gap-2.5 text-base leading-relaxed text-stone-700">
               <li>Open the link to see your website, fix anything we got wrong, and claim it.</li>
               <li>Claiming is free. Your website goes live when you claim it{helper ? ", with an assistant that answers your visitors' questions. You can switch it off any time." : "."}</li>
               <li>Nothing in your inbox? Look in your spam or promotions folder.</li>
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/" className="inline-flex h-12 items-center rounded-xl bg-brand-600 px-5 text-base font-semibold text-white hover:bg-brand-700">
+              <Link href="/" className="gw-press inline-flex h-12 items-center rounded-xl bg-mango-400 px-5 text-base font-semibold text-night-950 hover:bg-mango-300">
                 Back to the home page
               </Link>
               <button
                 type="button"
                 onClick={() => { setSentTo(""); setKind(EMPTY_DISCOVERY); setForm({ ...EMPTY, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
-                className="inline-flex h-12 items-center rounded-xl px-4 text-base font-medium text-cocoa-700 ring-1 ring-cream-200 hover:bg-cream-100"
+                className="inline-flex h-12 items-center rounded-xl px-4 text-base font-medium text-stone-700 ring-1 ring-line hover:bg-stone-100"
               >
                 Add another business
               </button>
             </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="grid gap-6 self-start rounded-2xl bg-white p-6 ring-1 ring-cream-200 sm:p-8">
+          <form onSubmit={submit} className="grid gap-6 self-start rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
             <fieldset className="grid gap-4 border-0 p-0">
               <legend className="mb-1 font-display text-xl font-bold tracking-[-0.01em]">Your business</legend>
               <div>
@@ -174,7 +174,7 @@ export default function GetStartedPage() {
               </div>
             </fieldset>
 
-            <hr className="border-cream-200" />
+            <hr className="border-line" />
 
             <fieldset className="grid gap-4 border-0 p-0">
               <legend className="mb-1 font-display text-xl font-bold tracking-[-0.01em]">You</legend>
@@ -188,14 +188,14 @@ export default function GetStartedPage() {
                   <Label htmlFor="owner_email">Your email</Label>
                   <input id="owner_email" type="email" required autoComplete="email" aria-describedby="email-hint"
                     value={form.owner_email} onChange={set("owner_email")} className={field} />
+                  <p id="email-hint" className="mt-1.5 text-sm text-stone-600">We&apos;ll send your website&apos;s private link here.</p>
                 </div>
                 <div>
                   <Label htmlFor="owner_phone" optional>Mobile number</Label>
-                  <input id="owner_phone" type="tel" maxLength={32} autoComplete="tel" placeholder="0917 123 4567"
+                  <input id="owner_phone" type="tel" inputMode="tel" maxLength={32} autoComplete="tel" placeholder="0917 123 4567"
                     value={form.owner_phone} onChange={set("owner_phone")} className={field} />
                 </div>
               </div>
-              <p id="email-hint" className="-mt-1 text-sm text-cocoa-600">We&apos;ll send your website&apos;s private link here.</p>
             </fieldset>
 
             {/* Honeypot: hidden from people, filled in by bots. */}
@@ -208,14 +208,14 @@ export default function GetStartedPage() {
 
             <div>
               <button type="submit" disabled={busy}
-                className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-brand-600 px-6 text-base font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-progress disabled:bg-brand-600/70">
-                {busy && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
+                className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-xl bg-mango-400 px-6 text-base font-semibold text-night-950 gw-press hover:bg-mango-300 disabled:cursor-progress disabled:opacity-60">
+                {busy && <span aria-hidden="true" className="size-4 rounded-full motion-safe:animate-spin border-2 border-current border-t-transparent" />}
                 {busy ? "Building your website…" : "Build my website"}
               </button>
-              <p className="mt-3 text-center text-sm text-cocoa-600">
-                Free. Nothing goes live until you claim it.{" "}
-                <Link href="/#find" className="font-medium text-brand-700 underline underline-offset-2">Already got a link from us?</Link>
+              <p className="mt-3 text-center text-sm text-stone-600">
+                Free. Nothing goes live until you claim it.
               </p>
+              <Link href="/#find" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-sm font-medium text-brand-700 underline underline-offset-2">Already got a link from us?</Link>
             </div>
           </form>
         )}
