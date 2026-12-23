@@ -11,10 +11,12 @@ import httpx
 import pytest
 from sqlalchemy import func, select
 
+from app.domains.compliance.contact_rules import ConsentSource, ContactChannel, ContactSubject
 from app.domains.outreach.suppression import SuppressionKind
 from app.domains.website_factory.jobs import STALE_LOCK_AFTER, JobKind, JobStatus
 from app.models import Business, FactoryJob, OutreachMessage, PlaybookEnrollment, ProspectTask
 from app.models.sales import EnrollmentStatus
+from app.services.contact_policy_service import ContactPolicyService
 from app.services.job_queue import JobQueue
 from app.services.notifications import HttpSmsSender
 from app.services.outbound_engine import OutboundEngine, run_outbound_job
@@ -277,7 +279,14 @@ def test_stale_jobs_are_requeued_until_their_attempts_run_out(db):
 
 # --- Phone first: texts through an SMS gateway ---------------------------------------------------
 @pytest.fixture
-def sms_settings(engine_settings, monkeypatch):
+def texts_reviewed(db):
+    """An admin has reviewed the Philippine text message rules and allowed them. Nothing is texted before that."""
+    for subject in ContactSubject:
+        ContactPolicyService(db).review("PH", ContactChannel.SMS, subject, {"rule": "allowed"}, SYSTEM)
+
+
+@pytest.fixture
+def sms_settings(engine_settings, monkeypatch, texts_reviewed):
     monkeypatch.setattr(engine_settings, "sms_backend", "http")  # a gateway is configured (the sender is a double)
     monkeypatch.setattr(engine_settings, "sms_inbound_token", "gateway-secret")
     return engine_settings
@@ -297,7 +306,35 @@ def test_the_text_goes_first_and_the_email_follows(client, published_site, sms_s
     assert len(providers.sms.outbox) == 1
 
 
-def test_without_a_gateway_the_text_is_skipped(client, published_site, engine_settings, db):
+def test_philippine_texts_wait_until_the_rule_is_reviewed(client, admin_headers, published_site, engine_settings, db,
+                                                          monkeypatch):
+    monkeypatch.setattr(engine_settings, "sms_backend", "http")
+    stats = tick(db, engine_settings)
+    assert stats["held_for_consent"] == 1 and not providers.sms.outbox
+    assert playbook_emails() == ["Your website is ready, Santos Plumbing Services"]  # the email does not wait for it
+
+    rules = client.get("/api/v1/compliance/contact-rules/PH", headers=admin_headers).json()
+    effective = {(r["channel"], r["subject"]): r["effective"] for r in rules}
+    assert effective["sms", "company"] == effective["sms", "sole_trader"] == "consent_required"  # and staff can see it
+
+    client.put("/api/v1/compliance/contact-rules/PH/sms/company", json={"rule": "allowed", "note": "Counsel, Jan 2027"},
+               headers=admin_headers)
+    tick(db, engine_settings, hours=1)
+    assert len(providers.sms.outbox) == 1
+
+
+def test_a_philippine_business_that_said_yes_is_texted_without_a_review(client, published_site, engine_settings, db,
+                                                                        monkeypatch):
+    monkeypatch.setattr(engine_settings, "sms_backend", "http")
+    business = db.get(Business, uuid.UUID(published_site["business"]["id"]))
+    ContactPolicyService(db).record_consent(business, ContactChannel.SMS, ConsentSource.STAFF_RECORDED, SYSTEM,
+                                            evidence="Signed form at the shop, 3 January")
+    db.commit()
+    tick(db, engine_settings)
+    assert len(providers.sms.outbox) == 1
+
+
+def test_without_a_gateway_the_text_is_skipped(client, published_site, engine_settings, texts_reviewed, db):
     tick(db, engine_settings)
     assert enrollment(db).steps_done["text"]["reason"] == "sms_unavailable" and not providers.sms.outbox
 
