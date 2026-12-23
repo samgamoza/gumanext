@@ -128,7 +128,7 @@ def test_copy_quality_regressions():
     """Removing banned words left "Call or visit for the !"; truncation flattened caption line breaks."""
     description = google_business_pack(_facts())["description"]
     assert "Call or visit" not in description and "!" not in description
-    assert description.endswith("Book an appointment online through our website.")
+    assert description.endswith("You can book an appointment on our website.")
     caption = starter_posts(_facts())[1].caption
     assert "\n\nQuestions?" in caption
 

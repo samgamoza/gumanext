@@ -40,14 +40,14 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
     {
         "step": 0,
         "day": 0,
-        "subject": "We Built a Website for Your Business",
+        "subject": "We made a website for {{ business_name }}",
         "body": (
             "Hi {{ business_name }},\n\n"
-            "We noticed your business has limited online presence.\n\n"
-            "We have already created a professional website for you, and it is free to claim."
+            "We couldn't find a website for {{ business_name }}, so we made one from your public business listing. "
+            "It's free to claim."
             "{% if assistant_line %} {{ assistant_line }}{% endif %}\n\n"
-            "View it here:\n{{ website_url }}\n\n"
-            "You can claim ownership for free:\n{{ claim_url }}\n\n"
+            "See it here:\n{{ website_url }}\n\n"
+            "If you like it, claim it here:\n{{ claim_url }}\n\n"
             "Regards,\n{{ brand }}"
         ),
     },
@@ -57,29 +57,29 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
         "subject": "Reminder: your free website for {{ business_name }}",
         "body": (
             "Hi {{ business_name }},\n\n"
-            "Just a reminder that your website is live at {{ website_url }}.\n"
-            "Claim it for free to edit your details: {{ claim_url }}\n\nRegards,\n{{ brand }}"
+            "A quick reminder about the website we made for you: {{ website_url }}\n"
+            "Claiming it is free, and then you can change anything on it: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
     {
         "step": 2,
         "day": 7,
-        "subject": "How a website helps {{ business_name }} get found",
+        "subject": "What your website does for {{ business_name }}",
         "body": (
             "Hi {{ business_name }},\n\n"
-            "Customers in {{ city }} search online before they call. Your website makes it easy for them to "
-            "find your services, phone number and location.\n\n"
+            "Once you claim it, your website gives customers one place to find what you offer, your phone number "
+            "and where you are.\n\n"
             "See it here: {{ website_url }}\nClaim it for free: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
     {
         "step": 3,
         "day": 14,
-        "subject": "Final reminder: claim your website",
+        "subject": "Last email about your website",
         "body": (
             "Hi {{ business_name }},\n\n"
-            "This is our last reminder about the website we built for you: {{ website_url }}\n"
-            "Claim it any time: {{ claim_url }}\n\nRegards,\n{{ brand }}"
+            "This is our last email about the website we made for you: {{ website_url }}\n"
+            "It's still free if you want it: {{ claim_url }}\n\nRegards,\n{{ brand }}"
         ),
     },
 ]

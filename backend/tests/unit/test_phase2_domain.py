@@ -1,11 +1,21 @@
 import copy
+import re
+from dataclasses import replace
 
 from app.agents.content_agent import LLMContentGenerator, extract_json
+from app.domains.business_profile.industry_catalog import CATALOG
 from app.domains.seo.audit import audit_site
 from app.domains.seo.generator import faq_schema, generate_page_meta
 from app.domains.template_management.resolver import TemplateCandidate, select_template
-from app.domains.website_factory.content import ContentContext
-from app.domains.website_factory.content_quality import evaluate_section, fabricated_claims, spam_score
+from app.domains.website_factory.content import ContentContext, TemplateContentGenerator
+from app.domains.website_factory.content_quality import (
+    PROSE_FIELDS,
+    collect_text,
+    evaluate_section,
+    fabricated_claims,
+    flesch_reading_ease,
+    spam_score,
+)
 from app.domains.website_factory.enums import ContentSource
 from app.domains.website_factory.images import ImageRequest, procedural_svg, sniff_image
 from app.domains.website_factory.jobs import retry_delay
@@ -150,12 +160,42 @@ def test_fabricated_years_from_live_run_are_rejected():
 
 def test_readability_gate_is_relative_to_template_baseline():
     """Regression: a fixed threshold rejected AI copy that read better than the template it would replace."""
+    dense = replace(CTX, services=["Preventive Maintenance", "Diagnostic Troubleshooting", "Commercial Installation"])
     plain = copy.deepcopy(GOOD_COPY)
-    plain["about"]["company_story"] = ("Santos Plumbing serves homes and businesses in Angeles City with "
-                                       "professional installation, maintenance, and repair solutions delivered "
-                                       "with dedication and attention to detail for every customer.")
-    result = _generator(FakeLLM(plain), reviewer=None).generate(CTX, {"about"})
-    assert result.sources["about"] == ContentSource.AI  # as readable as the (dense) template baseline
+    plain["about"] = {"heading": "About Santos Plumbing", "service_summary": "We offer preventive maintenance, "
+                      "diagnostic troubleshooting and commercial installation.",
+                      "company_story": "Santos Plumbing is a plumbing business in Angeles City, Pampanga. Call us or "
+                                       "send a message if there's anything you'd like to know."}
+    template = TemplateContentGenerator().blocks(dense, {"about"})["about"]
+    target = _generator(FakeLLM(plain)).thresholds.min_readability
+    assert flesch_reading_ease(collect_text(template, PROSE_FIELDS)) < target  # its service names are long words
+    result = _generator(FakeLLM(plain), reviewer=None).generate(dense, {"about"})
+    assert result.sources["about"] == ContentSource.AI
+
+
+def test_brochure_copy_loses_to_the_plain_template():
+    brochure = copy.deepcopy(GOOD_COPY)
+    brochure["about"]["company_story"] = ("Santos Plumbing serves homes and businesses in Angeles City with "
+                                          "professional installation, maintenance, and repair solutions delivered "
+                                          "with dedication and attention to detail for every customer.")
+    result = _generator(FakeLLM(brochure), reviewer=None).generate(CTX, {"about"})
+    assert result.sources["about"] == ContentSource.TEMPLATE
+
+
+def test_template_copy_claims_nothing_the_owner_did_not_say():
+    """No praise, no mission, no offers or policies: the website's assistant repeats this copy as the owner's word."""
+    empty = re.compile(r"trusted|reliable|professional|quality|attention to detail|free consultation|walk-ins are|"
+                       r"welcoming|personalized|\bmission\b|\bNone\b", re.I)
+    for key, spec in CATALOG.items():
+        for city in ("Angeles City", None):
+            ctx = replace(CTX, industry=key, services=[n for n, _ in spec.services], city=city, province=None)
+            blocks = TemplateContentGenerator().blocks(ctx, KEYS)
+            assert blocks["about"]["mission_statement"] == ""  # the owner's to write
+            text = collect_text(blocks)
+            assert not empty.search(text), (key, empty.search(text))
+            assert len(blocks["faq"]["items"]) >= 6
+            answers = [i["answer"] for i in blocks["faq"]["items"]]
+            assert len(set(answers)) == len(answers)
 
 
 def test_hero_without_the_city_is_rejected_for_local_seo():

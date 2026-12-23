@@ -72,7 +72,7 @@ def test_render_message_includes_links_and_unsubscribe():
     subject, body = render_message(DEFAULT_SEQUENCE[0]["subject"], DEFAULT_SEQUENCE[0]["body"], {
         "business_name": "ABC", "city": "Angeles", "website_url": "http://w", "claim_url": "http://c",
         "unsubscribe_url": "http://u"})
-    assert subject == "We Built a Website for Your Business"
+    assert subject == "We made a website for ABC"
     assert "Hi ABC" in body and "http://w" in body and "Unsubscribe: http://u" in body
 
 

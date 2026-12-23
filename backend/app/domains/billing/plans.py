@@ -38,7 +38,8 @@ PLAN_CATALOG: list[dict[str, Any]] = [
                     "(a monthly allowance).", "features": _FREE},
     {"code": PlanCode.PROFESSIONAL, "name": "Professional", "price_monthly_cents": 64900, "other_prices": {"USD": 1000},
      "sort_order": 1, "is_active": True,
-     "description": "Connect your own domain, with business email, analytics, advanced SEO and the full presence kit.",
+     "description": "Use your own domain and business email, see how many people visit your site, and get ready-made "
+                    "posts, text for your Google listing and a plan for showing up in local searches.",
      "features": _PROFESSIONAL},
     {"code": PlanCode.BUSINESS, "name": "Business", "price_monthly_cents": 184900, "other_prices": {"USD": 2900},
      "sort_order": 2, "is_active": True,

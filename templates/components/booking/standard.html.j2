@@ -1,7 +1,7 @@
 {# Phase 3 booking widget: services + live slots from the GumaNext API; progressive (call/email without JS). #}
 <section id="booking" class="section booking">
   <div class="container container--narrow">
-    <h2>{{ block.get('heading', 'Book an Appointment') }}</h2>
+    <h2>{{ block.get('heading', 'Book an appointment') }}</h2>
     {% if block.get('intro') %}<p class="muted">{{ block.get('intro') }}</p>{% endif %}
     <form class="card booking-form" data-booking data-endpoint="{{ api_url }}/api/v1/public/sites/{{ subdomain }}/booking" hidden>
       <div class="booking-form__row">

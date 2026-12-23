@@ -137,7 +137,7 @@ function Seo({ s }: { s: SeoProfile }) {
             <div>{s.nap.phone_local ?? "Add your phone number"}</div>
           </div>
           {s.consistency_issues.map((i) => <Alert key={i} tone="amber">{i}</Alert>)}
-          <h3 className="mt-2 font-medium">Searches to win</h3>
+          <h3 className="mt-2 font-medium">Searches to show up in</h3>
           <ul className="grid gap-1">
             {s.keywords.map((k) => <li key={k.phrase} className="flex justify-between gap-3"><span>&ldquo;{k.phrase}&rdquo;</span><span className="text-stone-500">{k.page}</span></li>)}
           </ul>

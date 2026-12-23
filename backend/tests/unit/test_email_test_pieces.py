@@ -132,7 +132,7 @@ def test_the_site_writer_is_told_which_country_the_business_is_in():
     assert "in New Zealand" in system_prompt("NZ") and "British spelling" in system_prompt("NZ")
     assert "in the Philippines" in system_prompt(None)  # the home country when nothing is known
     assert "Philippines" not in system_prompt("US")
-    assert PROMPT_VERSION == "content-v3"  # cached copy written for another country is not reused
+    assert PROMPT_VERSION == "content-v4"  # cached copy written for another country is not reused
     ctx = ContentContext(name="Acme", industry="plumbing", city="Austin", province="Texas", address=None, phone=None,
                          email=None, facebook=None, services=[], target_audience=None, brand_tone=None, country="US")
     assert _facts(ctx)["country"] == "United States"

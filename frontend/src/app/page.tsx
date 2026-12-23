@@ -25,7 +25,7 @@ const TRADES = ["Carinderias", "Auto repair shops", "Dental clinics", "Salons", 
   "Bakeries", "Laundry shops", "Vulcanizing shops", "Print shops", "Pharmacies", "Resorts", "Tailors", "Veterinary clinics"];
 
 // What is said about the AI assistant depends on whether a claimed free site really gets it (see useFreeHelper).
-const LIVE_BODY = "The moment you claim it, your site is online at its own address. Claiming is free.";
+const LIVE_BODY = "Once you claim it, your site goes online at its own address. Claiming is free.";
 const LIVE_BODY_WITH_HELPER = `${LIVE_BODY} Its assistant starts answering visitors straight away.`;
 
 const STOPS = [
@@ -373,10 +373,10 @@ export default function Home() {
         {/* The idea at world scale: a turning globe, with sample activity landing on towns. */}
         <section aria-labelledby="towns-heading" className="border-t border-white/10">
           <div className="mx-auto grid max-w-6xl gap-4 px-5 pt-16 lg:grid-cols-2 lg:items-end lg:pt-20">
-            <h2 id="towns-heading" className={h2}>Every local business deserves to be found.</h2>
+            <h2 id="towns-heading" className={h2}>We look for businesses with no website.</h2>
             <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">
-              We look for local businesses that customers can&apos;t find online, build each one a website, and tell
-              the owner. We are starting in the Philippines. The activity on the globe is a sample.
+              When we find one, we build it a website and tell the owner. We&apos;re starting in the Philippines. The activity
+              on the globe is a sample.
             </p>
           </div>
           <LandingGlobe />
@@ -398,11 +398,11 @@ export default function Home() {
         {/* Two ways in, one route. */}
         <section id="how-it-works" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 lg:py-28">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-end">
-            <h2 className={h2}>One website. Two ways to get it.</h2>
+            <h2 className={h2}>Two ways to get your website</h2>
             <div className="grid gap-8 sm:grid-cols-2">
               <div>
                 <h3 className="font-display text-xl font-bold">We found you</h3>
-                <p className="mt-2 text-base leading-relaxed text-dawn-200">We saw your business listed but not online, built your site, and sent you a private link.</p>
+                <p className="mt-2 text-base leading-relaxed text-dawn-200">We saw your business in a public listing but couldn&apos;t find its website. So we built one and sent you a private link.</p>
                 <a href="#find" className="mt-3 inline-flex min-h-11 items-center font-semibold text-mango-400 underline-offset-4 hover:underline">Find my website</a>
               </div>
               <div>
@@ -420,14 +420,14 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl gap-16 px-5 lg:gap-24">
             <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
               <div>
-                <h2 className={h2}>Change anything, from your phone.</h2>
-                <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">Your name, your menu or services, your hours, your photos. Edit them yourself, any time. No one to call, nothing to install.</p>
+                <h2 className={h2}>Change it yourself, on your phone</h2>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">Edit your name, your menu or services, your hours and your photos whenever you like. You don&apos;t have to call us or install anything.</p>
               </div>
               <EditDemo />
             </div>
             <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
               <div className="lg:order-2">
-                <h2 className={h2}>{helper ? "It answers customers while you work." : "Customers can finally reach you."}</h2>
+                <h2 className={h2}>{helper ? "It answers customers while you work" : "Customers can call or write to you"}</h2>
                 <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">
                   {helper
                     ? "A visitor asks about your hours on Sunday night. Your site answers from the details you confirmed, and anything it can't answer waits for you with the visitor's number. Every site also has a call button and a message form."
@@ -442,8 +442,8 @@ export default function Home() {
         {/* The proof we actually have: real generated sites, labelled as samples. */}
         <section id="samples" className="scroll-mt-24 py-20 lg:py-28">
           <div className="mx-auto grid max-w-6xl gap-4 px-5 lg:grid-cols-2 lg:items-end">
-            <h2 className={h2}>Made for one business at a time.</h2>
-            <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">Each site is built around the business&apos;s own name, services and town. These three were made for sample listings, so you can see what yours looks like.</p>
+            <h2 className={h2}>What a site looks like</h2>
+            <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">We build each site from the business&apos;s own name, services and town. We made these three from sample listings to show you what yours could look like.</p>
           </div>
           <ul className="mx-auto mt-12 flex max-w-6xl snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto px-5 pb-4 lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0" aria-label="Sample websites">
             {SAMPLES.map((s) => (
@@ -511,7 +511,7 @@ export default function Home() {
           <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <div>
               <h2 className={h2}>Got a message from us?</h2>
-              <p className="mt-4 max-w-sm text-base leading-relaxed text-dawn-200">Here&apos;s what business owners usually ask before they claim.</p>
+              <p className="mt-4 max-w-sm text-base leading-relaxed text-dawn-200">Answers to what you may be wondering about.</p>
             </div>
             <div className="divide-y divide-white/10 border-y border-white/10">
               {questions(helper).map((item) => (
@@ -565,7 +565,7 @@ export default function Home() {
             <h2 id="footer-owners" className="text-sm font-semibold text-dawn-50">For business owners</h2>
             <ul className="mt-2 grid">
               {[["#find", "Find your website"], ["/get-started", "Get a free website"], ["#how-it-works", "How it works"],
-                ["#questions", "Questions owners ask"], ["/login", "Sign in to manage your site"]].map(([href, label]) => (
+                ["#questions", "Questions and answers"], ["/login", "Sign in to manage your site"]].map(([href, label]) => (
                 <li key={href}>
                   <a href={href} className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 text-base text-dawn-200 underline-offset-4 hover:text-dawn-50 hover:underline">{label}</a>
                 </li>

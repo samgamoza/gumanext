@@ -49,7 +49,7 @@ def hashtags(f: PresenceFacts) -> list[str]:
 def bios(f: PresenceFacts) -> dict[str, str]:
     who = f"{f.industry_label} in {f.place}" if f.place else f.industry_label
     names = [n for n, _ in f.services]
-    cta = "Book online below" if f.booking_enabled else "Message us to get started"
+    cta = "Book online below" if f.booking_enabled else "Message us to ask"
     phone = phone_display(f.phone)
     top3, top2 = " · ".join(names[:3]), " · ".join(names[:2])
     result = {}
@@ -74,14 +74,13 @@ def starter_posts(f: PresenceFacts) -> list[Post]:
     link = with_utm(f.website_url, "social", "organic", "starter_kit")
     posts = [Post(
         "welcome", "Announce your website",
-        f"We're online! 🎉 See everything {f.name} offers{' in ' + f.place if f.place else ''} and get in touch "
-        f"through our new website: {link}\n\n{_tags(f)}",
-        "We're online!", f.name,
+        f"{f.name} now has a website. You can see what we offer and send us a message there: {link}\n\n{_tags(f)}",
+        "We have a website!", f.name,
     )]
     for name, description in f.services[:3]:
         desc = description.rstrip(".") + "." if description else ""
         posts.append(Post(
-            f"service-{_camel(name).lower()}", f"Spotlight: {name}",
+            f"service-{_camel(name).lower()}", f"About {name}",
             f"{name} at {f.name}. {desc}\n\nQuestions? Send us a message or visit {link}\n\n{_tags(f, 4)}",
             name, f.name,
         ))
@@ -101,12 +100,12 @@ def starter_posts(f: PresenceFacts) -> list[Post]:
         posts.append(Post(
             "contact", "Tell people how to reach you",
             f"How to reach {f.name}:\n" + "\n".join(contact_lines) + f"\n\n{link}",
-            "Get in touch", f.name,
+            "How to reach us", f.name,
         ))
     if f.booking_enabled:
         posts.append(Post(
             "booking", "Invite online bookings",
-            f"You can now book with {f.name} online, any time: {link}\n\nPick a service and a time that suits you.",
+            f"You can now book with {f.name} online. Pick a service and a time that suits you: {link}",
             "Book online", f.name,
         ))
     return [Post(p.key, p.title, truncate(p.caption, CAPTION_LIMIT), p.card_headline, p.card_subline) for p in posts]

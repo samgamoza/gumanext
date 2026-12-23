@@ -107,8 +107,8 @@ PRESETS: list[dict[str, Any]] = [
         "key": "thank_new_leads", "name": "Thank new leads", "trigger": Trigger.LEAD_CAPTURED, "config": {},
         "conditions": {"sources": ["contact_form", "chatbot"]},
         "actions": [{"type": "email_contact", "subject": "Thanks for contacting {{ business.name }}",
-                     "body": "Hi {{ contact.first_name }},\n\nThanks for reaching out to {{ business.name }}. "
-                             "We received your message and will get back to you soon.\n\n{{ business.name }}"}],
+                     "body": "Hi {{ contact.first_name }},\n\nThanks for your message. We got it, and "
+                             "we'll reply soon.\n\n{{ business.name }}"}],
     },
     {
         "key": "appointment_reminder", "name": "Remind customers 24 hours before", "trigger":
@@ -129,7 +129,7 @@ PRESETS: list[dict[str, Any]] = [
         "config": {"idle_days": 3}, "conditions": {"stages": ["new", "contacted"]},
         "actions": [{"type": "notify_owner", "subject": "Follow up with {{ contact.name }}",
                      "body": "{{ contact.name }} hasn't heard from you in {{ idle_days }} days. "
-                             "A quick call could win the job."},
+                             "It may be worth a quick call."},
                     {"type": "add_tag", "tag": "follow-up"}],
     },
 ]

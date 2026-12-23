@@ -91,7 +91,7 @@ def test_booking_end_to_end(client, published_site, owner, sites_dir):
         "services": [{"name": "Leak Repair Visit", "duration_minutes": 60}]})
     assert saved.status_code == 200, saved.text
     contact_page = (sites_dir / sub / "contact" / "index.html").read_text(encoding="utf-8")
-    assert 'class="card booking-form"' in contact_page and "Book an Appointment" in contact_page
+    assert 'class="card booking-form"' in contact_page and "Book an appointment" in contact_page
     home_page = (sites_dir / sub / "index.html").read_text(encoding="utf-8")
     assert "form[data-booking]" not in home_page  # widget JS ships only where a widget exists
 
@@ -188,12 +188,12 @@ def test_chatbot_uses_local_llm_when_enabled(client, published_site, owner, monk
     sub = published_site["website"]["subdomain"]
     _plan(client, owner, "business")
     client.put("/api/v1/customer/chatbot/settings", headers=owner, json={"enabled": True})
-    llm = FakeLLM(raw=json.dumps({"answer": "Yes - call us for emergencies and we'll advise on timing.",
+    llm = FakeLLM(raw=json.dumps({"answer": "Tell us what's wrong and we'll say how soon we can come.",
                                   "used": [1], "unknown": False}))
     monkeypatch.setattr(settings, "ai_enabled", True)
     monkeypatch.setattr(registry, "build_llm_client", lambda _s, **_kw: llm)
     reply = client.post(f"/api/v1/public/sites/{sub}/chat", json={"message": "Do you handle emergency repairs?"})
-    assert reply.json()["reply"].startswith("Yes - call us for emergencies")
+    assert reply.json()["reply"].startswith("Tell us what's wrong")
     too_long = client.post(f"/api/v1/public/sites/{sub}/chat", json={"message": "x" * 1001})
     assert llm.calls and too_long.status_code == 422
 
