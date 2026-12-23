@@ -40,6 +40,25 @@ function changedFields(details: DetailsForm, saved: DetailsForm): Record<string,
 
 const TIMEOUT = 15_000;
 
+// The owner's own site is the point of this page, so on a phone it sits right under the headline and fills most of
+// the first screen without reaching the claim bar. It is a window onto the site, not a second page to scroll.
+const PREVIEW_HEIGHT = "h-[min(46svh,24rem)] sm:h-[min(60svh,34rem)] lg:h-[calc(100dvh-16rem)] lg:min-h-[32rem]";
+
+/** What the owner should know before deciding: free, private, fine to ignore, and what the assistant does. */
+function Reassurance({ expiresAt, helper }: { expiresAt: string; helper: boolean }) {
+  return (
+    <div className="grid gap-3">
+      <WhyThisSite expiresAt={expiresAt} />
+      {helper && (
+        <p className="text-sm leading-relaxed text-stone-700">
+          Your website comes with an assistant that answers your visitors&apos; questions, using only the details you
+          confirm here. You can switch it off any time.
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface LoadFailure { title: string; message: string; retry: boolean }
 
 function loadFailure(err: unknown): LoadFailure {
@@ -134,7 +153,7 @@ export default function StartPage() {
               <Bone className="h-10 w-4/5 max-w-xl" />
               <Bone className="h-5 w-40" />
               <Bone className="h-12 w-full" />
-              <Bone className="h-[44svh] w-full rounded-xl lg:h-[calc(100dvh-16rem)]" />
+              <Bone className={cx(PREVIEW_HEIGHT, "w-full rounded-xl")} />
             </div>
             <Bone className="hidden h-96 rounded-xl lg:block" />
           </div>
@@ -162,7 +181,7 @@ export default function StartPage() {
         </span>
       </header>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+      <div className="mt-5 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
         <div className="grid content-start gap-5">
           <div>
             <h1 className="text-balance font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
@@ -170,14 +189,11 @@ export default function StartPage() {
             </h1>
             {place && <p className="mt-1.5 text-stone-600">{place}</p>}
             {!claimed && (
-              <p className="mt-4 max-w-2xl text-pretty text-lg leading-relaxed text-stone-700">
-                We made this for you. Take a look, fix anything we got wrong, and claim it when you&apos;re happy.
-                {helper && " It comes with an assistant that answers your visitors' questions, using only the details you confirm here. You can switch it off any time."}
+              <p className="mt-3 max-w-2xl text-pretty text-lg leading-relaxed text-stone-700">
+                We made this for you. Look it over, and claim it if you like it.
               </p>
             )}
           </div>
-
-          {!claimed && <WhyThisSite expiresAt={info.expires_at} />}
 
           <div className="overflow-hidden rounded-xl border border-line bg-white">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 text-sm text-stone-600">
@@ -190,15 +206,26 @@ export default function StartPage() {
                 </svg>
               </a>
             </div>
-            <iframe
-              key={previewKey}
-              src={info.preview_url}
-              title={`Preview of the ${info.business_name} website`}
-              className="block h-[44svh] w-full lg:h-[calc(100dvh-16rem)] lg:min-h-[32rem]"
-              sandbox="allow-same-origin allow-scripts"
-              referrerPolicy="no-referrer"
-            />
+            <div className="relative">
+              {/* Out of the tab order so a keyboard visitor isn't walked through every link of the site; "Open
+                  full size" above is the way in. Below 1024px it also ignores touch, so a thumb swipe scrolls
+                  this page instead of getting caught inside the preview, and a tap opens the site full size. */}
+              <iframe
+                key={previewKey}
+                src={info.preview_url}
+                title={`Preview of the ${info.business_name} website`}
+                tabIndex={-1}
+                className={cx("block w-full max-lg:pointer-events-none", PREVIEW_HEIGHT)}
+                sandbox="allow-same-origin allow-scripts"
+                referrerPolicy="no-referrer"
+              />
+              <a href={info.preview_url} target="_blank" rel="noopener noreferrer" aria-hidden="true" tabIndex={-1}
+                className="absolute inset-0 lg:hidden" />
+            </div>
           </div>
+
+          {/* After the site, not before it: seeing their own site is what answers "is this real?". */}
+          {!claimed && <Reassurance expiresAt={info.expires_at} helper={helper} />}
         </div>
 
         <div className="grid content-start gap-5 lg:sticky lg:top-6">
