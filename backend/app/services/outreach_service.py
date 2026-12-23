@@ -26,6 +26,7 @@ from app.domains.outreach.sequence import (
     DEFAULT_SEQUENCE,
     EMAIL_RETRY_AFTER,
     FOREIGN_FOOTER,
+    pitch_variables,
     render_message,
     validate_sequence,
 )
@@ -126,6 +127,7 @@ class OutreachService:
                     "website_url": self._api(f"/public/outreach/click/{token}"),
                     "claim_url": f"{self.settings.frontend_url.rstrip('/')}/claim/{website.subdomain}?ref={token}",
                     "unsubscribe_url": self._api(f"/public/outreach/unsubscribe/{token}"),
+                    **pitch_variables(self.settings.free_ai_helper_enabled),
                 }
                 subject, body = render_message(step["subject"], step["body"], variables)
                 self.db.add(OutreachMessage(
@@ -295,6 +297,7 @@ class OutreachService:
             "unsubscribe_url": self._api(f"/public/outreach/unsubscribe/{token}"),
             "sender_name": self.settings.sender_name,
             "postal_address": self.settings.sender_postal_address,
+            **pitch_variables(self.settings.free_ai_helper_enabled),
         }
         message.subject, message.body = render_message(subject, body, variables,
                                                        footer=FOREIGN_FOOTER if abroad else None)

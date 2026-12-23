@@ -23,6 +23,19 @@ FOREIGN_FOOTER = (
     "\nUnsubscribe (we will not write again): {{ unsubscribe_url }}"
 )
 
+def pitch_variables(free_helper: bool) -> dict[str, str]:
+    """The two phrases in a message that say what a claimed free site does. A message may say it answers the
+    owner's customers only while the assistant really is switched on at claim (`FREE_AI_HELPER_ENABLED`); until
+    then they read as plain "free website" and nothing else."""
+    if free_helper:
+        return {
+            "site_pitch": "a free website that answers your customers for you",
+            "assistant_line": ("It comes with an assistant that answers your customers' questions from your own "
+                               "details, and you can switch it off any time."),
+        }
+    return {"site_pitch": "a free website for your business", "assistant_line": ""}
+
+
 DEFAULT_SEQUENCE: list[dict[str, Any]] = [
     {
         "step": 0,
@@ -31,7 +44,8 @@ DEFAULT_SEQUENCE: list[dict[str, Any]] = [
         "body": (
             "Hi {{ business_name }},\n\n"
             "We noticed your business has limited online presence.\n\n"
-            "We have already created a professional website for you.\n\n"
+            "We have already created a professional website for you, and it is free to claim."
+            "{% if assistant_line %} {{ assistant_line }}{% endif %}\n\n"
             "View it here:\n{{ website_url }}\n\n"
             "You can claim ownership for free:\n{{ claim_url }}\n\n"
             "Regards,\n{{ brand }}"
@@ -82,7 +96,7 @@ def render_message(subject: str, body: str, variables: dict[str, Any], footer: s
 # An email that failed to send is tried again after each of these waits; after the last one it stays failed.
 EMAIL_RETRY_AFTER = (timedelta(minutes=15), timedelta(hours=2))
 MESSAGE_VARIABLES = frozenset({"brand", "business_name", "city", "website_url", "claim_url", "unsubscribe_url",
-                               "sender_name", "postal_address"})
+                               "sender_name", "postal_address", "site_pitch", "assistant_line"})
 
 
 def check_template(text: str, allowed: frozenset[str] = MESSAGE_VARIABLES) -> None:

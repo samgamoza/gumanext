@@ -35,6 +35,9 @@ const STOPS = [
   { key: "live", title: "Live", body: LIVE_BODY },
 ] as const;
 
+/** The phrase our first text uses for the site (backend: outreach.sequence.pitch_variables), so the sample matches. */
+const sitePitch = (helper: boolean) => helper ? "a free website that answers your customers for you" : "a free website for your business";
+
 function questions(helper: boolean) {
   return [
   { q: "Why did you make a website for my business?", a: `${BRAND} makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories.` },
@@ -101,6 +104,7 @@ function FindForm() {
 /** The hero's centrepiece: the text an owner receives, and the site its link opens. Both screenshots are real.
  *  On phones the phone leads and the browser frame sits behind it; from `lg` the browser leads. */
 function HeroScene() {
+  const helper = useFreeHelper();
   const scene = useRef<HTMLElement>(null);
   useEffect(() => {
     const node = scene.current;
@@ -131,7 +135,7 @@ function HeroScene() {
         <div className="relative aspect-[390/844] overflow-hidden rounded-[1.5rem] bg-[#ece7f3]">
           <div className="flex items-center justify-center border-b border-night-950/10 bg-white/80 py-[7%] text-xs font-semibold text-night-800">{BRAND}</div>
           <div className="gw-bubble mx-[6%] mt-[8%] rounded-2xl rounded-bl-sm bg-white px-[7%] py-[6%] text-[0.8125rem] leading-snug text-night-900 shadow-sm lg:text-[0.6875rem]">
-            Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it:
+            Hi Kusina ni Aling Rosa! We made {sitePitch(helper)}. See it and claim it:
           </div>
           <Image src="/examples/kusina-ni-aling-rosa-phone.png" width={780} height={1688} sizes="15rem" alt="" className="gw-site absolute inset-0 size-full object-cover object-top" />
           <span className="gw-tap absolute left-1/2 top-[61%] -ml-4 size-8 rounded-full border-2 border-mango-400" />
@@ -146,6 +150,7 @@ function HeroScene() {
 
 /** What each stop of the route produces, drawn as the thing itself. All of it is sample content. */
 function StopArtifact({ stop }: { stop: (typeof STOPS)[number]["key"] }) {
+  const helper = useFreeHelper();
   if (stop === "built") {
     return (
       <ul className="flex flex-wrap gap-2 text-sm" aria-label="What goes into a site">
@@ -158,7 +163,7 @@ function StopArtifact({ stop }: { stop: (typeof STOPS)[number]["key"] }) {
   if (stop === "shown") {
     return (
       <div className="max-w-sm rounded-2xl rounded-bl-md bg-dawn-50 px-4 py-3 text-sm leading-relaxed text-night-900">
-        Hi Kusina ni Aling Rosa! We made a free website for your business. See it and claim it:{" "}
+        Hi Kusina ni Aling Rosa! We made {sitePitch(helper)}. See it and claim it:{" "}
         <span className="font-medium text-night-600 underline">{SITE_DOMAIN}/start/…</span> Reply STOP to opt out.
       </div>
     );

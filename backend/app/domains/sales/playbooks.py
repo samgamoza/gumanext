@@ -46,12 +46,15 @@ DEFAULT_PLAYBOOK: dict[str, Any] = {
     "steps": [
         # Phone first: most businesses without a website are listed with a mobile number and no email.
         {"key": "text", "channel": "sms", "when": "enrolled", "hours": 0,
-         "body": ("Hi {{ business_name }}! We made a free website for your business. See it and claim it: "
+         # {{ site_pitch }} reads "a free website for your business", or says the site answers the owner's customers
+         # once that is true (outreach.sequence.pitch_variables).
+         "body": ("Hi {{ business_name }}! We made {{ site_pitch }}. See it and claim it: "
                   "{{ claim_url }} Reply STOP to opt out. -{{ brand }}")},
         {"key": "intro", "channel": "email", "when": "enrolled", "hours": 0,
          "subject": "Your website is ready, {{ business_name }}",
          "body": ("Hi {{ business_name }},\n\nYour website is ready. We built it from your public business "
-                  "listing, and it's yours to claim for free.\n\nSee it and claim it here:\n{{ claim_url }}\n\n"
+                  "listing, and it's yours to claim for free.{% if assistant_line %} {{ assistant_line }}{% endif %}"
+                  "\n\nSee it and claim it here:\n{{ claim_url }}\n\n"
                   "It takes about a minute.\n\nRegards,\n{{ brand }}")},
         {"key": "resend", "channel": "email", "when": "not_opened", "ref": "intro", "hours": 48,
          "subject": "{{ business_name }}: your free website is waiting",
@@ -99,7 +102,8 @@ EMAIL_TEST_PLAYBOOK: dict[str, Any] = {
          "subject": "A website for {{ business_name }} is ready",
          "body": ("Hi {{ business_name }} team,\n\nI'm {{ sender_name }} at {{ brand }}. We found {{ business_name }} "
                   "in public business listings and saw it has no website, so we built a draft from that public "
-                  "information.\n\nIt's private. Only people with this link can see it, and nothing is published "
+                  "information.{% if assistant_line %} {{ assistant_line }}{% endif %}\n\nIt's private. Only people "
+                  "with this link can see it, and nothing is published "
                   "unless you claim it.\nSee your draft: {{ claim_url }}\n\nClaiming is free. If this isn't for "
                   "you, ignore this email or use the unsubscribe link below and we won't write again.")},
         {"key": "reminder", "channel": "email", "when": "not_opened", "ref": "first", "hours": 96,
