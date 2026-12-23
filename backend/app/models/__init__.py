@@ -43,7 +43,7 @@ from app.models.taxonomy import (
     TaxonomyNode,
 )
 from app.models.template import Template, TemplateComponent
-from app.models.user import User
+from app.models.user import PasswordReset, User
 from app.models.website import Deployment, DraftPreview, MediaAsset, SeoMetadata, Website, WebsiteContent
 
 __all__ = [
@@ -109,6 +109,7 @@ __all__ = [
     "OutreachSuppression",
     "ContactConsent",
     "CountryContactRule",
+    "PasswordReset",
     "PhoneLineCheck",
     "Plan",
     "SeoMetadata",

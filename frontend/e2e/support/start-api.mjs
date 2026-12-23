@@ -51,6 +51,7 @@ const env = {
   AUTO_COMPILE_ENABLED: "false",
   OUTBOUND_ENGINE_ENABLED: "false",
   CLAIM_RATE_LIMIT_PER_HOUR: "1000",   // every test comes from one address
+  LOGIN_RATE_LIMIT_PER_QUARTER_HOUR: "1000",
   LOG_JSON: "false",
 };
 

@@ -115,9 +115,13 @@ class Settings(BaseSettings):
     # --- Business rules ----------------------------------------------------
     score_generate_threshold: int = 60
     claim_token_ttl_hours: int = 48
+    password_reset_ttl_minutes: int = 60
+    # Who hears that a claim needs checking, comma-separated. Empty: every active admin and operator.
+    staff_alert_emails: str = ""
     claim_max_verification_attempts: int = 5
     claim_manual_review_threshold: int = 60
     claim_rate_limit_per_hour: int = 5
+    login_rate_limit_per_quarter_hour: int = 20  # sign-ins from one address
     claim_link_ttl_days: int = 21  # private claim links in outreach emails (A7); each email issues a fresh one
     preview_capture_backend: Literal["none", "playwright"] = "none"  # draft preview images for emails (A7b)
     claim_assistant_enabled: bool = True  # AI chat beside the draft on claim links (A7c); facts-only without AI

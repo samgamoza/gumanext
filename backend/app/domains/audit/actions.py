@@ -7,6 +7,8 @@ class AuditAction(StrEnum):
     LOGIN_SUCCEEDED = "auth.login_succeeded"
     LOGIN_FAILED = "auth.login_failed"
     PASSWORD_CHANGED = "auth.password_changed"
+    PASSWORD_RESET_REQUESTED = "auth.password_reset_requested"
+    PASSWORD_RESET = "auth.password_reset"
     USER_CREATED = "user.created"
     USER_UPDATED = "user.updated"
     PHOTO_REVIEWED = "photo.reviewed"

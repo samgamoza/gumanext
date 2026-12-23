@@ -59,6 +59,14 @@ def decode_token(token: str, expected_type: TokenType) -> dict[str, Any]:
     return payload
 
 
+def session_ended(payload: dict[str, Any], valid_from: datetime | None) -> bool:
+    """Did this token's session begin before the account's password was reset? Token times are whole seconds."""
+    if valid_from is None:
+        return False
+    started = valid_from if valid_from.tzinfo else valid_from.replace(tzinfo=UTC)
+    return int(payload.get("iat", 0)) < int(started.timestamp())
+
+
 def generate_url_token() -> str:
     """High-entropy token for email verification links."""
     return secrets.token_urlsafe(32)
