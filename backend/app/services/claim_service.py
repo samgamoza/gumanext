@@ -110,7 +110,6 @@ class ClaimService:
                 business_phone=business.phone, business_website=business.website,
                 recent_claims_from_ip=(self.claims.count_from_ip_since(actor.ip, since) + 1) if actor.ip else 1,
                 competing_active_claims=len([c for c in active if not same(c)]),
-                private_draft=private_draft,
             )
         )
         claim = existing or Claim(business_id=business.id, website_id=website.id, claimant_email=email)

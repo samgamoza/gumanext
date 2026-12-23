@@ -108,7 +108,8 @@ def _claim(client, subdomain, email="owner@santos.ph"):
 
 
 def test_media_library_gallery_and_seo_gaps(client, admin_headers, sites_dir):
-    business = _business(client, admin_headers, name="Coral Bay Beach Resort", industry="resort")
+    business = _business(client, admin_headers, name="Coral Bay Beach Resort", industry="resort",
+                         email="owner@santos.ph")
     website = client.post("/api/v1/websites/generate", json={"business_id": business["id"], "publish": True},
                           headers=admin_headers).json()
     headers = _claim(client, website["subdomain"])

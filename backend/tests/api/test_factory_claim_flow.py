@@ -2,6 +2,8 @@
 
 import re
 
+import pytest
+
 from app.services.providers import providers
 
 
@@ -134,6 +136,26 @@ def test_high_risk_claim_goes_to_manual_review(client, admin_headers, published_
     claim_id = pending["items"][0]["id"]
     rejected = client.post(f"/api/v1/claims/{claim_id}/reject", json={"notes": "No proof"}, headers=admin_headers)
     assert rejected.json()["status"] == "rejected"
+
+
+@pytest.mark.parametrize("extra", [{}, {"claimant_phone": "0917 555 0102"}],
+                         ids=["own email only", "and typing the business's public number"])
+def test_a_stranger_cannot_take_over_a_published_site(client, admin_headers, published_site, extra):
+    sub = published_site["website"]["subdomain"]
+    client.post("/api/v1/claims", json={"subdomain": sub, "claimant_name": "Stranger",
+                                         "claimant_email": "stranger@gmail.com", **extra})
+    token = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
+    assert client.get("/api/v1/claims/verify-info", params={"token": token}).json()["needs_review"] is True
+    verified = client.post("/api/v1/claims/verify", json={"token": token, "password": "OwnerPass!2026"}).json()
+    assert verified["status"] == "manual_review" and verified["tokens"] is None
+    assert client.get(f"/api/v1/public/sites/{sub}").json()["is_claimed"] is False
+
+    # The real owner is not kept waiting by it.
+    client.post("/api/v1/claims", json={"subdomain": sub, "claimant_name": "Jose Santos",
+                                         "claimant_email": "santos.plumbing@gmail.com"})
+    token = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
+    owner = client.post("/api/v1/claims/verify", json={"token": token, "password": "OwnerPass!2026"}).json()
+    assert owner["status"] == "approved" and owner["tokens"]
 
 
 def test_business_identity_claim_approved_by_staff(client, admin_headers, published_site):

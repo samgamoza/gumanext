@@ -119,8 +119,10 @@ published site ──claim banner──▶ /claim/<sub> ──▶ POST /claims �
 
 * **Abuse protection** (doc 11): per-IP and per-email rate limits (Redis), honeypot fields, hashed
   single-use tokens and OTPs (SHA-256, never stored in plaintext), OTP attempt cap, expiry, and a
-  risk score. Matching the email or phone on record lowers risk. Disposable domains, competing claims,
-  IP bursts and document-based claims raise it. One approved claim per business is enforced by a
+  risk score. A claim is approved at once only when it is verified with the phone or email on record, or an
+  email at the business's own website domain; every other claim waits for staff, on published sites as on
+  private drafts. A contact that was typed but not verified counts for nothing. Disposable domains, competing
+  claims, IP bursts and document-based claims raise the score. One approved claim per business is enforced by a
   **partial unique index**.
 * **Ownership transfer** creates the `Customer` and a free `Subscription`, rejects competing claims,
   stops scheduled outreach, attributes the conversion to the outreach message that drove it, and
