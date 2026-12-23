@@ -21,8 +21,8 @@ feature blocks with small live-looking demos, stories, FAQ, closing CTA, footer"
 THESIS: The text you just got is real, and here is the site it points to. Refuses the abstract-globe hero: the
 centrepiece is the owner's own moment, a text arriving and their website opening from it.
 
-OWN-WORLD: Night aubergine ground drawn from the logo's violet (#120726 to #2a0f52), warm off-white type, mango
-(#fabf3d) for every action, a coral-to-violet ribbon gradient kept for artwork. A white floating capsule holds
+OWN-WORLD: Black ground balanced with light gray bands (#f1f1f1), white type, a blue globe behind the hero, mango
+(#f1b93b) for every action. Only black, blue, white, yellow and grays. A black floating capsule holds
 the logo and navigation. Bricolage Grotesque display. Rounded "route stop" pills and a jeepney-route line carry
 sequence.
 

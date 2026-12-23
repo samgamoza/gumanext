@@ -1,22 +1,26 @@
 ---
 name: GumaNext
-description: Night-ground landing page where a text message opens into the owner's own website.
+description: Black landing page with light gray bands where a text message opens into the owner's own website.
 colors:
-  night-950: "#0c0518"
-  night-900: "#130727"
-  night-800: "#1c0c3a"
-  night-700: "#2a1454"
-  night-600: "#3b2073"
-  night-500: "#55359a"
-  dawn-50: "#fbf5ec"
-  dawn-200: "#ddd2ee"
-  dawn-300: "#c3b5dd"
-  dawn-400: "#a493c6"
+  night-950: "#000000"
+  night-900: "#000000"
+  night-800: "#141414"
+  night-700: "#262626"
+  night-600: "#404040"
+  night-500: "#6b6b6b"
+  dawn-50: "#ffffff"
+  dawn-200: "#d4d4d4"
+  dawn-300: "#b3b3b3"
+  dawn-400: "#949494"
   mango-400: "#f1b93b"
   mango-300: "#f7cf6a"
-  ribbon-coral: "#f0785a"
-  ribbon-rose: "#cf4a66"
-  ribbon-violet: "#7440e6"
+  blue-50: "#eef5ff"
+  blue-100: "#d3e4ff"
+  blue-500: "#1a6dff"
+  blue-600: "#0057d9"
+  blue-700: "#0046b0"
+  blue-900: "#002a6b"
+  day: "#f1f1f1"
 typography:
   display:
     fontFamily: "Bricolage Grotesque, ui-sans-serif, system-ui, sans-serif"
@@ -119,58 +123,65 @@ components:
 
 **Creative North Star: "The Night Route"**
 
-The page is a night street seen from far above, with one country lit. The ground is a deep violet taken from the logo, the type is a warm off-white, and a single mango yellow marks the offer and the action that claims it. Behind the hero a dotted globe sways slowly around the Philippines, dim enough to read over. Beside the headline stands one phone, where a text arrives and its link opens into a real generated site.
+The page is a night street seen from far above, with one country lit. The ground is true black, balanced by light gray bands, the type is white, and a single mango yellow marks the offer and the action that claims it. Behind the hero a dotted globe sways slowly around the Philippines in a blue glow, dim enough to read over. Beside the headline stands one phone, where a text arrives and its link opens into a real generated site.
 
 Sequence is carried by a route line with four stops, the way a jeepney route is read: a thin track, ringed stops, and one mango dot that moves along it. Everything the page claims is shown as the thing itself (the address field, the SMS bubble, the six-digit code, the inbox, the editable headline) and every one of those is labelled as a sample.
 
 **Key Characteristics:**
-- One dark ground in two alternating steps, never a light section.
+- True black bands alternate with light gray ones. The hero is always black.
 - One accent, mango, for the primary action, the current position and the Philippines on the globe.
 - No large bright surface: a full mango board was tried in the hero and was hard on the eyes.
-- The logo's coral-to-violet ribbon appears as artwork only.
-- A light capsule carries the logo and navigation, because the wordmark has dark lettering.
+- Blue is the globe, its glow and the depicted sites. Everything else that isn't mango is black, white or gray.
+- A black capsule with a hairline ring carries the light-lettered logo and navigation.
 - Bricolage Grotesque for headings, names and prices; the system sans for everything read at length.
 - Panels are separated by a tonal step and a hairline ring, not by shadow.
 
 ## Colors
 
-A violet night ground with warm off-white type, one mango accent, and the logo's ribbon held back for artwork.
+**The whole product uses four colours: black, blue, white and yellow, with grays between black and white.** No brown, purple, green or red anywhere, the landing page, claim pages, sign-in, portal and staff console included. `@theme` in `globals.css` redefines Tailwind's own scales (`stone`, `amber`, `red`, `sky`, `ok`, `brand`), so using one of them can't bring another hue in. The only other colours on screen belong to customers' own sites and brand kits.
 
 ### Primary
-- **Mango** (`mango-400`, #f1b93b): the fill of the main button, the Philippines on the globe, action link text and link underlines, the focus ring, the route dot and reached stops, unread dots, the question toggle icon, plan prices, text selection.
-- **Mango Light** (`mango-300`, #f7cf6a): hover fill of the mango button, hover colour of the underlined hero link, and the form hint text.
+- **Mango** (`mango-400`, #f1b93b): the fill of the main button, the Philippines on the globe, action links and plan prices on black, the focus ring on black, the route dot and reached stops, the picked trade.
+- **Mango Light** (`mango-300`, #f7cf6a): hover fill of the mango button and the form hint text.
 
-### Secondary
-- **Ribbon Coral** (`ribbon-coral`, #f0785a): the closing band.
-- **Ribbon Violet** (`ribbon-violet`, #7440e6): the closing band.
-- **Ribbon Rose** (`ribbon-rose`, #cf4a66): declared with the ribbon; the page uses it only through the closing band's gradient, which runs darker than the tokens (see Components).
+### Blue
+- **Blue** (`brand-600`, #0057d9; hover `brand-700`, #0046b0): links, selection, focus and buttons outside the landing page; 6:1 with white.
+- **Deep Blue** (`brand-900`, #002a6b) and **Bright Blue** (`brand-500`, #1a6dff): depicted sites, the jeepney's stripes, progress bars, the globe.
+- **Pale Blue** (`brand-50`, `brand-100`): reassurance and "saved" notices, selected rows.
 
-### Neutral
-- **Night Ground** (`night-900`, #130727): the page background and the fill of the navigation button.
-- **Night Deep** (`night-950`, #0c0518): the footer, text on mango and on dawn surfaces, the phone bezel.
-- **Night Panel** (`night-800`, #1c0c3a): raised panels on either ground (route panel, demo cards, opt-out note).
-- **Night Chip** (`night-700`, #2a1454): chips, code digits, the sample tag, hover of the navigation button.
-- **Night Line** (`night-600`, #3b2073): the route track, read dots, the scrollbar thumb, the address suffix on a light field.
-- **Night Muted** (`night-500`, #55359a): unreached route stops and placeholder text on a light field.
-- **Dawn** (`dawn-50`, #fbf5ec): primary text on night, and the light surface for the capsule, the address field and the message bubble.
-- **Dawn Soft** (`dawn-200`, #ddd2ee): body copy on night.
-- **Dawn Quiet** (`dawn-300`, #c3b5dd): captions, the list of trades, small labels.
-- **Dawn Faint** (`dawn-400`, #a493c6): helper lines, timestamps, inactive route labels, the copyright line.
-- **Hairline** (white at 10%): section borders, list dividers and panel rings on night.
+### States
+Success is blue on pale blue, a note is blue on white, a warning is black on pale yellow, and an error is black on light gray inside a black border. Colour never carries the meaning alone: every state says it in words.
+
+### On black (`.gw-landing`, and `.gw-night` for a dark object on a light band)
+- **Night Ground and Night Deep** (`night-900`, `night-950`, #000): the page, the footer, the phone bezel, text on mango and on white.
+- **Night Panel** (`night-800`, #141414): raised panels (route panel, opt-out note).
+- **Night Chip** (`night-700`, #262626): chips, the plan that fits.
+- **Night Line** (`night-600`, #404040): the route track, the scrollbar thumb, the address suffix.
+- **Night Muted** (`night-500`, #6b6b6b): unreached route stops, field borders and placeholder text.
+- **Dawn** (`dawn-50`, #fff): primary text, and the light surface of the address field, the menu button and the message bubble.
+- **Dawn Soft** (`dawn-200`, #d4d4d4), **Quiet** (`dawn-300`, #b3b3b3), **Faint** (`dawn-400`, #949494): body copy, captions, helper lines.
+- **Hairline** (white at 10%): borders, dividers and panel rings.
+
+### On light gray (`.gw-day`)
+- **Band** (`night-800`, #f1f1f1); a raised surface on it, such as an answer, is white (`night-700`).
+- **Text** black, then #404040 (`dawn-200`) and #575757 (`dawn-300`, 6.4:1 on the band). Hairlines are black at 10%.
+- Set `text-dawn-50` on the element that carries `.gw-day` or `.gw-night`: a child inherits the computed colour, not the variable.
 
 ### Named Rules
-**The One Mango Rule.** Mango is the only accent on the night ground. It fills the primary action, marks the current position and the offer, and no second accent competes with it.
+**The One Mango Rule.** Mango is the only accent for actions on the landing page. It fills the primary action, marks the current position and the offer, and no second accent competes with it.
 
-**The Ribbon Is Artwork Rule.** Coral, rose and violet appear in the globe's glow, the closing band and inside depicted objects. They never fill a button or colour a heading.
+**The Mango On Light Rule.** Mango text is about 1.6:1 on light gray. There it may only be a fill behind black text or an underline; words, icons and the focus ring are black.
+
+**The Solid Yellow Rule.** Yellow is never see-through over black and never blended with it: faded yellow is brown.
 
 ### Daylight: the claim journey
-The private claim page, claim by address, verification and "Get a free website" are read on a phone outdoors, so they keep a light page in the same palette. `.theme-claim`, added beside `.theme-gn`, remaps the shared kit's variables; components need no variants of their own.
+The private claim page, claim by address, verification and "Get a free website" are read on a phone outdoors, so they keep a light page. `.theme-claim` sits beside `.theme-gn`.
 
-- **Page** Dawn; **cards** white with a hairline (#e4ddd8). The page behind the column changes too (`html:has(.theme-claim)`).
-- **Type** Night Ground, then violet-tinted neutrals: #43375a, #574c69, #6b6478 (5.2:1 on Dawn, the lightest allowed for text). Control borders #8f85a3.
+- **Page** light gray (#f5f5f5); **cards** white with a hairline (#e4e4e4). The page behind the column changes too (`html:has(.theme-claim)`).
+- **Type** black (#111), then #404040, #525252 and #666 (5.3:1 on the page, the lightest allowed for text). Control borders #8a8a8a.
 - **Size** nothing under 14px (`--text-xs` is remapped) and nothing tappable under 44px; a link inside a sentence gets its height from vertical padding.
 - **Mango** fills the one main action on each screen and nothing else. A second action is Night Ground with Dawn text (get-started) or a white button with a hairline.
-- **Selection, links, the owner's chat bubble** Night Line (#3b2073). **Reassurance and "saved" notices** a pale violet (#f3eef8) ringed in Dawn Soft. Warnings stay amber and errors red.
+- **Selection, links, the owner's chat bubble** Blue.
 - **Focus** a 2px Night Ground outline with a 2px mango band inside it. Mango alone is 1.7:1 on Dawn and can't be seen.
 
 ## Typography
@@ -195,18 +206,17 @@ Bricolage is heavy, tight and slightly irregular, which gives the headings the f
 
 A single centred column 1152px wide (`max-w-6xl`) with a 20px gutter. The header and the closing band sit slightly wider, with a 12px gutter that grows to 20px from 640px.
 
-Sections are full-bleed bands that alternate between Night Ground and Night Deep, with 80px of vertical padding that grows to 112px from 1024px.
+Sections are full-bleed bands of black or light gray (light: free websites, edit and chat, questions), with 80px of vertical padding that grows to 112px from 1024px.
 
-Most sections are two columns from 1024px, with the headline on one side and the paragraph or demo on the other, usually bottom-aligned; column ratios are uneven where the right side carries the object (routes 1 to 1.1, questions 0.8 to 1.2). Below 1024px everything stacks in source order with 32px to 56px gaps. The sample sites are a three-column grid on desktop and a horizontal snap scroller on phones (cards 82% wide, 60% from 640px). Plans are a ruled list, not cards: three baseline-aligned columns (11rem, 9rem, remainder) from 640px.
+Most sections are two columns from 1024px, with the headline on one side and the paragraph or demo on the other, usually bottom-aligned; column ratios are uneven where the right side carries the object (routes 1 to 1.1, questions 0.8 to 1.2). Below 1024px everything stacks in source order with 32px to 56px gaps. The sample sites are a three-column grid on desktop and a horizontal snap scroller on phones (cards 82% wide, 60% from 640px). Plans are a ruled list, not cards: three baseline-aligned columns (11rem, 9rem, remainder) from 640px. The "AI for Business" list above them is ruled the same way from 1024px: the owner's problem, what GumaNext does about it, and the plan in mango.
 
-Breakpoints in use: 640px, 768px (navigation links appear) and 1024px. Tap targets are at least 44px high; the main field and button are 56px.
+Breakpoints in use: 640px, 768px and 1024px (navigation links appear). Tap targets are at least 44px high; the main field and button are 56px.
 
 ## Elevation & Depth
 
-Depth is tonal. A panel is one step lighter than the ground it sits on (Night Panel on Night Ground or Night Deep) and carries a 1px inset ring of white at 10%. Shadows are reserved for the two things that float above the page: the navigation capsule and the phone.
+Depth is tonal. A panel is one step lighter than the ground it sits on (Night Panel on black) and carries a 1px inset ring of white at 10%. On a light band the demos are solid black, which needs no ring. Shadows are reserved for the things that float above the page: the phone and the sample site in the trade builder.
 
 **Shadow Vocabulary**
-- **Capsule** (`0 12px 30px -12px rgb(0 0 0 / 0.7)`): the sticky navigation capsule.
 - **Phone** (`0 24px 48px -16px rgb(0 0 0 / 0.85)`): the phone in the hero.
 - **Dot Halo** (`0 0 0 6px rgb(241 185 59 / 0.2)`): the glow around the route dot.
 
@@ -223,12 +233,12 @@ Borders are hairlines: white at 10% for rings and dividers on night, night at 10
 
 ### Buttons
 - **Mango button:** the one primary action. 56px high, 12px radius, mango fill, Night Deep text at 1rem weight 600, 24px side padding. Hover lightens to Mango Light; active moves down 1px.
-- **Night button:** the action inside the light capsule. 44px high, 12px radius, Night Ground fill, Dawn text; hover Night Chip.
+- **White button:** the action inside the menu capsule. 44px high, 12px radius, white fill, black text; hover Dawn Soft.
 - **Text action:** mango text at weight 600 with at least 44px of height; underline appears on hover (offset 4px). In the hero the links are Dawn with a permanent 2px underline, mango for the main one and white at 30% for the second.
 - **Quiet button:** used for "Try again": 44px high, 8px radius, mango text, a white 15% ring, hover fill white at 5%.
 
 ### Globe (hero background)
-A canvas behind the hero, decoration only: hidden from screen readers and carrying no words. It sways 7 degrees either side of the Philippines over 80s, so the islands never leave, and lights land on Asian towns every few seconds. From 1024px it fills the hero, at 22% strength behind the words and full strength beside them; below that it sits behind the headline at 45%. It fades out at its lower edge, rests while off screen, and is one still frame under reduced motion.
+A canvas behind the hero, decoration only: hidden from screen readers and carrying no words. It sways 7 degrees either side of the Philippines over 80s, so the islands never leave, and lights land on Asian towns every few seconds. Its glow runs from rgb(0 98 255 / 0.5) through rgb(0 80 210 / 0.2) to nothing (no red in it, or it reads as purple); land dots are light blue and sea dots a fainter blue. From 1024px it fills the hero, at 22% strength behind the words and full strength beside them; below that it sits behind the headline at 45%, with the islands kept solid. It fades out at its lower edge, rests while off screen, and is one still frame under reduced motion.
 
 ### Address field
 The signature input: a 56px Dawn field with 12px radius holding the typed name and a fixed `.gumanext.dev` suffix in Night Line. A label in Dawn Soft sits above it. Focus draws a 2px mango border around the whole field. An empty submit shows a hint below in Mango Light with `role="alert"`. On phones the mango button stacks under the field; from 640px it sits beside it.
@@ -237,7 +247,7 @@ The signature input: a 56px Dawn field with 12px radius holding the typed name a
 Used in the edit demo: 48px high, 8px radius, Night Deep fill, Dawn text, a white 15% ring that becomes a 2px mango ring on focus.
 
 ### Navigation capsule
-A Dawn capsule with 16px radius that floats 12px from the top and stays there on scroll. It holds the GumaNext wordmark at 26px high, Night text links (hover fill night at 5%, 8px radius) and the night button. Section links appear from 768px; "Sign in" is always present; the night button appears from 640px.
+A black capsule with 16px radius and a white 15% ring that floats 12px from the top and stays there on scroll. It holds the light-lettered GumaNext wordmark at 28px high, white text links (hover fill white at 10%, 8px radius) and the white button. Section links appear from 1024px; "Sign In" and the button are always present.
 
 ### Route (signature component)
 A Night Panel with 24px radius and a hairline ring. Four pill tabs sit on a 2px Night Line track, and a mango line fills the track up to the active stop (0.4s, ease-out-expo). The active pill is filled mango with Night Deep text; reached stops keep a mango ring, unreached ones a Night Line ring with Dawn Quiet text. Below a hairline divider, the stop's sentence sits beside the thing that stop produces. Once in view the stops advance every 7s for one lap and rest on "Live"; a tap or the arrow keys take over at once. They do not advance under reduced motion.
@@ -248,13 +258,13 @@ A Night Panel with 24px radius and a hairline ring. Four pill tabs sit on a 2px 
 - **Code digit:** 40px by 48px, 8px radius, Night Chip fill, Bricolage tabular numerals at 1.25rem.
 
 ### Cards and panels
-- **Demo card:** Night Panel, 16px radius, hairline ring, 20px padding (8px for the inbox, whose rows carry their own).
+- **Demo card:** black on a light band (`.gw-night`), 16px radius, no ring, 20px padding (8px for the inbox, whose rows carry their own).
 - **Message bubble:** Dawn fill, Night Ground text at 0.875rem, 16px radius with a tight bottom-left corner.
 - **Sample sites:** three coloured name boards (the sample businesses' own colours, not this palette) choose which site the before-and-after stage shows; a note below says each was made for a sample listing.
-- **Ruled list:** plans and questions are rows between white 10% rules, not cards. The plan that fits turns Night Chip with a mango edge; an answer sits in a Night Chip bubble. A question row is at least 56px high; its mango plus rotates 45 degrees when open (0.3s, ease-out-expo).
+- **Ruled list:** plans and questions are rows between white 10% rules, not cards. The plan that fits turns Night Chip with a mango edge; an answer sits in a white bubble. A question row is at least 56px high; its black plus rotates 45 degrees when open (0.3s, ease-out-expo).
 
 ### Closing band
-A 32px-radius band holding a headline and the address field again, over an SVG of the logo's ribbon: a #4a1fb0 ground, a low wave from #b63a55 to ribbon violet, and from 1024px two more ribbon folds (#cf5a47 to #b63a55, and #8a2f6a at 55%). The wave's rose end is #b63a55, darker than `ribbon-rose`, because the "Not yet?" line sits on it on phones; white text there measures about 5.6:1.
+A 32px-radius band on black holding a headline and the address field again, over the logo's ribbon drawn in grays: a #1f1f1f ground, a low #2e2e2e wave, and from 1024px two more folds (#3a3a3a and #343434).
 
 ### Motion
 One easing curve, ease-out-expo (`cubic-bezier(0.16, 1, 0.3, 1)`), for everything that arrives or moves. The phone plays one 11s sequence, once: the bubble arrives, a mango ring taps the link, the site opens to fill the phone, then it settles back on the message.
@@ -272,20 +282,19 @@ Movement is gated behind `prefers-reduced-motion: no-preference`; without it eve
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep mango (#f1b93b) as the only accent on the night ground, and give every primary action the mango button at 56px.
-- **Do** set the GumaNext wordmark on a Dawn (#fbf5ec) surface; its lettering is dark.
-- **Do** alternate full-bleed sections between Night Ground (#130727) and Night Deep (#0c0518).
-- **Do** lift panels with Night Panel (#1c0c3a) plus a 1px white 10% ring.
+- **Do** keep mango (#f1b93b) as the only accent, and give every primary action the mango button at 56px.
+- **Do** set the dark-lettered wordmark on white, and use the light-lettered one (`on="dark"`) on black.
+- **Do** balance black sections with light gray (#f1f1f1) ones, and keep the hero black.
+- **Do** lift panels on black with Night Panel (#141414) plus a 1px white 10% ring.
 - **Do** set headings, names and prices in Bricolage Grotesque at weight 700 or 800 with negative tracking, and running text in the system sans at line-height 1.625.
-- **Do** draw the focus ring in mango, 2px with a 3px offset.
+- **Do** draw the focus ring 2px with a 3px offset: mango on black, black on light surfaces.
 - **Do** show a claim as the object itself and label it as a sample.
 - **Do** gate every animation behind `prefers-reduced-motion: no-preference` and leave a complete resting state.
 
 ### Don't:
-- **Don't** use the `brand-*`, `ok-*`, `coral-*`, `ink`, `paper` or `line` tokens on the landing page; they belong to the shared kit on the admin, portal and claim pages.
-- **Don't** fill a button or colour a heading with the ribbon colours.
-- **Don't** place the wordmark straight on a night surface.
-- **Don't** add a light section to the landing page; its only light surfaces are the capsule, fields, bubbles and depicted screens.
-- **Don't** put a shadow on a panel that sits in the page; shadows belong to the capsule and the phone.
+- **Don't** add a colour outside black, blue, white and yellow, or fade yellow over black.
+- **Don't** place the dark-lettered wordmark straight on black.
+- **Don't** put a large light surface in the hero, or mango text on a light band.
+- **Don't** put a shadow on a panel that sits in the page; shadows belong to the phone and the trade builder's sample site.
 - **Don't** use a second easing curve for arriving or moving elements.
 - **Don't** set body copy in Bricolage Grotesque.

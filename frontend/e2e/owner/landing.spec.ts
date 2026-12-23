@@ -6,6 +6,11 @@ test.describe("landing page", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /Your business website is already built/ })).toBeVisible();
 
+    // Free sites come without the assistant by default, so nothing here may promise one.
+    await expect(page.getByText("Get your business online for free.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Free, once you turn it on")).toHaveCount(2);
+    await expect(page.getByText("up to a monthly allowance")).toHaveCount(0);
+
     const find = page.locator("#find");
     await find.getByLabel("Your website address").fill(published.subdomain);
     await find.getByRole("button", { name: "Find my website" }).click();
@@ -90,6 +95,13 @@ test.describe("landing page", () => {
       await handle.fill("50");
       await handle.press("ArrowRight");
       await expect(handle).toHaveValue("51");
+    });
+
+    await test.step("the menu leads to what we can take over, problem first", async () => {
+      await expect(page.locator('header a[href="#ai-for-business"]')).toHaveText("AI for Business"); // hidden on phones
+      const list = page.locator("#ai-for-business");
+      await expect(list.getByRole("listitem").filter({ hasText: "Open po ba kayo?" })).toContainText("Free, up to a monthly allowance");
+      await expect(list.getByRole("listitem").filter({ hasText: "book after you close" })).toContainText("Business");
     });
 
     await test.step("the cheapest plan that covers the need is pointed out", async () => {

@@ -38,22 +38,25 @@ const chip = "gw-press inline-flex min-h-11 items-center rounded-full px-4 text-
 const chipOn = "bg-mango-400 text-night-950 ring-mango-400";
 const chipOff = "bg-night-700 text-dawn-50 ring-white/10 hover:bg-night-600";
 
+// The sample sites take turns: blue, black, deep blue.
+const SITE_COLORS = ["bg-brand-600", "bg-ink", "bg-brand-900"];
+
 // The trade, what one shop is called, and what its sample page says.
 const TRADES = [
-  ["Carinderias", "carinderia", "Come and eat with us", ["Dine-in", "Takeout", "Catering"], "#3a2014"],
-  ["Auto repair shops", "auto repair shop", "Car repair and servicing", ["Engine repair", "Brakes", "Oil change"], "#8f1717"],
-  ["Dental clinics", "dental clinic", "Your dentist in town", ["Check-ups", "Extractions", "Braces"], "#115e59"],
-  ["Salons", "salon", "Look good, feel good", ["Haircut", "Color", "Nails"], "#8a2257"],
-  ["Barbershops", "barbershop", "Walk in for a fresh cut", ["Haircut", "Shave", "Beard trim"], "#1f3a5f"],
-  ["Hardware stores", "hardware store", "Tools and materials for your build", ["Paint", "Plumbing", "Electrical"], "#8a4300"],
-  ["Bakeries", "bakery", "Fresh bread every morning", ["Pandesal", "Cakes", "Pastries"], "#754511"],
-  ["Laundry shops", "laundry shop", "Drop it off, pick it up clean", ["Wash and fold", "Dry cleaning", "Pickup"], "#0b5c8a"],
-  ["Vulcanizing shops", "vulcanizing shop", "Flat tire? We fix it here", ["Tire repair", "Tire change", "Batteries"], "#333a45"],
-  ["Print shops", "print shop", "Printing while you wait", ["Tarpaulins", "Documents", "ID photos"], "#4b2a9b"],
-  ["Pharmacies", "pharmacy", "Medicine and everyday needs", ["Prescriptions", "Vitamins", "Baby care"], "#166534"],
-  ["Resorts", "resort", "Bring the whole family", ["Pool", "Cottages", "Rooms"], "#0e5f6c"],
-  ["Tailors", "tailor shop", "Made to fit you", ["Uniforms", "Alterations", "Barong"], "#5a2236"],
-  ["Veterinary clinics", "veterinary clinic", "Good care for your pets", ["Check-ups", "Vaccines", "Grooming"], "#3d5a1f"],
+  ["Carinderias", "carinderia", "Come and eat with us", ["Dine-in", "Takeout", "Catering"]],
+  ["Auto repair shops", "auto repair shop", "Car repair and servicing", ["Engine repair", "Brakes", "Oil change"]],
+  ["Dental clinics", "dental clinic", "Your dentist in town", ["Check-ups", "Extractions", "Braces"]],
+  ["Salons", "salon", "Look good, feel good", ["Haircut", "Color", "Nails"]],
+  ["Barbershops", "barbershop", "Walk in for a fresh cut", ["Haircut", "Shave", "Beard trim"]],
+  ["Hardware stores", "hardware store", "Tools and materials for your build", ["Paint", "Plumbing", "Electrical"]],
+  ["Bakeries", "bakery", "Fresh bread every morning", ["Pandesal", "Cakes", "Pastries"]],
+  ["Laundry shops", "laundry shop", "Drop it off, pick it up clean", ["Wash and fold", "Dry cleaning", "Pickup"]],
+  ["Vulcanizing shops", "vulcanizing shop", "Flat tire? We fix it here", ["Tire repair", "Tire change", "Batteries"]],
+  ["Print shops", "print shop", "Printing while you wait", ["Tarpaulins", "Documents", "ID photos"]],
+  ["Pharmacies", "pharmacy", "Medicine and everyday needs", ["Prescriptions", "Vitamins", "Baby care"]],
+  ["Resorts", "resort", "Bring the whole family", ["Pool", "Cottages", "Rooms"]],
+  ["Tailors", "tailor shop", "Made to fit you", ["Uniforms", "Alterations", "Barong"]],
+  ["Veterinary clinics", "veterinary clinic", "Good care for your pets", ["Check-ups", "Vaccines", "Grooming"]],
 ] as const;
 
 /** Type a name, tap a trade, and a small site puts itself together. */
@@ -70,7 +73,7 @@ export function TradeBuilder() {
     return () => window.clearTimeout(timer);
   }, [seen, auto, picked]);
 
-  const [, trade, headline, services, color] = TRADES[picked];
+  const [, trade, headline, services] = TRADES[picked];
   const shown = name.trim() || `Your ${trade}`;
   const address = shown.toLowerCase().normalize("NFD").replace(/[^a-z0-9\s-]/g, "").trim().replace(/[\s-]+/g, "-") || "your-business";
 
@@ -80,12 +83,12 @@ export function TradeBuilder() {
         <label htmlFor="shop-name" className="block text-sm font-medium text-dawn-200">Type your business name</label>
         <input id="shop-name" value={name} maxLength={32} autoComplete="off" placeholder={`Your ${trade}`}
           onChange={(e) => { setName(e.target.value); setAuto(false); }}
-          className="mt-2 h-14 w-full max-w-md rounded-xl border-2 border-transparent bg-dawn-50 px-4 text-base text-night-950 caret-night-700 placeholder:text-night-500 focus:border-mango-400 focus:outline-none" />
+          className="gw-night mt-2 h-14 w-full max-w-md rounded-xl border-2 border-night-500 bg-dawn-50 px-4 text-base text-night-950 caret-night-700 placeholder:text-night-500 focus:border-night-950 focus:outline-none" />
         <p id="trade-hint" className="mt-6 text-sm font-medium text-dawn-200">Then tap your trade</p>
         <div role="group" aria-labelledby="trade-hint" className="gw-lettering -mx-2 mt-1 flex flex-wrap font-display text-2xl font-bold lg:text-[2rem]">
           {TRADES.map(([label], i) => (
             <button key={label} type="button" aria-pressed={i === picked} onClick={() => { setPicked(i); setAuto(false); }}
-              className={cx("gw-press min-h-11 rounded-lg px-2 lg:min-h-12", i === picked ? "text-mango-400" : "text-dawn-300 hover:text-dawn-50")}>
+              className={cx("gw-press min-h-11 rounded-lg px-2 lg:min-h-12", i === picked ? "bg-mango-400 text-night-950" : "text-dawn-300 hover:text-dawn-50")}>
               {label}
             </button>
           ))}
@@ -94,9 +97,9 @@ export function TradeBuilder() {
 
       <figure>
         {/* A new trade is a new site, so the pieces land again; typing only changes the words. */}
-        <div key={picked} data-testid="built-site" className={cx("overflow-hidden rounded-2xl text-white shadow-[0_24px_48px_-20px_rgb(0_0_0/0.8)] ring-1 ring-white/15", !seen && "gw-paused")}>
+        <div key={picked} data-testid="built-site" className={cx("gw-night overflow-hidden rounded-2xl text-white shadow-[0_24px_48px_-24px_rgb(0_0_0/0.6)]", !seen && "gw-paused")}>
           <div className="truncate bg-dawn-50 px-5 py-2.5 text-sm text-night-800">{address}.{SITE_DOMAIN}</div>
-          <div style={{ backgroundColor: color }} className="px-5 pb-6 pt-4">
+          <div className={cx("px-5 pb-6 pt-4", SITE_COLORS[picked % SITE_COLORS.length])}>
             <div {...land(0)}>
               <div className="flex items-center justify-between gap-4 border-b border-white/25 pb-3">
                 <span className="min-w-0 truncate font-semibold">{shown}</span>
@@ -118,7 +121,7 @@ export function TradeBuilder() {
         </div>
         <figcaption className="mt-3 text-sm leading-relaxed text-dawn-300">
           Just a sample. Your real site uses your own services, hours and town.{" "}
-          <Link href="/get-started" className="font-semibold text-mango-400 underline-offset-4 hover:underline">Get a free website</Link>
+          <Link href="/get-started" className="font-semibold text-dawn-50 underline decoration-mango-400 decoration-2 underline-offset-4">Get a free website</Link>
         </figcaption>
       </figure>
     </div>
@@ -131,11 +134,11 @@ export function Jeepney({ stop, back, instant }: { stop: number; back: boolean; 
     <div aria-hidden="true" style={{ transform: `translateX(${stop * 100}%)` }}
       className={cx("mb-1.5 flex w-1/4 justify-center transition-transform ease-(--ease-out-expo)", instant ? "duration-0" : "duration-[1100ms]")}>
       <svg key={stop} viewBox="0 0 112 44" className={cx("h-9 sm:h-12", !instant && "gw-drive", back && "-scale-x-100")}>
-        <path d="M14 3h40v5H14z" fill="var(--color-ribbon-coral)" />
+        <path d="M14 3h40v5H14z" fill="var(--color-brand-500)" />
         <path d="M5 8h66l9 11h22c3 0 5 2 5 5v9H5z" fill="var(--color-mango-400)" />
         <path d="M3 6.5h70" stroke="var(--color-dawn-50)" strokeWidth="3" strokeLinecap="round" />
-        <path d="M5 23h75v3.5H5z" fill="var(--color-ribbon-violet)" />
-        <path d="M5 26.5h75V30H5z" fill="var(--color-ribbon-coral)" />
+        <path d="M5 23h75v3.5H5z" fill="var(--color-dawn-50)" />
+        <path d="M5 26.5h75V30H5z" fill="var(--color-brand-500)" />
         <path d="M10 11h10v9H10zM23 11h10v9H23zM36 11h10v9H36zM49 11h10v9H49zM63 11h6l6.5 9H63z" fill="var(--color-night-950)" />
         <path d="M90 23v7M94 23v7M98 23v7" stroke="var(--color-night-950)" strokeWidth="1.5" />
         <circle cx="104" cy="25" r="2.5" fill="var(--color-dawn-50)" />
@@ -174,7 +177,7 @@ export function EditDemo({ helper, sunday, onSunday }: { helper: boolean; sunday
   }, [seen, mine]);
 
   return (
-    <div ref={ref} className="rounded-2xl bg-night-900 p-5 ring-1 ring-white/10">
+    <div ref={ref} className="gw-night rounded-2xl bg-night-900 p-5 text-dawn-50">
       <label htmlFor="edit-demo" className="text-sm font-medium text-dawn-300">Headline on your homepage</label>
       <input id="edit-demo" value={heading} maxLength={48} onFocus={() => setMine(true)} onChange={(e) => { setMine(true); setHeading(e.target.value); }}
         className="mt-2 h-12 w-full rounded-lg bg-night-950 px-3.5 text-base text-dawn-50 ring-1 ring-white/15 focus:outline-none focus:ring-2 focus:ring-mango-400" />
@@ -185,10 +188,10 @@ export function EditDemo({ helper, sunday, onSunday }: { helper: boolean; sunday
           <span className={cx("size-5 rounded-full transition-transform duration-200 ease-(--ease-out-expo)", sunday ? "translate-x-5 bg-night-950" : "bg-dawn-50")} />
         </span>
       </button>
-      <div className="mt-3 overflow-hidden rounded-xl bg-[#3a2014] px-5 pb-5 pt-3.5 text-[#fbe7cf]">
-        <div className="flex items-center justify-between border-b border-[#fbe7cf]/20 pb-2.5 text-sm">
+      <div className="mt-3 overflow-hidden rounded-xl bg-brand-900 px-5 pb-5 pt-3.5 text-white">
+        <div className="flex items-center justify-between border-b border-white/20 pb-2.5 text-sm">
           <span className="font-semibold">Kusina ni Aling Rosa</span>
-          <span className="rounded-md bg-[#b8501a] px-2.5 py-1 text-xs font-semibold text-white">Call</span>
+          <span className="rounded-md bg-mango-400 px-2.5 py-1 text-xs font-semibold text-night-950">Call</span>
         </div>
         <div className="mt-4 min-h-[2.4em] font-display text-2xl font-bold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
           {heading || "Your headline"}<span aria-hidden="true" className="gw-caret ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-0.5 bg-mango-400" />
@@ -225,7 +228,7 @@ export function ChatDemo({ sunday }: { sunday: boolean }) {
   ][asked];
 
   return (
-    <div ref={ref} className="rounded-2xl bg-night-900 p-5 ring-1 ring-white/10">
+    <div ref={ref} className="gw-night rounded-2xl bg-night-900 p-5 text-dawn-50">
       <div className="border-b border-white/10 pb-3">
         <div className="font-semibold text-dawn-50">Kusina ni Aling Rosa</div>
         <div className="text-sm text-dawn-300">Automated assistant</div>
@@ -254,12 +257,13 @@ export function ChatDemo({ sunday }: { sunday: boolean }) {
   );
 }
 
-// The sites shown here are real output of the site generator for the sample listings in database/seeds.
+// The sites shown here are real output of the site generator for the sample listings in database/seeds, made with the
+// template palettes set to this page's colours (blue, black and white) instead of each trade's own.
 // They're labelled as samples on the page; never present them as customers.
 const SAMPLES = [
-  { slug: "kusina-ni-aling-rosa", phone: true, name: "Kusina ni Aling Rosa", trade: "Carinderia", place: "San Fernando, Pampanga", board: "bg-[#3a2014] text-[#fbe7cf]" },
-  { slug: "dela-cruz-auto-repair", phone: false, name: "Dela Cruz Auto Repair", trade: "Auto repair shop", place: "Angeles City, Pampanga", board: "bg-[#b91c1c] text-white" },
-  { slug: "sunrise-dental-care", phone: true, name: "Sunrise Dental Care", trade: "Dental clinic", place: "Malolos, Bulacan", board: "bg-[#115e59] text-[#e6f6f3]" },
+  { slug: "kusina-ni-aling-rosa", phone: true, name: "Kusina ni Aling Rosa", trade: "Carinderia", place: "San Fernando, Pampanga", board: "bg-brand-900 text-white" },
+  { slug: "dela-cruz-auto-repair", phone: false, name: "Dela Cruz Auto Repair", trade: "Auto repair shop", place: "Angeles City, Pampanga", board: "bg-night-700 text-white" },
+  { slug: "sunrise-dental-care", phone: true, name: "Sunrise Dental Care", trade: "Dental clinic", place: "Malolos, Bulacan", board: "bg-brand-600 text-white" },
 ];
 
 /** A bare listing on one side, the site we made from it on the other, and a handle to drag between them. */
@@ -287,7 +291,7 @@ export function SampleReveal() {
         ))}
       </div>
 
-      <div ref={ref} className="relative mt-5 aspect-[4/5] overflow-hidden rounded-2xl bg-[#e9e7ec] ring-1 ring-white/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-mango-400 sm:aspect-[16/10]">
+      <div ref={ref} className="relative mt-5 aspect-[4/5] overflow-hidden rounded-2xl bg-[#e9e9e9] ring-1 ring-white/10 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-mango-400 sm:aspect-[16/10]">
         <div key={s.slug} className="gw-fade absolute inset-0 max-sm:left-[8%]">
           {s.phone && (
             <Image src={`/examples/${s.slug}-phone.png`} alt={`The homepage ${BRAND} generated for ${s.name}, on a phone`} width={780} height={1688}
@@ -297,12 +301,12 @@ export function SampleReveal() {
           <Image src={`/examples/${s.slug}-desktop.png`} alt={`The homepage ${BRAND} generated for ${s.name}`} width={1920} height={1200}
             sizes="(min-width: 1152px) 70rem, (min-width: 640px) 95vw, 200vw" className={cx("size-full object-cover object-left-top", s.phone && "max-sm:hidden")} />
         </div>
-        <div style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} className={cx("absolute inset-0 bg-[#e9e7ec] text-night-900 transition-[clip-path]", slide || "duration-0")}>
+        <div style={{ clipPath: `inset(0 ${100 - cut}% 0 0)` }} className={cx("absolute inset-0 bg-[#e9e9e9] text-night-900 transition-[clip-path]", slide || "duration-0")}>
           <dl className="grid gap-5 py-8 pl-9 text-base sm:gap-7 sm:py-14 sm:pl-24 sm:text-xl">
             {[["Name", s.name], ["Type", s.trade], ["Town", s.place], ["Website", "None"]].map(([term, value]) => (
               <div key={term}>
-                <dt className="text-sm text-[#5d5868] sm:text-base">{term}</dt>
-                <dd className={cx("font-semibold", value === "None" && "text-[#b3261e]")}>{value}</dd>
+                <dt className="text-sm text-[#575757] sm:text-base">{term}</dt>
+                <dd className={cx("font-semibold", value === "None" && "text-brand-600")}>{value}</dd>
               </div>
             ))}
           </dl>
@@ -319,7 +323,7 @@ export function SampleReveal() {
           aria-label="Drag between the listing and the website" aria-valuetext={`${100 - cut}% of the website showing`}
           className="gw-reveal absolute inset-0 size-full cursor-ew-resize opacity-0" />
       </div>
-      <p className="mt-3 text-sm text-dawn-300">Drag the handle. Each site was made for a sample listing.</p>
+      <p className="mt-3 text-sm text-dawn-300">Drag the handle. Each site was made for a sample listing. Yours gets colors that suit your trade.</p>
     </div>
   );
 }

@@ -32,14 +32,28 @@ function questions(helper: boolean) {
   return [
   { q: "Why did you make a website for my business?", a: `${BRAND} makes websites for local businesses that customers can't find online yet. We put yours together from public business listings and directories.` },
   { q: "Is it really free?", a: helper
-    ? "Yes. Claiming your website is free, and so is keeping it. It comes with an AI assistant that answers your visitors, up to a monthly allowance of conversations. More AI help, your own domain and bookings are optional paid plans that you can choose later, or never."
-    : "Claiming your website is free. Your own domain, bookings and an AI assistant with no monthly limit are optional paid plans that you can choose later, or never." },
+    ? "Yes. Claiming your website is free, and so is keeping it. It comes with an assistant that answers your visitors, up to a monthly allowance of conversations. Bookings, automatic follow-ups and your own domain are paid plans you can choose later, or never."
+    : "Yes. Claiming your website is free, and so is keeping it. Bookings, automatic follow-ups and your own domain are paid plans you can choose later, or never." },
+  { q: "What can I add later?", a: "Bookings, a customer list, automatic follow-ups, and an assistant with no monthly limit. Your free website stays yours if you never add anything." },
   { q: "What does the AI assistant do?", a: helper
     ? "It answers visitors' questions on your website, day and night, using only the details you confirmed and any answers you add. When it doesn't know, it says so and asks for a phone number or email, which it passes on to you. It tells visitors it is an automated assistant, and you can switch it off at any time."
     : "It answers visitors' questions on your website using only the details you confirmed and any answers you add. When it doesn't know, it says so and asks for a phone number or email, which it passes on to you. You can turn it on from your account once you've claimed your website." },
   { q: "Who can see it before I claim it?", a: "If we sent you a private link, only people with that link can see your preview. It goes online only when you claim it." },
   { q: "The details are wrong. Can I change them?", a: "Yes. You can correct your name, services, hours and contact details before you claim, and edit anything afterwards from your phone." },
   { q: "What if I'm not interested?", a: "You don't need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you." },
+  ];
+}
+
+/** What owners run into, what we can take over, and the plan that covers it (backend: domains/billing/plans.py).
+ *  List only what is built. While free sites have no assistant at claim, the owner has to turn it on. */
+function problems(helper: boolean) {
+  const free = helper ? "Free, up to a monthly allowance" : "Free, once you turn it on";
+  return [
+    { when: "\u201cOpen po ba kayo?\u201d Again and again.", help: "Your site's assistant answers from the details you confirmed.", plan: free },
+    { when: "An order comes in while your hands are full.", help: "The assistant takes their name and number for you.", plan: free },
+    { when: "Customers want to book after you close.", help: "Your website takes the booking.", plan: "Business" },
+    { when: "You forget who asked about what.", help: "Every customer is kept in one list.", plan: "Business" },
+    { when: "Someone asks, then goes quiet.", help: "A follow-up is sent for you.", plan: "Business" },
   ];
 }
 
@@ -106,7 +120,7 @@ function HeroPhone({ className }: { className?: string }) {
   return (
     <figure ref={scene} className={className}>
       <div className="w-[15rem] shrink-0 rounded-[2rem] border-[6px] border-night-950 bg-night-950 shadow-[0_24px_48px_-16px_rgb(0_0_0/0.85)] ring-1 ring-white/15 lg:w-[17rem]">
-        <div className="relative aspect-[390/844] overflow-hidden rounded-[1.5rem] bg-[#ece7f3]">
+        <div className="relative aspect-[390/844] overflow-hidden rounded-[1.5rem] bg-[#efefef]">
           <div className="flex items-center justify-center border-b border-night-950/10 bg-white/80 py-[7%] text-xs font-semibold text-night-800">{BRAND}</div>
           <div className="gw-bubble mx-[6%] mt-[8%] rounded-2xl rounded-bl-sm bg-white px-[7%] py-[6%] text-[0.8125rem] leading-snug text-night-900 shadow-sm">
             Hi Kusina ni Aling Rosa! We made {sitePitch(helper)}. See it and claim it:
@@ -159,9 +173,9 @@ function StopArtifact({ stop, play }: { stop: (typeof STOPS)[number]["key"]; pla
   }
   return (
     <div className="flex max-w-sm items-center gap-3 rounded-xl bg-dawn-50 px-4 py-3 text-sm text-night-900">
-      <span className="size-2.5 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
+      <span className="size-2.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
       <span className="min-w-0 truncate font-medium">your-business.{SITE_DOMAIN}</span>
-      <span style={{ animationDelay: "500ms" }} className={cx("ml-auto shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800", land)}>Online</span>
+      <span style={{ animationDelay: "500ms" }} className={cx("ml-auto shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700", land)}>Online</span>
     </div>
   );
 }
@@ -250,7 +264,7 @@ function InboxDemo() {
     { from: "Liza", text: "Salamat, ang sarap ng kare-kare!", when: "Yesterday", fresh: false },
   ];
   return (
-    <div className="rounded-2xl bg-night-900 p-2 ring-1 ring-white/10">
+    <div className="gw-night rounded-2xl bg-night-900 p-2 text-dawn-50">
       <ul className="divide-y divide-white/10" aria-label="Sample customer messages">
         {messages.map((m) => (
           <li key={m.from} className="flex items-start gap-3 px-3 py-3.5">
@@ -289,14 +303,15 @@ export default function Home() {
   return (
     <div id="top" className={cx(display.variable, "gw-landing min-h-dvh overflow-x-clip bg-night-900 text-dawn-50 selection:bg-mango-400 selection:text-night-950")}>
       <header className="sticky top-3 z-30 mx-auto max-w-6xl px-3 sm:px-5">
-        <div className="gw-on-light flex items-center justify-between gap-2 rounded-2xl bg-dawn-50 py-2 pl-3 pr-2 sm:pl-4 shadow-[0_12px_30px_-12px_rgb(0_0_0/0.7)]">
-          <span className="max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto max-[22rem]:[&_img]:h-[17px]"><BrandLogo /></span>
-          <nav aria-label="Main" className="flex items-center gap-1 text-sm font-medium text-night-800">
-            <a href="#how-it-works" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">How it works</a>
-            <a href="#samples" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">Samples</a>
-            <a href="#questions" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-night-950/5 md:inline-flex">Questions</a>
-            <Link href="/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 hover:bg-night-950/5 sm:px-3">Sign in</Link>
-            <a href="#find" className="gw-press inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-night-900 px-3.5 text-dawn-50 hover:bg-night-700 sm:px-4">Find<span className="max-[26rem]:hidden">&nbsp;my website</span><span className="min-[26rem]:hidden">&nbsp;mine</span></a>
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-night-950 py-2 pl-3 pr-2 sm:pl-4 ring-1 ring-white/15">
+          <span className="max-sm:[&_img]:h-[22px] max-sm:[&_img]:w-auto max-[22rem]:[&_img]:h-[17px]"><BrandLogo on="dark" /></span>
+          <nav aria-label="Main" className="flex items-center gap-1 text-sm font-medium text-dawn-50">
+            <a href="#free-websites" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-white/10 lg:inline-flex">Free Websites</a>
+            <a href="#ai-for-business" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-white/10 lg:inline-flex">AI for Business</a>
+            <a href="#how-it-works" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-white/10 lg:inline-flex">How It Works</a>
+            <a href="#samples" className="hidden min-h-11 items-center rounded-lg px-3 hover:bg-white/10 lg:inline-flex">Examples</a>
+            <Link href="/login" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 hover:bg-white/10 sm:px-3">Sign In</Link>
+            <a href="#find" className="gw-press inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-dawn-50 px-3.5 text-night-950 hover:bg-dawn-200 sm:px-4">Find<span className="max-[26rem]:hidden">&nbsp;my website</span><span className="min-[26rem]:hidden">&nbsp;mine</span></a>
           </nav>
         </div>
       </header>
@@ -311,17 +326,21 @@ export default function Home() {
                 Your business website is already built. <span className="mt-3 block text-[0.55em]">Claim it free.</span>
               </h1>
               <p className="mt-6 max-w-lg text-lg leading-relaxed text-dawn-200">
-                {helper && <><strong className="font-semibold text-dawn-50">A free website that answers your customers for you.</strong>{" "}</>}
-                Got a text or an email from us? Your website is ready, and nobody else can see it until you say so.
+                <strong className="font-semibold text-dawn-50">
+                  {helper ? "Get your business online for free with a website that answers customer questions." : "Get your business online for free."}
+                </strong>
+              </p>
+              <p className="mt-3 max-w-lg text-lg leading-relaxed text-dawn-200">
+                As your business grows, {BRAND} can help you automate bookings, customer inquiries, follow-ups, and everyday tasks using AI.
               </p>
               <div id="find" className="mt-8 scroll-mt-28">
                 <FindForm />
-                <p className="mt-3 text-sm text-dawn-300">The address is in the text or email we sent you.</p>
+                <p className="mt-3 max-w-lg text-sm leading-relaxed text-dawn-300">Got a text or an email from us? The address is in it. Nobody else can see your site until you say so.</p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link href="/get-started" className="inline-flex min-h-12 items-center rounded-xl px-5 text-base font-semibold text-dawn-50 ring-2 ring-inset ring-white/25 gw-press hover:bg-white/5 hover:ring-white/40">
                     No message? Get a free website
                   </Link>
-                  <a href="#samples" className="inline-flex min-h-12 items-center rounded-xl px-4 text-base font-semibold text-dawn-200 underline decoration-white/30 decoration-2 underline-offset-4 hover:text-dawn-50">See sample sites</a>
+                  <a href="#samples" className="inline-flex min-h-12 items-center rounded-xl px-4 text-base font-semibold text-dawn-200 underline decoration-white/30 decoration-2 underline-offset-4 hover:text-dawn-50">See examples</a>
                 </div>
               </div>
             </div>
@@ -330,11 +349,11 @@ export default function Home() {
         </section>
 
         {/* Who it is for: name your shop, tap your trade, and see one built. */}
-        <section aria-labelledby="towns-heading" className="border-t border-white/10 bg-night-800 py-16 lg:py-20">
+        <section id="free-websites" aria-labelledby="towns-heading" className="gw-day scroll-mt-16 bg-night-800 py-16 text-dawn-50 lg:py-20">
           <div className="mx-auto grid max-w-6xl gap-4 px-5 lg:grid-cols-2 lg:items-end">
-            <h2 id="towns-heading" className={h2}>We look for businesses with no website.</h2>
+            <h2 id="towns-heading" className={h2}>Get your business website free.</h2>
             <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">
-              When we find one, we build it a website and tell the owner. We&apos;re starting in the Philippines.
+              We look for businesses with no website, build each one a site, and tell the owner. We&apos;re starting in the Philippines.
             </p>
           </div>
           <TradeBuilder />
@@ -361,7 +380,7 @@ export default function Home() {
         </section>
 
         {/* What owners do with it, shown working. */}
-        <section className="bg-night-800 py-20 lg:py-28">
+        <section className="gw-day bg-night-800 py-20 text-dawn-50 lg:py-28">
           <div className="mx-auto grid max-w-6xl gap-16 px-5 lg:gap-24">
             <div className="grid items-center gap-8 lg:grid-cols-2 lg:gap-16">
               <div>
@@ -375,7 +394,7 @@ export default function Home() {
                 <h2 className={h2}>{helper ? "It answers customers while you work" : "Customers can call or write to you"}</h2>
                 <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">
                   {helper
-                    ? "A visitor asks about your hours on Sunday night. Your site answers from the details you confirmed, and anything it can't answer waits for you with the visitor's number. Every site also has a call button and a message form."
+                    ? "A visitor asks about your hours on Sunday night. Your site answers from the details you confirmed. If it can't answer, it asks for their number and passes it to you. Every site also has a call button and a message form."
                     : "Every site has a call button and a message form. Inquiries land in one place, so a question on Sunday night is waiting for you on Monday morning."}
                 </p>
               </div>
@@ -393,30 +412,31 @@ export default function Home() {
           <SampleReveal />
         </section>
 
-        {/* Plans: live prices from the API. */}
-        {(plans.length > 0 || plansFailed) && (
-          <section className="mx-auto max-w-6xl px-5 pb-20 lg:pb-28">
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-end">
-              <h2 className={h2}>The website is free. Add AI staff when you need them.</h2>
-              <p className="max-w-md text-base leading-relaxed text-dawn-200 lg:justify-self-end">
-                {helper
-                  ? "The free site is yours to keep, with an AI assistant that answers your visitors up to a monthly allowance. Paid plans add your own domain, business email, bookings, follow-ups, and an assistant with no monthly limit."
-                  : "The free site is yours to keep. Paid plans add your own domain, business email, bookings, follow-ups, and an AI assistant with no monthly limit."}
-              </p>
+        {/* What it can take off an owner's hands, problem first, then the plans with live prices from the API. */}
+        <section id="ai-for-business" className="mx-auto max-w-6xl scroll-mt-24 px-5 pb-20 lg:pb-28">
+          <h2 className={cx(h2, "max-w-4xl")}>Let {BRAND} handle repetitive customer questions while you focus on your business.</h2>
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-dawn-200">Start with the free website. Add more only when you need it.</p>
+          <ul className="mt-10 divide-y divide-white/10 border-y border-white/10">
+            {problems(helper).map((p) => (
+              <li key={p.when} className="grid gap-x-8 gap-y-1.5 py-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_14rem] lg:items-baseline">
+                <h3 className="font-display text-xl font-bold leading-snug">{p.when}</h3>
+                <p className="text-base leading-relaxed text-dawn-200">{p.help}</p>
+                <p className="text-base font-medium text-mango-400">{p.plan}</p>
+              </li>
+            ))}
+          </ul>
+          {(plans.length > 0 || plansFailed) && (plansFailed ? (
+            <div role="alert" className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-base text-dawn-200">
+              <span>We couldn&apos;t load our plans just now. Claiming your website is free.</span>
+              <button type="button" onClick={loadPlans} className="gw-press inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-mango-400 ring-1 ring-white/15 hover:bg-white/5">Try again</button>
             </div>
-            {plansFailed ? (
-              <div role="alert" className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3 text-base text-dawn-200">
-                <span>We couldn&apos;t load our plans just now. Claiming your website is free.</span>
-                <button type="button" onClick={loadPlans} className="gw-press inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-mango-400 ring-1 ring-white/15 hover:bg-white/5">Try again</button>
-              </div>
-            ) : (
-              <PlanFinder plans={plans} />
-            )}
-          </section>
-        )}
+          ) : (
+            <PlanFinder plans={plans} />
+          ))}
+        </section>
 
         {/* The owner's questions. */}
-        <section id="questions" className="scroll-mt-24 bg-night-800 py-20 lg:py-28">
+        <section id="questions" className="gw-day scroll-mt-24 bg-night-800 py-20 text-dawn-50 lg:py-28">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
             <div>
               <h2 className={h2}>Got a message from us?</h2>
@@ -427,7 +447,7 @@ export default function Home() {
                 <details key={item.q} className="group">
                   <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                     {item.q}
-                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5 shrink-0 text-mango-400 transition-transform duration-300 ease-(--ease-out-expo) group-open:rotate-45">
+                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5 shrink-0 text-dawn-50 transition-transform duration-300 ease-(--ease-out-expo) group-open:rotate-45">
                       <path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
                     </svg>
                   </summary>
@@ -442,14 +462,10 @@ export default function Home() {
         <section className="px-3 py-16 sm:px-5 lg:py-24">
           <div className="relative isolate mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 overflow-hidden rounded-[2rem] bg-night-700 px-6 py-14 sm:px-10 lg:grid-cols-2 lg:items-end lg:px-14 lg:py-20">
             <svg aria-hidden="true" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 -z-10 size-full">
-              <defs>
-                <linearGradient id="gw-ribbon-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#cf5a47" /><stop offset="1" stopColor="#b63a55" /></linearGradient>
-                <linearGradient id="gw-ribbon-b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#b63a55" /><stop offset="1" stopColor="#7440e6" /></linearGradient>
-              </defs>
-              <rect width="1200" height="420" fill="#4a1fb0" />
-              <path className="gw-ribbon" d="M-40 300 C 220 120, 420 120, 640 260 S 1060 420, 1260 180 L 1260 460 L -40 460 Z" fill="url(#gw-ribbon-b)" />
-              <path className="gw-ribbon max-lg:hidden" d="M-40 60 C 160 -40, 360 20, 470 170 C 560 290, 420 400, 300 460 L -40 460 Z" fill="url(#gw-ribbon-a)" />
-              <path className="gw-ribbon max-lg:hidden" d="M300 460 C 420 400, 560 290, 470 170 C 600 250, 700 330, 760 460 Z" fill="#8a2f6a" opacity="0.55" />
+              <rect width="1200" height="420" fill="#1f1f1f" />
+              <path className="gw-ribbon" d="M-40 300 C 220 120, 420 120, 640 260 S 1060 420, 1260 180 L 1260 460 L -40 460 Z" fill="#2e2e2e" />
+              <path className="gw-ribbon max-lg:hidden" d="M-40 60 C 160 -40, 360 20, 470 170 C 560 290, 420 400, 300 460 L -40 460 Z" fill="#3a3a3a" />
+              <path className="gw-ribbon max-lg:hidden" d="M300 460 C 420 400, 560 290, 470 170 C 600 250, 700 330, 760 460 Z" fill="#343434" />
             </svg>
             <h2 className="font-display text-4xl font-bold leading-[1.02] tracking-[-0.03em] text-balance [overflow-wrap:anywhere] sm:text-5xl">Is {closing.trim().slice(0, 32) || "your business"} already on {BRAND}?</h2>
             <div>
@@ -468,7 +484,7 @@ export default function Home() {
           <div>
             <BrandLogo on="dark" size="lg" priority={false} />
             <p className="mt-4 font-display text-lg font-bold tracking-[-0.01em]">The Next Step for Every Business.</p>
-            <p className="mt-2 max-w-xs text-base leading-relaxed text-dawn-200">A free website for local businesses that customers can&apos;t find online yet, and AI staff you can add.</p>
+            <p className="mt-2 max-w-xs text-base leading-relaxed text-dawn-200">Helping small businesses get online and grow through practical AI automation.</p>
           </div>
           <nav aria-labelledby="footer-owners">
             <h2 id="footer-owners" className="text-sm font-semibold text-dawn-50">For business owners</h2>

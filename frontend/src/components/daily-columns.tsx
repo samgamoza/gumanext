@@ -9,7 +9,7 @@ import { useState } from "react";
  */
 export function DailyColumns({ data, label, mark = "brand-600" }: {
   data: { day: string; value: number }[]; label: string;
-  /** Series hue step. Must pass the dataviz validator on the light surface (brand-600 green, brand-500 violet). */
+  /** Series hue step. Must pass the dataviz validator on the light surface (brand-600 and brand-500 blue). */
   mark?: "brand-600" | "brand-500";
 }) {
   const [hover, setHover] = useState<number | null>(null);
@@ -49,7 +49,7 @@ export function DailyColumns({ data, label, mark = "brand-600" }: {
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${label} per day`} onMouseLeave={() => setHover(null)}>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={left} x2={W} y1={y(t)} y2={y(t)} stroke="#e6e5e0" strokeWidth={1} />
+                <line x1={left} x2={W} y1={y(t)} y2={y(t)} stroke="#e4e4e4" strokeWidth={1} />
                 <text x={left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-stone-500 text-[10px]">{t}</text>
               </g>
             ))}

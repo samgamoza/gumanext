@@ -18,16 +18,20 @@ Secondary: owners who heard about it and request a site themselves (`/get-starte
 
 The platform finds local businesses that customers cannot find online, builds each one a private draft website from
 its public listing, and tells the owner by text, email or a call. The owner claims it for free; the site goes live
-only at claim. Success is an owner claiming their site, and later choosing a paid plan.
+only at claim. The free website is the way in; the business is monthly subscriptions to AI automation that takes over
+repeated work such as questions, bookings and follow-ups (approved 24 Dec 2026, `founder/strategy-v3.md`). Success is an
+owner claiming their site, using it, and later paying for the automation they turn out to need.
 
 ## Positioning
 
 The website already exists before the owner is asked for anything. Nothing is published without the owner's say.
 
-Chosen owner-facing line (22 Dec 2026, see `founder/positioning.md`): "A free website that answers your customers for you."
-Owner-facing pages (landing, get-started, private claim page, claim assistant) say it only while the backend's
+The offer to owners is "Get your business website free." (24 Dec 2026, see `founder/positioning.md`). The line "A free
+website that answers your customers for you" is still used on get-started and in the first text.
+Owner-facing pages say that a free site answers customers only while the backend's
 `FREE_AI_HELPER_ENABLED` is on, read from `GET /public/features` (`frontend/src/lib/free-helper.ts`). While it is off
-they describe only what a free site certainly has, and the paid plans are described as "AI staff you can add".
+they describe only what a free site certainly has, and the paid plans are described by the
+problems they solve (repeat questions, bookings, forgotten inquiries), never as "AI staff".
 
 ## Operating Context
 
@@ -49,7 +53,7 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
 
 - Name: GumaNext. Tagline: "The Next Step for Every Business". Logo cut from the supplied artwork
   (`public/GumaNext_ The Next Step.png`) into `frontend/public/brand/gumanext-logo.png` (light surfaces),
-  `gumanext-logo-on-dark.png` and `gumanext-mark.png`. Its indigo and gold are the page's night and mango.
+  `gumanext-logo-on-dark.png` and `gumanext-mark.png`. The artwork's indigo is recolored black; its gold stays.
 - Voice: plain, warm, concrete. "Ready", never "live", for a site that has not been claimed.
 
 ## Evidence on Hand

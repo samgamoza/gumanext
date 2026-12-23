@@ -142,12 +142,14 @@ export function LandingGlobe() {
       const lon0 = (HOME_LON - (still ? 0 : SWAY * Math.sin(((now - began) / 1000 / SWAY_SECONDS) * Math.PI * 2))) * RAD;
       lastLon = lon0;
       ctx!.clearRect(0, 0, width, height);
+      // On a small screen the words sit on the globe, so it is dimmed; the islands stay solid (faded yellow is brown).
+      const dim = width >= 1024 ? 1 : 0.45;
 
       // The glow of the lit side.
       const glow = ctx!.createRadialGradient(cx, cy - radius * 0.86, radius * 0.05, cx, cy - radius * 0.5, radius * 0.72);
-      glow.addColorStop(0, "rgba(116, 64, 230, 0.42)");
-      glow.addColorStop(0.55, "rgba(207, 74, 102, 0.12)");
-      glow.addColorStop(1, "rgba(19, 7, 39, 0)");
+      glow.addColorStop(0, `rgba(0, 98, 255, ${0.5 * dim})`);
+      glow.addColorStop(0.55, `rgba(0, 80, 210, ${0.2 * dim})`);
+      glow.addColorStop(1, "rgba(0, 80, 210, 0)");
       ctx!.fillStyle = glow;
       ctx!.beginPath(); ctx!.arc(cx, cy, radius, 0, Math.PI * 2); ctx!.fill();
 
@@ -156,9 +158,9 @@ export function LandingGlobe() {
         const p = project(dot, lon0);
         if (p.depth <= 0.04 || p.y > height + 4 || p.x < -4 || p.x > width + 4) continue;
         const edge = Math.min(1, p.depth * 2.2); // fade toward the limb
-        if (dot.kind === 2) { ctx!.fillStyle = `rgba(247, 207, 106, ${0.6 + 0.4 * edge})`; ctx!.fillRect(p.x - land / 2, p.y - land / 2, land, land); }
-        else if (dot.kind === 1) { ctx!.fillStyle = `rgba(221, 210, 238, ${0.85 * edge})`; ctx!.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
-        else { ctx!.fillStyle = `rgba(140, 118, 214, ${0.3 * edge})`; ctx!.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
+        if (dot.kind === 2) { ctx!.fillStyle = "#f7cf6a"; ctx!.fillRect(p.x - land / 2, p.y - land / 2, land, land); }
+        else if (dot.kind === 1) { ctx!.fillStyle = `rgba(120, 180, 255, ${0.95 * edge * dim})`; ctx!.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
+        else { ctx!.fillStyle = `rgba(80, 150, 245, ${0.34 * edge * dim})`; ctx!.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
       }
 
       for (const [town, at] of landed) {
@@ -167,7 +169,7 @@ export function LandingGlobe() {
         const p = project(towns[town], lon0);
         // The ping where it landed.
         const ring = Math.min(1, age / 900);
-        ctx!.strokeStyle = `rgba(241, 185, 59, ${0.7 * (1 - ring)})`; ctx!.lineWidth = 1.5;
+        ctx!.strokeStyle = `rgba(255, 255, 255, ${0.7 * (1 - ring)})`; ctx!.lineWidth = 1.5;
         ctx!.beginPath(); ctx!.arc(p.x, p.y, 4 + ring * 18, 0, Math.PI * 2); ctx!.stroke();
         ctx!.fillStyle = "#f1b93b"; ctx!.beginPath(); ctx!.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx!.fill();
       }
@@ -186,7 +188,7 @@ export function LandingGlobe() {
         ctx!.lineWidth = 1.6; ctx!.lineCap = "round";
         for (let i = 0; i < 18; i++) {
           const a = at(tail + ((eased - tail) * i) / 18), b = at(tail + ((eased - tail) * (i + 1)) / 18);
-          ctx!.strokeStyle = `rgba(221, 210, 238, ${(i / 18) * 0.9 * (1 - Math.max(0, t - 0.9) * 10)})`;
+          ctx!.strokeStyle = `rgba(255, 255, 255, ${(i / 18) * 0.9 * (1 - Math.max(0, t - 0.9) * 10)})`;
           ctx!.beginPath(); ctx!.moveTo(a.x, a.y); ctx!.lineTo(b.x, b.y); ctx!.stroke();
         }
         if (t >= 1) landed.set(flight.town, now);

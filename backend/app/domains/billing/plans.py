@@ -43,8 +43,8 @@ PLAN_CATALOG: list[dict[str, Any]] = [
      "features": _PROFESSIONAL},
     {"code": PlanCode.BUSINESS, "name": "Business", "price_monthly_cents": 184900, "other_prices": {"USD": 2900},
      "sort_order": 2, "is_active": True,
-     "description": "AI staff for your business: bookings, a customer list, automatic follow-ups, and an AI chat "
-                    "assistant that answers your visitors with no monthly limit.", "features": _BUSINESS},
+     "description": "For when customers want to book and you can't always reply: bookings, a customer list, "
+                    "automatic follow-ups, and a website assistant with no monthly limit.", "features": _BUSINESS},
     {"code": PlanCode.AI, "name": "AI", "price_monthly_cents": 299900, "other_prices": {"USD": 4700},
      "sort_order": 3, "is_active": False,
      "description": "AI chatbot, AI content writer and knowledge base.", "features": _BUSINESS},
