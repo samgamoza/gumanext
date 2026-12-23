@@ -580,6 +580,11 @@ export default function Home() {
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 py-4 text-sm text-dawn-400">
             <p>© {new Date().getFullYear()} {BRAND} · Part of Guma One</p>
+            <div className="flex gap-x-4">
+              {[["/privacy", "Privacy"], ["/terms", "Terms"]].map(([href, label]) => (
+                <a key={href} href={href} className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 text-dawn-200 underline-offset-4 hover:text-dawn-50 hover:underline">{label}</a>
+              ))}
+            </div>
             <a href="#top" className="-mx-2 inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 font-medium text-dawn-200 hover:text-dawn-50">
               Back to top
               <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" /></svg>

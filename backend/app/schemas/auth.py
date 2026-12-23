@@ -30,6 +30,15 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=10, max_length=200)
 
 
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)  # what they sign in with: an email address or mobile number
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    new_password: str = Field(min_length=10, max_length=200)
+
+
 class UserRead(ORMModel):
     id: uuid.UUID
     email: str | None

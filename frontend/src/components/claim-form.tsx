@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { ClaimInReview } from "@/components/claim-review";
+import { LegalLinks } from "@/components/legal-links";
 import { MainButton } from "@/components/main-action";
 import { StepHeading } from "@/components/step-heading";
 import { Alert, Card, cx } from "@/components/ui";
@@ -329,6 +330,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             Claiming is free, and we never ask for bank, card or GCash details to claim. We use your number or email
             only to confirm it&apos;s you and to sign you in.
           </p>
+          <LegalLinks />
         </form>
       </Card>
     );

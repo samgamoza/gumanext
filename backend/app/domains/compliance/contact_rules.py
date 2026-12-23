@@ -3,7 +3,7 @@
 A rule is kept per country, channel and kind of business (a company, or a sole trader, whom European law
 protects as a person). It says the channel is allowed, needs the business's prior consent, or is blocked.
 
-Three things are fixed in code rather than left to settings, because getting them wrong is unlawful:
+Four things are fixed in code rather than left to settings, because getting them wrong is unlawful:
 
 * An automated or AI marketing call always needs prior consent in the EU/EEA, Switzerland and the UK (ePrivacy
   Directive art. 13(1), UK PECR reg. 19) and in Canada (CRTC automatic dialling rules). No rule can relax that.
@@ -13,8 +13,10 @@ Three things are fixed in code rather than left to settings, because getting the
   a starting point written without legal advice; staff confirm or change each one, after checking it with
   counsel, before it takes effect.
 * A business whose kind is unknown is treated as a sole trader (the stricter case), again outside the Philippines.
+* Marketing texts wait for a reviewed rule or consent in the Philippines too: the telecom regulator's circular on
+  promotional messages (NTC Memorandum Circular 04-07-2009) appears to ask for written consent first.
 
-In the Philippines, with no rule recorded, the product's existing behaviour stands.
+For the other channels in the Philippines, with no rule recorded, the product's existing behaviour stands.
 """
 
 from __future__ import annotations
@@ -160,7 +162,11 @@ SUGGESTED |= {
         (AI, ST): Suggested(C, note="No rule specific to AI voices was found. Ask a lawyer before allowing it."),
     },
 }
-for _rules in SUGGESTED.values():
+_PH_TEXTS = ("NTC Memorandum Circular 04-07-2009: promotional texts appear to need the subscriber's prior written "
+             "consent. Whether that covers a business's listed number is a question for a lawyer.")
+_AI_CALLS_NEED_CONSENT = list(SUGGESTED.values())  # not the Philippines, added next: only its texts are held
+SUGGESTED["PH"] = {(S, CO): Suggested(C, note=_PH_TEXTS), (S, ST): Suggested(C, note=_PH_TEXTS)}
+for _rules in _AI_CALLS_NEED_CONSENT:
     for _subject in ContactSubject:
         _rules.setdefault((AI, _subject), Suggested(C, note="Automated (AI) calls always need prior consent."))
 
@@ -189,6 +195,11 @@ def subject_of(sole_trader: bool | None, country: str | None) -> ContactSubject:
     return ContactSubject.SOLE_TRADER if country_or_home(country).needs_review else ContactSubject.COMPANY
 
 
+def held_until_reviewed(place: Country, channel: ContactChannel) -> bool:
+    """Does this channel wait for consent while nobody has reviewed its rule? Every channel abroad; at home, texts."""
+    return place.needs_review or channel is ContactChannel.SMS
+
+
 def ai_call_locked(place: Country, subject: ContactSubject) -> bool:
     """Can no rule let an AI call go without consent? True for most countries, and in the US for sole traders,
     whose line may be a home's."""
@@ -200,7 +211,7 @@ def decide(country: str | None, channel: ContactChannel, subject: ContactSubject
            has_consent: bool, business_landline: bool = False) -> ContactDecision:
     """`business_landline`: the number was confirmed as one (US AI calls only; app.services.phone_line_service)."""
     place = country_or_home(country)
-    if place.needs_review:
+    if held_until_reviewed(place, channel):
         if stored is None or not stored.reviewed:
             rule, why = ContactRuleKind.CONSENT_REQUIRED, f"{place.name}: contact rules not reviewed yet"
         else:

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { display } from "@/components/landing-font";
 import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/components/business-discovery";
 import { BrandLogo } from "@/components/logo";
+import { LegalLinks } from "@/components/legal-links";
 import { MainButton, MainLink } from "@/components/main-action";
 import { StepHeading } from "@/components/step-heading";
 import { cx } from "@/components/ui";
@@ -218,6 +219,7 @@ export default function GetStartedPage() {
                 Free. Nothing goes live until you claim it.
               </p>
               <Link prefetch={false} href="/#find" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-sm font-medium text-brand-700 underline underline-offset-2">Already got a link from us?</Link>
+              <div className="mt-2 text-center"><LegalLinks /></div>
             </div>
           </form>
         )}

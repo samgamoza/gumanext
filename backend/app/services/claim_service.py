@@ -47,6 +47,7 @@ from app.services.notifications import EmailMessage
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
 from app.services.publishing_service import PublishingService
+from app.services.staff_alerts import claim_needs_review
 from app.services.support import Actor, EventType, audit, record_event
 
 logger = logging.getLogger("gumanext.claims")
@@ -198,6 +199,7 @@ class ClaimService:
         if assessment_requires_review:
             claim.status = ClaimStatus.MANUAL_REVIEW
             self.db.commit()
+            claim_needs_review(self.db, self.settings, claim)
             return claim, None
         self._transfer_ownership(claim, user, Actor(user=user, ip=actor.ip))
         return claim, user

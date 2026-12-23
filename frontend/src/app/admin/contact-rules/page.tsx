@@ -152,7 +152,13 @@ function ContactRules() {
                   )}
                 </>
               ) : (
-                <p>No rules are recorded for {country.name}, so outreach works as it always has. Record a rule here to change that.</p>
+                <>
+                  <p>
+                    <span className="font-medium text-ink">Texts wait for the business&apos;s consent</span> until an admin reviews the text
+                    message rules below. Check them with a lawyer first: promotional texts appear to need written consent.
+                  </p>
+                  <p className="mt-2 text-stone-600">Emails and calls work as they always have, unless you record a rule for them here.</p>
+                </>
               )}
             </div>
           )}

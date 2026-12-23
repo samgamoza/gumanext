@@ -44,7 +44,8 @@ export default function LoginPage() {
           <Alert>{error}</Alert>
           <Button type="submit" busy={busy}>Sign in</Button>
         </form>
-        <p className="mt-6 text-sm text-stone-600">
+        <Link href="/forgot-password" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline underline-offset-2">Forgot your password?</Link>
+        <p className="mt-3 text-sm text-stone-600">
           New to {BRAND}?{" "}
           <Link href="/get-started" className="font-medium text-brand-700 underline underline-offset-2">Get your free website</Link>
         </p>

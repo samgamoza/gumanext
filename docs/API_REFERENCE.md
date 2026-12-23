@@ -26,6 +26,8 @@ OpenAPI JSON: `/api/v1/openapi.json`.
 | POST | `/auth/refresh` | public | `{refresh_token}` → new `TokenPair` |
 | GET | `/auth/me` | any user | Current user |
 | POST | `/auth/change-password` | any user | `{current_password, new_password}` |
+| POST | `/auth/forgot-password` | public | `{email}` (an email, or the mobile number of an SMS-only account) → the same message whether or not the account exists. Emails or texts a one-time link, valid for `PASSWORD_RESET_TTL_MINUTES` (60). 3 an hour per account |
+| POST | `/auth/reset-password` | public | `{token, new_password}` → `TokenPair`. Signs out every earlier session; 422 `reset_link_invalid` when expired or used |
 
 ## Businesses (discovery and intelligence)
 

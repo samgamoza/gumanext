@@ -20,6 +20,7 @@ from app.domains.compliance.contact_rules import (
     ContactRuleKind,
     ContactSubject,
     ai_call_locked,
+    held_until_reviewed,
 )
 from app.domains.geo.countries import AiCalls, Country, country_choices, get_country
 from app.domains.geo.regions import REGIONS
@@ -92,7 +93,8 @@ class ConsentWithdraw(BaseModel):
 def _rule_read(row, place: Country) -> ContactRuleRead:  # noqa: ANN001 - a CountryContactRule
     reviewed = row.reviewed_at is not None
     locked = row.channel is ContactChannel.AI_CALL and place.needs_review and ai_call_locked(place, row.subject)
-    effective = row.rule if reviewed or not place.needs_review else ContactRuleKind.CONSENT_REQUIRED
+    in_force = reviewed or not held_until_reviewed(place, row.channel)
+    effective = row.rule if in_force else ContactRuleKind.CONSENT_REQUIRED
     if locked and effective is ContactRuleKind.ALLOWED:
         effective = ContactRuleKind.CONSENT_REQUIRED
     return ContactRuleRead(country=row.country, channel=row.channel, subject=row.subject, rule=row.rule,

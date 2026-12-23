@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
 from app.core.exceptions import AuthenticationError, PermissionDeniedError
-from app.core.security import decode_token
+from app.core.security import decode_token, session_ended
 from app.db.session import get_db
 from app.domains.billing.entitlements import Feature
 from app.domains.customers.enums import STAFF_ROLES, UserRole
@@ -46,7 +46,7 @@ def get_current_user(request: Request, db: DbSession,
         user = db.get(User, uuid.UUID(payload["sub"]))
     except (KeyError, ValueError) as exc:
         raise AuthenticationError("Invalid token subject") from exc
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or session_ended(payload, user.sessions_valid_from):
         raise AuthenticationError("User not found or inactive")
     return user
 

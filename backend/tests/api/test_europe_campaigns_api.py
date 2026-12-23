@@ -50,7 +50,7 @@ def test_a_campaign_targets_a_country_its_sources_cover(client, operator_headers
 
 
 def test_suggested_rules_do_nothing_until_an_admin_reviews_them(client, db, admin_headers, operator_headers):
-    assert ContactPolicyService(db).seed_suggestions() == 72  # 9 countries x 8 rules, as `seed` adds them
+    assert ContactPolicyService(db).seed_suggestions() == 74  # 9 countries x 8 rules, and Philippine texts x 2
     db.commit()
     assert ContactPolicyService(db).seed_suggestions() == 0  # idempotent
     rules = client.get("/api/v1/compliance/contact-rules/DE", headers=operator_headers).json()
