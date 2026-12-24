@@ -32,7 +32,7 @@ In order, cheapest first. Stop at the first one that fails.
 **Before contacting anyone**
 - [ ] A Philippine lawyer says in writing how these businesses may be contacted. *(all three)* **Early sign, 21 Dec: promotional texts appear to need written consent first, so the texting tests in step 4 may not be possible. See [competitors.md](competitors.md).**
 - [x] A written search of 20 competitors, with links, finds nobody already doing this for Philippine businesses. *(Monopoly)* **Done, 21 Dec: [21 companies checked](competitors.md), none found for the Philippines. Beamwork does nearly the same thing in the US.**
-- [ ] One trade and one city are chosen. *(Offers and Monopoly)* **Reconsidered 21 Dec: no single trade for now. See [strategy-v2.md](strategy-v2.md) for two parallel tests instead.**
+- [ ] One trade and one city are chosen. *(Offers and Monopoly)* **Reconsidered 21 Dec: no single trade for now. See [strategy-v2.md](strategy-v2.md) for two parallel tests instead. Changed again 24 Dec: one industry first is approved in [strategy-v3.md](strategy-v3.md); the industry isn't chosen yet.**
 - [ ] One real payment has gone through PayMongo. *(needed for the tests below)*
 
 **Step 1: are the drafts right?**

@@ -1,5 +1,7 @@
 # GumaNext strategy v2: the AI front office for businesses that live on Facebook
 
+> **The business model here was replaced on 24 December by [strategy-v3.md](strategy-v3.md).** The market counts, laws, competitor prices, payment figures and 90-day tests below still stand.
+
 21 December 2026. This replaces the resort-only [growth plan](growth-plan.md). It applies two strategy frameworks (blue ocean and monetization) to your competitor search, the board's verdict, your pricing and the financial model, plus new counts from the Overture Maps listings. Nothing in the app has changed. **Guess** marks a number I couldn't source; the test it needs is in the plan.
 
 ## The short version

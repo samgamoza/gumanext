@@ -6,6 +6,11 @@ test.describe("landing page", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /Your business website is already built/ })).toBeVisible();
 
+    // Free sites come without the assistant by default, so nothing here may promise one.
+    await expect(page.getByText("Get your business online for free.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Free, once you turn it on")).toHaveCount(2);
+    await expect(page.getByText("up to a monthly allowance")).toHaveCount(0);
+
     const find = page.locator("#find");
     await find.getByLabel("Your website address").fill(published.subdomain);
     await find.getByRole("button", { name: "Find my website" }).click();
@@ -59,6 +64,54 @@ test.describe("landing page", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: /Your business website is already built/ })).toBeVisible();
     await expect(page.locator("#find").getByRole("button", { name: "Find my website" })).toBeEnabled();
+  });
+
+  test("the parts to play with answer the visitor", async ({ page }) => {
+    // The chat is shown only while free sites come with the assistant, which is off by default.
+    await page.route(`${API_URL}/api/v1/public/features`, (route) => route.fulfill({ json: { free_ai_helper: true } }));
+    await page.goto("/");
+
+    await test.step("a name and a trade build a sample site", async () => {
+      await page.getByLabel("Type your business name").fill("Aling Nena's Panaderia");
+      await page.getByRole("button", { name: "Bakeries" }).click();
+      const site = page.getByTestId("built-site");
+      await expect(site.getByText("Fresh bread every morning")).toBeVisible();
+      await expect(site.getByText("aling-nenas-panaderia.gumanext.dev")).toBeVisible();
+    });
+
+    await test.step("the sample shop's hours follow the Sunday switch", async () => {
+      await expect(page.getByText("Open every day, 6am to 8pm", { exact: true })).toBeVisible();
+      await page.getByRole("switch", { name: "Open on Sunday" }).click();
+      await expect(page.getByText("Open Monday to Saturday, 6am to 8pm", { exact: true })).toBeVisible();
+      const chat = page.getByRole("log", { name: "Sample chat" });
+      await chat.scrollIntoViewIfNeeded();
+      await expect(chat.getByText("We're closed on Sunday.")).toBeVisible();
+      await page.getByRole("button", { name: /20 packed lunches/ }).click();
+      await expect(chat.getByText("I'm not sure about that.")).toBeVisible();
+    });
+
+    await test.step("the before and after moves with the arrow keys", async () => {
+      const handle = page.getByLabel("Drag between the listing and the website");
+      await handle.fill("50");
+      await handle.press("ArrowRight");
+      await expect(handle).toHaveValue("51");
+    });
+
+    await test.step("the menu leads to what we can take over, problem first", async () => {
+      await expect(page.locator('header a[href="#ai-for-business"]')).toHaveText("AI for Business"); // hidden on phones
+      const list = page.locator("#ai-for-business");
+      await expect(list.getByRole("listitem").filter({ hasText: "Open po ba kayo?" })).toContainText("Free, up to a monthly allowance");
+      await expect(list.getByRole("listitem").filter({ hasText: "book after you close" })).toContainText("Business");
+    });
+
+    await test.step("the cheapest plan that covers the need is pointed out", async () => {
+      const match = page.locator("[data-match]");
+      await expect(match).toContainText("Free");
+      await page.getByRole("button", { name: "My own domain" }).click();
+      await expect(match).toContainText("Professional");
+      await page.getByRole("button", { name: "Bookings" }).click();
+      await expect(match).toContainText("Business");
+    });
   });
 
   test("the page does not scroll sideways", async ({ page }) => {
