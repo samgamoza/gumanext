@@ -24,8 +24,11 @@ from app.domains.business_discovery.normalization import normalize_email, normal
 from app.domains.crm.enums import PIPELINE, ActivityType, ContactSource, ContactStage
 from app.domains.crm.scoring import Touch, score_lead
 from app.domains.integrations.webhooks import WebhookEvent
+from app.domains.usage.events import UsageKind
 from app.models import Contact, ContactActivity
 from app.services.business_events import contact_context, emit
+from app.services.message_preferences import MessagePreferences
+from app.services.usage_service import UsageService
 
 GENERIC_NAMES = {"website visitor", "chat visitor", ""}
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -40,6 +43,7 @@ class CrmService:
     def __init__(self, db: Session, settings: Settings) -> None:
         self.db = db
         self.settings = settings
+        self.preferences = MessagePreferences(db, settings)
 
     def _norm(self, email: str | None, phone: str | None) -> tuple[str | None, str | None]:
         return normalize_email(email), normalize_phone(phone, self.settings.default_country_code)
@@ -72,6 +76,7 @@ class CrmService:
                 contact.name = name.strip()[:200]
         self._log(contact, activity, body, data or {}, None)
         self.db.flush()
+        self.preferences.apply(contact)
         self.rescore(contact)
         if is_new:
             emit(self.db, business_id, trigger=Trigger.LEAD_CAPTURED, webhook=WebhookEvent.LEAD_CAPTURED,
@@ -154,6 +159,7 @@ class CrmService:
         self.db.add(contact)
         self._log(contact, ActivityType.NOTE, "Contact added manually", {}, user_id)
         self.db.flush()
+        self.preferences.apply(contact)
         self.rescore(contact)
         self.db.commit()
         return contact
@@ -173,14 +179,25 @@ class CrmService:
         for field, value in changes.items():
             setattr(contact, field, value)
         self.db.flush()
+        self.preferences.apply(contact)
         self.rescore(contact)
         if new_stage and new_stage != old_stage:
+            self._count_qualified(contact, new_stage, user_id)
             emit(self.db, contact.business_id, trigger=Trigger.STAGE_CHANGED,
                  webhook=WebhookEvent.CONTACT_STAGE_CHANGED, subject_type="contact", subject_id=contact.id,
                  context={"contact": contact_context(contact), "from_stage": old_stage.value,
                           "idempotency_suffix": f"{new_stage.value}:{datetime.now(UTC).isoformat()}"})
         self.db.commit()
         return contact
+
+    def _count_qualified(self, contact: Contact, stage: ContactStage, user_id: uuid.UUID) -> None:
+        """Someone who came to the business themselves and that a person here judged worth pursuing."""
+        usage = UsageService(self.db, self.settings)
+        if stage in (ContactStage.QUALIFIED, ContactStage.WON) and contact.source != ContactSource.MANUAL:
+            usage.record(contact.business_id, UsageKind.QUALIFIED_LEAD, "contact", contact.id,
+                         source=contact.source.value, actor_id=user_id)
+        elif stage == ContactStage.LOST:
+            usage.void(UsageKind.QUALIFIED_LEAD, contact.id, "moved to Lost")
 
     def add_activity(self, contact: Contact, type_: ActivityType, body: str, user_id: uuid.UUID) -> ContactActivity:
         if type_ not in (ActivityType.NOTE, ActivityType.CALL, ActivityType.EMAIL, ActivityType.MEETING):

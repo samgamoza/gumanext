@@ -85,6 +85,26 @@ def available_slots(rules: BookingRules, day: date, duration_minutes: int,
     return slots
 
 
+WEEKDAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def _clock(hhmm: str) -> str:
+    return time.fromisoformat(hhmm).strftime("%I:%M %p").lstrip("0").replace(":00 ", " ")
+
+
+def describe_hours(weekly_hours: dict[str, list[list[str]]]) -> str:
+    """"Monday to Friday: 9 AM to 5 PM. Saturday: 9 AM to 12 PM. Sunday: closed." """
+    days = [" and ".join(f"{_clock(a)} to {_clock(b)}" for a, b in weekly_hours.get(d, [])) or "closed"
+            for d in WEEKDAYS]
+    parts, first = [], 0
+    for i in range(1, len(days) + 1):
+        if i == len(days) or days[i] != days[first]:
+            names = WEEKDAY_NAMES[first] if i - first == 1 else f"{WEEKDAY_NAMES[first]} to {WEEKDAY_NAMES[i - 1]}"
+            parts.append(f"{names}: {days[first]}")
+            first = i
+    return ". ".join(parts) + "."
+
+
 def is_bookable(rules: BookingRules, start: datetime, duration_minutes: int,
                 busy: Iterable[tuple[datetime, datetime]], now: datetime) -> bool:
     if start.tzinfo is None:

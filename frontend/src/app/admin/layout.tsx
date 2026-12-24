@@ -9,6 +9,7 @@ import { logout } from "@/lib/api";
 
 const NAV = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/metrics", label: "Company metrics" },
   { href: "/admin/discovery", label: "Discovery" },
   { href: "/admin/businesses", label: "Businesses" },
   { href: "/admin/websites", label: "Websites" },

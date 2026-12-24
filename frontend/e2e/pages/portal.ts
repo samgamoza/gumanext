@@ -9,11 +9,19 @@ export class Portal {
     await expect(this.page.getByRole("heading", { level: 1, name: businessName })).toBeVisible();
   }
 
+  /** On phones the sections and the sign-out button are behind the Menu button. */
+  private async showMenu() {
+    const menu = this.page.getByRole("button", { name: "Menu" });
+    if (await menu.isVisible() && await menu.getAttribute("aria-expanded") === "false") await menu.click();
+  }
+
   async open(section: string) {
-    await this.page.getByRole("link", { name: section, exact: true }).click();
+    await this.showMenu();
+    await this.page.getByRole("navigation", { name: "Portal" }).getByRole("link", { name: section, exact: true }).click();
   }
 
   async signOut() {
+    await this.showMenu();
     await this.page.getByRole("button", { name: "Sign out" }).click();
     await expect(this.page).toHaveURL(/\/login$/);
   }

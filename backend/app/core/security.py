@@ -81,6 +81,27 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
+def _id_signature(purpose: str, value: uuid.UUID) -> str:
+    key = get_settings().jwt_secret_key.encode()
+    return hmac.new(key, f"{purpose}:{value.hex}".encode(), hashlib.sha256).hexdigest()[:40]
+
+
+def sign_id(purpose: str, value: uuid.UUID) -> str:
+    """A link token that names one record for one purpose, so it needs no column of its own. It can't be made without
+    the server's key, or used for another purpose. It never expires: only for things as harmless as opting out."""
+    return f"{value.hex}{_id_signature(purpose, value)}"
+
+
+def read_signed_id(purpose: str, token: str) -> uuid.UUID | None:
+    if len(token) != 72 or not token.isascii():
+        return None
+    try:
+        value = uuid.UUID(hex=token[:32])
+    except ValueError:
+        return None
+    return value if hmac.compare_digest(token[32:], _id_signature(purpose, value)) else None
+
+
 def tokens_match(candidate: str, stored_hash: str | None) -> bool:
     if not stored_hash:
         return False

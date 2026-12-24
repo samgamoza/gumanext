@@ -45,6 +45,7 @@ class Ports(Protocol):
     forward_number: str | None
     booking_services: list[dict[str, Any]]  # [] when online booking is off
     today: date
+    needs_approval: bool  # the owner approves each booking, so nothing may be called booked yet
 
     def slots(self, day: date, service: str) -> list[datetime]: ...
 
@@ -330,8 +331,11 @@ def _booking_confirm(state, text, intent, ports) -> Turn:
         state["step"] = "booking_day"
         return Turn(f"I'm sorry, that time was just taken. {error} Which day would you like instead?")
     state.update(step="intent", booked=True)
-    return Turn(f"You're all set, {state['name']}: {state['service']} {say_day(chosen.date(), ports.today)} at "
-                f"{say_time(chosen)}. Is there anything else I can help with?", outcome=CallOutcome.BOOKED,
+    what = f"{state['service']} {say_day(chosen.date(), ports.today)} at {say_time(chosen)}"
+    said = (f"Thanks, {state['name']}. I've sent your request for {what}. It isn't confirmed until "
+            f"{ports.business_name} approves it." if ports.needs_approval else
+            f"You're all set, {state['name']}: {what}.")
+    return Turn(f"{said} Is there anything else I can help with?", outcome=CallOutcome.BOOKED,
                 events=[{"type": "booked", "service": state["service"], "start": state["chosen"]}])
 
 

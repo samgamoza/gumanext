@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.brand import BRAND
 from app.core.config import Settings, get_settings
-from app.core.exceptions import NotFoundError, PaymentRequiredError, ValidationFailedError
+from app.core.exceptions import NotFoundError, PaymentRequiredError, PermissionDeniedError, ValidationFailedError
 from app.domains.analytics.enums import SiteEventType
 from app.domains.audit.actions import AuditAction
 from app.domains.billing.currencies import format_money
@@ -58,9 +58,30 @@ class CustomerService:
         self.plans = PlanRepository(db)
 
     def for_user(self, user: User) -> Customer:
+        """The owner's business. Staff are refused: anything not opened with `for_member` is the owner's alone."""
         customer = self.customers.by_user(user.id)
         if customer is None:
+            from app.services.team_service import TeamService  # local import: avoid a cycle
+
+            if TeamService(self.db, self.settings).membership(user.id) is not None:
+                raise PermissionDeniedError("Only the business owner can do this", code="owner_only")
             raise NotFoundError("No claimed business is linked to this account yet", code="no_customer")
+        return customer
+
+    def for_member(self, user: User) -> Customer:
+        """The business this person owns or was invited to help. For what staff may see and do."""
+        from app.services.team_service import TeamService
+
+        team = TeamService(self.db, self.settings)
+        member = None if self.customers.by_user(user.id) else team.membership(user.id)
+        if member is None:
+            return self.for_user(user)
+        if not team.has_seat(member):
+            raise PermissionDeniedError("The business's current plan doesn't include your login. Ask the owner.",
+                                        code="no_staff_seat")
+        customer = self.customers.by_business(member.business_id)
+        if customer is None:
+            raise NotFoundError("This business has no owner account", code="no_customer")
         return customer
 
     def website(self, customer: Customer) -> Website:
@@ -319,7 +340,8 @@ class BillingService:
             reference=str(payment.id),
             description=f"{BRAND} {plan.name} plan, {self.settings.billing_period_days} days",
             amount_cents=payment.amount_cents, currency=payment.currency, email=customer.user.email,
-            success_url=f"{portal}/portal?payment={payment.id}", cancel_url=f"{portal}/portal?payment=cancelled")
+            success_url=f"{portal}/portal/billing?payment={payment.id}",
+            cancel_url=f"{portal}/portal/billing?payment=cancelled")
         payment.provider_ref, payment.checkout_url = checkout.ref, checkout.url
         self.db.flush()
         return payment
@@ -423,7 +445,7 @@ class BillingService:
         return stats
 
     def _portal(self) -> str:
-        return f"{self.settings.frontend_url.rstrip('/')}/portal"
+        return f"{self.settings.frontend_url.rstrip('/')}/portal/billing"
 
     def _email(self, customer: Customer, subject: str, text: str) -> None:
         try:

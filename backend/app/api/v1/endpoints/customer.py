@@ -36,7 +36,7 @@ router = APIRouter(prefix="/customer", tags=["Customer Portal"])
 @router.get("/dashboard", response_model=CustomerDashboard)
 def dashboard(user: CustomerUser, db: DbSession, settings: AppSettings) -> CustomerDashboard:
     service = CustomerService(db, settings)
-    return service.dashboard(service.for_user(user))
+    return service.dashboard(service.for_member(user))
 
 
 @router.get("/content", response_model=list[ContentBlockRead])

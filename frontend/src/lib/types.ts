@@ -383,6 +383,8 @@ export interface Contact {
   id: string; name: string; email: string | null; phone: string | null; source: string; stage: Stage;
   value_cents: number | null; tags: string[]; notes: string | null; last_activity_at: string | null; created_at: string;
   lead_score: number | null; lead_temperature: string | null; score_reasons: string[];
+  /** Set when automatic messages to this person are off, and who turned them off. */
+  messages_stopped_at: string | null; messages_stopped_by: "customer" | "owner" | null;
 }
 
 export interface Activity { id: string; type: string; body: string | null; data: Record<string, unknown>; occurred_at: string }
@@ -401,6 +403,51 @@ export interface Appointment {
   id: string; contact_id: string | null; service_name: string; starts_at: string; ends_at: string;
   status: "pending" | "confirmed" | "cancelled" | "completed" | "no_show";
   customer_name: string; customer_email: string | null; customer_phone: string | null; notes: string | null; created_at: string;
+  source: "website" | "chat" | "phone" | null; reschedule_count: number;
+}
+
+export interface Slot { start: string; label: string }
+
+export interface BookingStarter { slot_minutes: number; services: { name: string; duration_minutes: number }[] }
+
+export interface UnansweredQuestion {
+  id: string; question: string; kind: "question" | "booking"; times_asked: number; last_asked_at: string; status: string;
+  conversation_id: string | null;
+}
+
+export interface EmailDraft { subject: string; body: string }
+
+export interface FollowUp {
+  kind: "approve_booking" | "close_booking" | "answer_question" | "reply" | "check_in";
+  title: string; detail: string | null; since: string | null; subject_id: string; times: number | null;
+  contact: { id: string; name: string; phone: string | null; email: string | null; messages_stopped: boolean } | null;
+  draft: EmailDraft | null;
+}
+
+/** Something customers did that shows the business needs it, with what they did as the evidence. */
+export interface Need { key: string; title: string; evidence: string; href: string; feature: string | null; included: boolean }
+
+export interface Insights {
+  days: number; detailed: boolean; page_views: number;
+  inquiries: { total: number; previous: number | null; by_source: Record<string, number> };
+  assistant: { conversations: number; left_details: number; answered: number; waiting_questions: number };
+  bookings: Record<"total" | Appointment["status"], number>;
+  follow_ups_run: number; summary: string[]; needs: Need[];
+  common_questions: { topic: string; times: number }[] | null;
+  outcomes: { kind: string; label: string; definition: string; count: number }[] | null;
+}
+
+export interface TeamMember { id: string; name: string; email: string; accepted_at: string | null; expires_at: string | null }
+
+export interface Team { seats: number; members: TeamMember[] }
+
+/** `value` is null when it can't be known yet; `missing` then says why. */
+export interface PlatformMetric {
+  key: string; label: string; value: number | null; unit: "count" | "percent" | "money" | "micros"; definition: string; missing: string | null;
+}
+
+export interface PlatformMetrics {
+  days: number; currency: string; ai_cost_currency: string; sections: { key: string; title: string; metrics: PlatformMetric[] }[];
 }
 
 export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean; notify_owner: boolean }
@@ -413,7 +460,7 @@ export interface Conversation { id: string; message_count: number; lead_captured
 
 export interface ConversationDetail extends Conversation { messages: { role: string; content: string; strategy: string | null; created_at: string }[] }
 
-export interface FeatureAccess { plan: string; features: Record<string, boolean> }
+export interface FeatureAccess { plan: string; features: Record<string, boolean>; role: "owner" | "staff" }
 
 // --- Phase 4 ---------------------------------------------------------------------------------
 

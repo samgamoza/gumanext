@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
+import { OwnerOnly } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, Empty, Field, Input, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { CustomDomainRow, DnsRecordRow } from "@/lib/types";
@@ -174,5 +175,5 @@ function Domains() {
 }
 
 export default function DomainsPage() {
-  return <FeatureGate feature="custom_domain"><Domains /></FeatureGate>;
+  return <OwnerOnly><FeatureGate feature="custom_domain"><Domains /></FeatureGate></OwnerOnly>;
 }

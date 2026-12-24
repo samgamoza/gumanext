@@ -86,7 +86,7 @@ def test_a_paid_plan_starts_only_when_the_checkout_is_paid(client, owner, gatewa
     sent = gateway.created[0]
     assert sent["amount_cents"] == 64900 and sent["currency"] == "PHP" and sent["reference"] == payment["id"]
     assert sent["email"] == "santos.plumbing@gmail.com"
-    assert sent["success_url"].endswith(f"/portal?payment={payment['id']}")
+    assert sent["success_url"].endswith(f"/portal/billing?payment={payment['id']}")
 
     confirm = f"{CUSTOMER}/billing/payments/{payment['id']}/confirm"
     assert client.post(confirm, headers=owner).json()["status"] == "pending"  # back without paying

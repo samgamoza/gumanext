@@ -35,6 +35,34 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     business: Mapped[Business] = relationship()
 
 
+class BusinessMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Someone the owner lets into the portal to answer customers and look after bookings.
+
+    Starts as an invitation (`user_id` null, a one-time link by email). Staff see only what
+    `CustomerService.for_member` opens to them; everything else stays with the owner. A removed member keeps the row,
+    so the audit trail still says who they were."""
+
+    __tablename__ = "business_members"
+    __table_args__ = (
+        # One open invitation or membership per email address in a business.
+        Index("uq_business_members_business_email_open", "business_id", "email", unique=True,
+              postgresql_where=text("removed_at IS NULL"), sqlite_where=text("removed_at IS NULL")),
+        # A person works for one business at a time.
+        Index("uq_business_members_user_open", "user_id", unique=True,
+              postgresql_where=text("removed_at IS NULL"), sqlite_where=text("removed_at IS NULL")),
+    )
+
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"), index=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    email: Mapped[str] = mapped_column(String(320))
+    name: Mapped[str] = mapped_column(String(200))
+    token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)  # cleared once accepted
+    expires_at: Mapped[datetime | None]
+    accepted_at: Mapped[datetime | None]
+    removed_at: Mapped[datetime | None]
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
 class Plan(TimestampMixin, Base):
     __tablename__ = "plans"
 

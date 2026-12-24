@@ -19,6 +19,7 @@ from app.api.v1.endpoints import (
     presence,
     public,
     taxonomy,
+    team,
     templates,
     vendor_check,
     websites,
@@ -37,5 +38,7 @@ api_router.include_router(vendor_check.router)
 api_router.include_router(pipeline.router)
 api_router.include_router(domains.router)
 api_router.include_router(domains.edge)
+api_router.include_router(team.router)
+api_router.include_router(team.invitations)
 for taxonomy_router in (taxonomy.router, taxonomy.customer_router, taxonomy.staff_router, taxonomy.admin_router):
     api_router.include_router(taxonomy_router)

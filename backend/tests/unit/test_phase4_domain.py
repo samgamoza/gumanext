@@ -91,6 +91,7 @@ def test_webhook_urls_block_internal_targets():
 
 
 class FakePorts:
+    needs_approval = False
     business_name = "Bella Vista Dental"
     forward_number = "639170000000"
     today = date(2026, 11, 23)  # Monday

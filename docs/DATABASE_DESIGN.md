@@ -93,6 +93,11 @@ erDiagram
 | Presence (P5) | `custom_domains` | Domain (punycode), status, verification token, serve-website flag, last check | **`uq domain`**, `ix business_id` |
 | Presence (P5) | `mail_domains` | Mail server domain ref, cached DNS records, status, missing records | **`uq domain_id`** |
 | Presence (P5) | `mailboxes` | Local part, kind (mailbox/forward), forward targets, quota, mail server ref (no passwords) | **`uq (mail_domain_id, local_part)`** |
+| Team | `business_members` | Staff an owner invited: email, name, hashed one-time invite, accepted, removed | **partial unique `(business_id, email)` and `(user_id) WHERE removed_at IS NULL`**, `uq token_hash` |
+| Usage | `usage_events` | Ledger of use (conversations, model calls, booking requests, follow-ups) and confirmed results (completed bookings, answered questions, qualified customers); definitions in `domains/usage/events.py`. Rows are voided with a reason, never deleted. Nothing is billed from it | **unique idempotency key**, `ix (business_id, kind, occurred_at)`, `ix (kind, occurred_at)` |
+| Chatbot | `unanswered_questions` | What visitors asked and the assistant didn't know, counted once per wording, until the business answers | **partial unique open question per business**, `ix (business_id, status, last_asked_at)` |
+| CRM | `message_stops` | A customer's "stop these messages" for one business, by hashed address, so it holds when their contact is edited, deleted or added again | **`uq (business_id, address_hash)`** |
+| CRM, Booking (+) | `contacts`, `appointments`, `chat_conversations`, `chatbot_settings` | Migration 0035: `messages_stopped_at/by`; `source`, `reschedule_count`, `rescheduled_at`; `booking_state`; `question_notified_at` | |
 | Factory (P2) | `ai_generations` | Every model call: content cache + token/latency/acceptance ledger | `uq cache_key`, `ix task`, `ix created_at` |
 
 The doc 15 sketches (`businesses`, `websites`, `claims`, `customers`, `outreach_events`) are all present
@@ -108,6 +113,8 @@ and extended. Every column from those sketches exists under the same name.
 6. At most one queued or running factory job per dedupe key (e.g. one generation per business).
 7. One CRM contact per email and per phone within a business.
 8. No two active appointments start at the same time for a business.
+9. A person belongs to at most one business as staff.
+10. Each use or result is counted once in `usage_events`.
 
 ## Redis usage
 

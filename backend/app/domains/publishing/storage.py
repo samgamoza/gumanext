@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 import shutil
+import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -79,6 +80,18 @@ class SiteStorage(Protocol):
     def delete_object(self, key: str) -> None: ...
 
 
+def _rename(source: Path, target: Path) -> None:
+    """Windows refuses while another program (a virus scanner, a file being served) has something inside open, which
+    passes in moments. Linux never does."""
+    for wait in (0.05, 0.1, 0.2, 0.4, 0.8):
+        try:
+            source.rename(target)
+            return
+        except PermissionError:
+            time.sleep(wait)
+    source.rename(target)
+
+
 class LocalSiteStorage:
     name = "local"
 
@@ -108,11 +121,11 @@ class LocalSiteStorage:
         shutil.copytree(source, staging)
         if live.exists():
             retired = live.parent / f".{live.name}.retired-{tag}"
-            live.rename(retired)
-            staging.rename(live)
+            _rename(live, retired)
+            _rename(staging, live)
             shutil.rmtree(retired, ignore_errors=True)
         else:
-            staging.rename(live)
+            _rename(staging, live)
 
     def unpublish(self, subdomain: str) -> None:
         _check_subdomain(subdomain)

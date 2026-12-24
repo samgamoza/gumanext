@@ -27,7 +27,7 @@ export default function PrivacyPage() {
         <p>If you pay for a plan, our payment company handles your card or e-wallet. We see that you paid, not your card number.</p>
       </LegalSection>
       <LegalSection title="If you visit a website we host">
-        <p>We count visits without storing your internet address. If you fill in a form, book, or chat on a business&apos;s website, that business sees what you sent, and we store it for them. An AI may answer the chat.</p>
+        <p>We count visits without storing your internet address. If you fill in a form, book, or chat on a business&apos;s website, that business, and any staff it gives a login to, sees what you sent, and we store it for them. An AI may answer the chat.</p>
       </LegalSection>
       <LegalSection title="Who else sees it">
         <p>We don&apos;t sell personal information. We share only what is needed with the companies that deliver our texts and emails, process payments and host our servers, and with the authorities when the law requires it.</p>
@@ -42,6 +42,7 @@ export default function PrivacyPage() {
         <p>Under the Philippine Data Privacy Act of 2012 you can ask to see the personal information we hold about you, correct it, have it removed or blocked, get a copy, or object to how we use it. You can also complain to the National Privacy Commission.</p>
         <ul>
           <li>To stop our messages, reply STOP to a text or use the unsubscribe link in an email.</li>
+          <li>To stop automatic messages from a business that uses us, open the link at the end of its email.</li>
           <li>To take down a website that is online but unclaimed, open its claim page and choose &ldquo;Not your business, or want it taken down?&rdquo;</li>
         </ul>
         <p>See also our <Link prefetch={false} href="/terms" className="py-3 font-medium text-brand-700 underline underline-offset-2">terms</Link>.</p>

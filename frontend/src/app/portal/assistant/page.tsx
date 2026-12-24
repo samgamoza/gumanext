@@ -4,45 +4,69 @@ import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Textarea } from "@/components/ui";
-import { UpgradeButton } from "@/components/upgrade-button";
-import { ApiError, api } from "@/lib/api";
-import type { ChatbotSettings, ChatbotUsage, Conversation, ConversationDetail, KnowledgeEntry } from "@/lib/types";
+import { AssistantUsage } from "@/components/assistant-usage";
+import { usePortalAccess } from "@/components/portal-access";
+import { ApiError, api, problemMessage } from "@/lib/api";
+import type { ChatbotSettings, Conversation, ConversationDetail, KnowledgeEntry, UnansweredQuestion } from "@/lib/types";
 
-/** How much of the plan's monthly allowance the assistant has used; offers Business once it runs out. */
-function UsageCard() {
-  const [u, setU] = useState<ChatbotUsage | null>(null);
-  useEffect(() => { api<ChatbotUsage>("/customer/chatbot/usage").then(setU).catch(() => setU(null)); }, []);
-  if (!u) return null;
-  if (u.limit === null) {
-    return (
-      <Card title="This month">
-        <p className="text-sm text-stone-600">
-          Your plan has no limit. The assistant has answered <strong>{u.answered}</strong> conversation{u.answered === 1 ? "" : "s"} this month.
-        </p>
-      </Card>
-    );
+/** What visitors asked and the assistant didn't know. Answering here teaches it. */
+function QuestionsCard({ onAnswered }: { onAnswered: () => void }) {
+  const [questions, setQuestions] = useState<UnansweredQuestion[] | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "red" | "green"; text: string } | null>(null);
+  const load = useCallback(() => {
+    api<UnansweredQuestion[]>("/customer/chatbot/questions").then(setQuestions).catch((e) => setNotice({ tone: "red", text: problemMessage(e) }));
+  }, []);
+  useEffect(load, [load]);
+
+  async function settle(id: string, action: "answer" | "dismiss") {
+    setBusy(id);
+    setNotice(null);
+    try {
+      await api(`/customer/chatbot/questions/${id}/${action}`, { body: action === "answer" ? { answer: answers[id] } : {} });
+      setNotice(action === "answer" ? { tone: "green", text: "Saved. The assistant will use your answer from now on." } : null);
+      if (action === "answer") onAnswered();
+    } catch (e) {
+      setNotice({ tone: "red", text: problemMessage(e) });
+    } finally {
+      setBusy(null);
+      load();
+    }
   }
-  const pct = Math.min(100, Math.round((u.answered / u.limit) * 100));
-  const used = u.remaining === 0;
+
   return (
-    <Card title="This month">
-      <div className="grid gap-3">
-        <p className="text-sm">
-          <strong>{u.answered}</strong> of <strong>{u.limit}</strong> free conversations answered.
-        </p>
-        <div className="h-2 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={u.answered} aria-valuemin={0} aria-valuemax={u.limit} aria-label="Free conversations used this month">
-          <div className={`h-full ${used ? "bg-amber-500" : "bg-brand-600"}`} style={{ width: `${pct}%` }} />
-        </div>
-        {used && (
-          <Alert tone="amber">
-            The allowance is used up until next month. Visitors can still leave their phone or email for you, but the assistant won&apos;t answer their questions.
-            {u.missed > 0 && ` ${u.missed} visitor${u.missed === 1 ? "" : "s"} came after it ran out.`}{" "}
-            The Business plan has no monthly limit.
-          </Alert>
+    <div id="questions" className="scroll-mt-6">
+      <Card title="Questions waiting for you">
+        {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
+        {questions?.length === 0 && <Empty>No questions waiting. When a visitor asks something the assistant doesn&apos;t know, it appears here.</Empty>}
+        {questions && questions.length > 0 && (
+          <ul className="grid gap-5">
+            {questions.map((q) => (
+              <li key={q.id} className="grid gap-2 text-sm">
+                <div>
+                  <p className="font-medium">{q.question}</p>
+                  <p className="text-xs text-stone-600">
+                    {q.kind === "booking" && "Wants to book a time. "}
+                    {q.times_asked > 1 && `Asked ${q.times_asked} times. `}Last asked {new Date(q.last_asked_at).toLocaleDateString()}
+                  </p>
+                </div>
+                {q.kind === "question" && (
+                  <Textarea rows={2} aria-label={`Your answer to: ${q.question}`} placeholder="Your answer, as you'd say it to a customer"
+                    value={answers[q.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })} />
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {q.kind === "question" && (
+                    <Button size="sm" busy={busy === q.id} disabled={(answers[q.id] ?? "").trim().length < 2} onClick={() => settle(q.id, "answer")}>Save answer</Button>
+                  )}
+                  <Button size="sm" variant="ghost" onClick={() => settle(q.id, "dismiss")}>Remove from list</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
-        {used && <div><UpgradeButton plan="business" label="Business" onUpgraded={() => window.location.reload()} /></div>}
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }
 
@@ -73,13 +97,13 @@ function SettingsCard() {
         <Field label="When it doesn't know the answer" hint="The assistant never guesses. It says this and offers to take the visitor's details.">
           <Textarea rows={2} value={s.handoff_message} onChange={(e) => setS({ ...s, handoff_message: e.target.value })} />
         </Field>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="accent-brand-600" checked={s.collect_leads} onChange={(e) => setS({ ...s, collect_leads: e.target.checked })} />
-          Save visitors&apos; names, phones and emails to Leads &amp; CRM
+          Save visitors&apos; names, phones and emails to Customer Inquiries
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="accent-brand-600" checked={s.notify_owner} onChange={(e) => setS({ ...s, notify_owner: e.target.checked })} />
-          Email me when the assistant answers, collects a lead, and a weekly summary
+          Email me when the assistant answers, gets a question it can&apos;t answer, or collects a contact, and a weekly summary
         </label>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
         <div><Button onClick={() => save(s)}>Save</Button></div>
@@ -154,7 +178,7 @@ function ConversationsCard() {
                   className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-50 ${open?.id === c.id ? "bg-brand-50" : ""}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span>{new Date(c.last_message_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
-                    {c.lead_captured && <Badge tone="green">lead</Badge>}
+                    {c.lead_captured && <Badge tone="green">left details</Badge>}
                   </div>
                   <div className="text-xs text-stone-500">{c.message_count} messages</div>
                 </button>
@@ -174,16 +198,23 @@ function ConversationsCard() {
   );
 }
 
-export default function AssistantPage() {
+function Assistant() {
+  const { owner } = usePortalAccess();
+  const [answered, setAnswered] = useState(0);
   return (
-    <FeatureGate feature="ai_chatbot">
-      <PageHeader title="AI assistant" description="Answers visitors' questions from your own information, day and night, and passes leads to you." />
+    <>
+      <PageHeader title="Customer Assistant" description="Answers visitors on your website from your own information, day and night. When it doesn't know, it asks you." />
       <div className="grid gap-6">
-        <UsageCard />
-        <SettingsCard />
-        <KnowledgeCard />
+        <QuestionsCard onAnswered={() => setAnswered((n) => n + 1)} />
         <ConversationsCard />
+        {owner && <SettingsCard />}
+        {owner && <KnowledgeCard key={answered} />}
+        <AssistantUsage />
       </div>
-    </FeatureGate>
+    </>
   );
+}
+
+export default function AssistantPage() {
+  return <FeatureGate feature="ai_chatbot"><Assistant /></FeatureGate>;
 }
