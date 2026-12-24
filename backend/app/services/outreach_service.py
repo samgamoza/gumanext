@@ -477,15 +477,15 @@ def _showcase_html(subject: str, text_html: str, showcase: dict[str, str]) -> st
     if showcase.get("desktop"):
         phone = (f'<td width="120" valign="bottom" style="padding-left:12px"><a href="{url}"><img '
                  f'src="{html.escape(showcase["phone"], quote=True)}" width="120" alt="Your website on a phone" '
-                 'style="display:block;width:120px;border:1px solid #e7e5e4;border-radius:12px"></a></td>'
+                 'style="display:block;width:120px;border:1px solid #e4e4e4;border-radius:12px"></a></td>'
                  if showcase.get("phone") else "")
         pictures = (f'<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0"><tr>'
                     f'<td valign="bottom"><a href="{url}"><img src="{html.escape(showcase["desktop"], quote=True)}" '
                     f'width="440" alt="Preview of the {name} website" style="display:block;width:100%;'
-                    f'max-width:440px;border:1px solid #e7e5e4;border-radius:8px"></a></td>{phone}</tr></table>')
-    button = (f'<p style="margin:20px 0"><a href="{url}" style="display:inline-block;background:#0f766e;color:#fff;'
+                    f'max-width:440px;border:1px solid #e4e4e4;border-radius:8px"></a></td>{phone}</tr></table>')
+    button = (f'<p style="margin:20px 0"><a href="{url}" style="display:inline-block;background:#f1b93b;color:#111;'
               'padding:12px 20px;border-radius:8px;text-decoration:none;font-family:sans-serif;font-weight:600">'
               'See and claim your website</a></p>')
-    return (f'<div style="max-width:600px;font-family:sans-serif;color:#1c1917">'
+    return (f'<div style="max-width:600px;font-family:sans-serif;color:#111">'
             f'<h1 style="font-size:20px;margin:0 0 4px">{html.escape(subject)}</h1>{pictures}{button}'
             f'{text_html}</div>')

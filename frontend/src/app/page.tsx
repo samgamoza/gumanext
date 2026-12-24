@@ -173,9 +173,9 @@ function StopArtifact({ stop, play }: { stop: (typeof STOPS)[number]["key"]; pla
   }
   return (
     <div className="flex max-w-sm items-center gap-3 rounded-xl bg-dawn-50 px-4 py-3 text-sm text-night-900">
-      <span className="size-2.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
+      <span className="size-2.5 shrink-0 rounded-full bg-mango-400" aria-hidden="true" />
       <span className="min-w-0 truncate font-medium">your-business.{SITE_DOMAIN}</span>
-      <span style={{ animationDelay: "500ms" }} className={cx("ml-auto shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-xs font-medium text-brand-700", land)}>Online</span>
+      <span style={{ animationDelay: "500ms" }} className={cx("ml-auto shrink-0 rounded-full bg-mango-400 px-2 py-0.5 text-xs font-medium text-night-950", land)}>Online</span>
     </div>
   );
 }

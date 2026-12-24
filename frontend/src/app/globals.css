@@ -9,29 +9,22 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* The whole product in four colours: black, blue, white and yellow, with grays between black and white.
+  /* The whole product in three colours: black, white and yellow, with grays between black and white.
      Tailwind's own names are redefined, so no page can bring another hue back by using them. */
   --color-ink: #111;
   --color-paper: #fafafa;
   --color-line: #e4e4e4;
 
-  --color-brand-50: #eef5ff;
-  --color-brand-100: #d3e4ff;
-  --color-brand-500: #1a6dff;
-  --color-brand-600: #0057d9;
-  --color-brand-700: #0046b0;
-  --color-brand-900: #002a6b;
+  /* Yellow can't be read or seen as a thin mark on white (1.7:1), so links, ticks and rings are black. */
+  --color-brand-50: #fff6d0;
+  --color-brand-100: #ffe38a;
+  --color-brand-600: #111;
+  --color-brand-700: #111;
+  --color-brand-900: #111;
 
-  /* "Success" is blue, notes are white with a blue edge, warnings yellow, errors black: each also says so in words. */
-  --color-ok-50: #eef5ff;
-  --color-ok-100: #d3e4ff;
-  --color-ok-500: #1a6dff;
-  --color-ok-700: #0046b0;
-  --color-ok-900: #002a6b;
-  --color-sky-50: #fff;
-  --color-sky-200: #7fb0ff;
-  --color-sky-800: #0046b0;
-  --color-amber-50: #fff8dc;
+  /* Warnings are yellow and errors gray with a black edge: each also says so in words. */
+  --color-sky-*: initial;
+  --color-amber-50: #fff6d0;
   --color-amber-200: #f7cf6a;
   --color-amber-400: #f1b93b;
   --color-amber-500: #f1b93b;
@@ -140,7 +133,7 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand-500);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -195,15 +188,6 @@ html:has(.gw-landing) { background: #000; }
 
 /* Condensed letters, the way a sign painter fits a name to its board. */
 .gw-lettering { font-stretch: 75%; }
-
-/* The hero's globe: faint behind the words, clearer beside them, and gone by the section's lower edge. */
-.gw-globe { mask-image: linear-gradient(to top, transparent, black 7rem, black 75%, transparent); }
-@media (min-width: 64rem) {
-  .gw-globe {
-    mask-image: linear-gradient(to top, transparent, black 9rem), linear-gradient(to right, rgb(0 0 0 / 0.22) 45%, black 62%);
-    mask-composite: intersect;
-  }
-}
 
 /* The hero's one authored moment, played once: a text arrives, and the link in it opens into the owner's site.
    Without motion the resting state is the message with its link preview, which is complete on its own. */

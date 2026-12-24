@@ -89,7 +89,7 @@ export default function PhotoLibraryPage() {
                   <td className="px-3 py-2.5 tabular-nums">{i.approved} of {i.wanted}</td>
                   <td className="px-3 py-2.5 tabular-nums">{i.pending || "—"}</td>
                   <td className="px-3 py-2.5 tabular-nums">{i.rejected || "—"}</td>
-                  <td className={cx("px-5 py-2.5", i.approved ? "text-ok-900" : "text-stone-500")}>{i.approved ? "Photographs" : "Artwork"}</td>
+                  <td className={cx("px-5 py-2.5", i.approved ? "text-ink" : "text-stone-500")}>{i.approved ? "Photographs" : "Artwork"}</td>
                 </tr>
               ))}
             </tbody>

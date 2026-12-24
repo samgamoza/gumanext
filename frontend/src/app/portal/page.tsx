@@ -257,7 +257,7 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
-          <div key={p.code} className={`rounded-lg border p-4 ${p.code === current ? "border-brand-500 bg-brand-50" : "border-line"}`}>
+          <div key={p.code} className={`rounded-lg border p-4 ${p.code === current ? "border-mango-400 bg-brand-50" : "border-line"}`}>
             <div className="flex items-center justify-between">
               <span className="font-semibold">{p.name}</span>
               {p.code === current && <Badge tone="green">current</Badge>}

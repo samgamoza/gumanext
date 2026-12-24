@@ -9,7 +9,7 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "border border-transparent bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50",
+  primary: "border border-transparent bg-mango-400 text-ink hover:bg-mango-300 disabled:opacity-50",
   secondary: "bg-white text-ink border border-line hover:bg-stone-50 disabled:opacity-50",
   ghost: "text-ink hover:bg-stone-100 disabled:opacity-50",
   danger: "bg-white text-red-700 border border-red-200 hover:bg-red-50 disabled:opacity-50",
@@ -68,7 +68,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-500 focus:border-brand-500 focus:outline-none";
+  "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-500 focus:border-brand-600 focus:outline-none";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   const base = props.className?.match(/\bw-/) ? inputClass.replace("w-full ", "") : inputClass;
@@ -86,10 +86,10 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 const TONES: Record<string, string> = {
-  green: "bg-ok-50 text-ok-700 ring-ok-100",
+  green: "bg-ink text-white ring-ink",
   amber: "bg-amber-50 text-amber-800 ring-amber-200",
   red: "bg-red-50 text-red-700 ring-red-200",
-  blue: "bg-sky-50 text-sky-800 ring-sky-200",
+  blue: "bg-white text-ink ring-stone-400",
   gray: "bg-stone-100 text-stone-700 ring-stone-200",
 };
 
@@ -123,7 +123,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 export function Alert({ tone = "red", children }: { tone?: "red" | "green" | "amber"; children: ReactNode }) {
   if (!children) return null;
-  const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-ok-100 bg-ok-50 text-ok-900", amber: "border-amber-200 bg-amber-50 text-amber-900" };
+  const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-stone-400 bg-white text-ink", amber: "border-amber-200 bg-amber-50 text-amber-900" };
   return <div role="status" className={cx("gw-fade rounded-lg border px-3.5 py-2.5 text-sm", styles[tone])}>{children}</div>;
 }
 
@@ -154,7 +154,7 @@ export function Td({ children, className }: { children?: ReactNode; className?: 
 
 export function ScoreBar({ value }: { value: number | null }) {
   if (value === null) return <span className="text-stone-500">—</span>;
-  const color = value >= 80 ? "bg-ok-500" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
+  const color = value >= 80 ? "bg-ink" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-stone-100">

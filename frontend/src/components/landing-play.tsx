@@ -38,8 +38,8 @@ const chip = "gw-press inline-flex min-h-11 items-center rounded-full px-4 text-
 const chipOn = "bg-mango-400 text-night-950 ring-mango-400";
 const chipOff = "bg-night-700 text-dawn-50 ring-white/10 hover:bg-night-600";
 
-// The sample sites take turns: blue, black, deep blue.
-const SITE_COLORS = ["bg-brand-600", "bg-ink", "bg-brand-900"];
+// The sample sites take turns: yellow, black.
+const SITE_COLORS = ["bg-mango-400 text-night-950", "bg-night-950 text-white"];
 
 // The trade, what one shop is called, and what its sample page says.
 const TRADES = [
@@ -101,7 +101,7 @@ export function TradeBuilder() {
           <div className="truncate bg-dawn-50 px-5 py-2.5 text-sm text-night-800">{address}.{SITE_DOMAIN}</div>
           <div className={cx("px-5 pb-6 pt-4", SITE_COLORS[picked % SITE_COLORS.length])}>
             <div {...land(0)}>
-              <div className="flex items-center justify-between gap-4 border-b border-white/25 pb-3">
+              <div className="flex items-center justify-between gap-4 border-b border-white/40 pb-3">
                 <span className="min-w-0 truncate font-semibold">{shown}</span>
                 <span className="shrink-0 rounded-md bg-white px-3 py-1 text-sm font-semibold text-night-950">Call</span>
               </div>
@@ -111,7 +111,7 @@ export function TradeBuilder() {
             </div>
             <ul className="mt-6 grid grid-cols-3 gap-2 text-center text-sm font-medium">
               {services.map((service, i) => (
-                <li key={service} style={land(4 + i).style} className="gw-land grid min-h-16 place-items-center rounded-lg bg-white/15 px-2">{service}</li>
+                <li key={service} style={land(4 + i).style} className="gw-land grid min-h-16 place-items-center rounded-lg bg-white/25 px-2">{service}</li>
               ))}
             </ul>
             <div {...land(7)}>
@@ -134,11 +134,11 @@ export function Jeepney({ stop, back, instant }: { stop: number; back: boolean; 
     <div aria-hidden="true" style={{ transform: `translateX(${stop * 100}%)` }}
       className={cx("mb-1.5 flex w-1/4 justify-center transition-transform ease-(--ease-out-expo)", instant ? "duration-0" : "duration-[1100ms]")}>
       <svg key={stop} viewBox="0 0 112 44" className={cx("h-9 sm:h-12", !instant && "gw-drive", back && "-scale-x-100")}>
-        <path d="M14 3h40v5H14z" fill="var(--color-brand-500)" />
+        <path d="M14 3h40v5H14z" fill="var(--color-dawn-300)" />
         <path d="M5 8h66l9 11h22c3 0 5 2 5 5v9H5z" fill="var(--color-mango-400)" />
         <path d="M3 6.5h70" stroke="var(--color-dawn-50)" strokeWidth="3" strokeLinecap="round" />
         <path d="M5 23h75v3.5H5z" fill="var(--color-dawn-50)" />
-        <path d="M5 26.5h75V30H5z" fill="var(--color-brand-500)" />
+        <path d="M5 26.5h75V30H5z" fill="var(--color-night-950)" />
         <path d="M10 11h10v9H10zM23 11h10v9H23zM36 11h10v9H36zM49 11h10v9H49zM63 11h6l6.5 9H63z" fill="var(--color-night-950)" />
         <path d="M90 23v7M94 23v7M98 23v7" stroke="var(--color-night-950)" strokeWidth="1.5" />
         <circle cx="104" cy="25" r="2.5" fill="var(--color-dawn-50)" />
@@ -188,13 +188,13 @@ export function EditDemo({ helper, sunday, onSunday }: { helper: boolean; sunday
           <span className={cx("size-5 rounded-full transition-transform duration-200 ease-(--ease-out-expo)", sunday ? "translate-x-5 bg-night-950" : "bg-dawn-50")} />
         </span>
       </button>
-      <div className="mt-3 overflow-hidden rounded-xl bg-brand-900 px-5 pb-5 pt-3.5 text-white">
-        <div className="flex items-center justify-between border-b border-white/20 pb-2.5 text-sm">
+      <div className="mt-3 overflow-hidden rounded-xl bg-mango-400 px-5 pb-5 pt-3.5 text-night-950">
+        <div className="flex items-center justify-between border-b border-white/50 pb-2.5 text-sm">
           <span className="font-semibold">Kusina ni Aling Rosa</span>
-          <span className="rounded-md bg-mango-400 px-2.5 py-1 text-xs font-semibold text-night-950">Call</span>
+          <span className="rounded-md bg-night-950 px-2.5 py-1 text-xs font-semibold text-white">Call</span>
         </div>
         <div className="mt-4 min-h-[2.4em] font-display text-2xl font-bold leading-tight tracking-[-0.01em] [overflow-wrap:anywhere]">
-          {heading || "Your headline"}<span aria-hidden="true" className="gw-caret ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-0.5 bg-mango-400" />
+          {heading || "Your headline"}<span aria-hidden="true" className="gw-caret ml-0.5 inline-block h-[0.9em] w-0.5 translate-y-0.5 bg-night-950" />
         </div>
         <p key={String(sunday)} className="gw-enter mt-3 text-sm">{sunday ? "Open every day, 6am to 8pm" : "Open Monday to Saturday, 6am to 8pm"}</p>
       </div>
@@ -258,12 +258,12 @@ export function ChatDemo({ sunday }: { sunday: boolean }) {
 }
 
 // The sites shown here are real output of the site generator for the sample listings in database/seeds, made with the
-// template palettes set to this page's colours (blue, black and white) instead of each trade's own.
+// template palettes set to this page's colours (black, yellow and white) instead of each trade's own.
 // They're labelled as samples on the page; never present them as customers.
 const SAMPLES = [
-  { slug: "kusina-ni-aling-rosa", phone: true, name: "Kusina ni Aling Rosa", trade: "Carinderia", place: "San Fernando, Pampanga", board: "bg-brand-900 text-white" },
-  { slug: "dela-cruz-auto-repair", phone: false, name: "Dela Cruz Auto Repair", trade: "Auto repair shop", place: "Angeles City, Pampanga", board: "bg-night-700 text-white" },
-  { slug: "sunrise-dental-care", phone: true, name: "Sunrise Dental Care", trade: "Dental clinic", place: "Malolos, Bulacan", board: "bg-brand-600 text-white" },
+  { slug: "kusina-ni-aling-rosa", phone: true, name: "Kusina ni Aling Rosa", trade: "Carinderia", place: "San Fernando, Pampanga", board: "bg-night-700 text-white" },
+  { slug: "dela-cruz-auto-repair", phone: false, name: "Dela Cruz Auto Repair", trade: "Auto repair shop", place: "Angeles City, Pampanga", board: "bg-mango-400 text-night-950" },
+  { slug: "sunrise-dental-care", phone: true, name: "Sunrise Dental Care", trade: "Dental clinic", place: "Malolos, Bulacan", board: "bg-dawn-50 text-night-950" },
 ];
 
 /** A bare listing on one side, the site we made from it on the other, and a handle to drag between them. */
@@ -284,7 +284,7 @@ export function SampleReveal() {
             setDragged(90); // back to the bare listing, then it sweeps across again
             window.setTimeout(() => setDragged(null), 80);
           }}
-            className={cx("gw-press rounded-xl px-4 py-3 text-left", sample.board, i === picked ? "ring-2 ring-mango-400 ring-offset-2 ring-offset-night-900" : "opacity-75 hover:opacity-100")}>
+            className={cx("gw-press rounded-xl px-4 py-3 text-left", sample.board, i === picked ? "ring-2 ring-mango-400 ring-offset-2 ring-offset-night-900" : "ring-1 ring-white/10")}>
             <span className="block font-display text-lg font-bold leading-tight tracking-[-0.01em]">{sample.name}</span>
             <span className="mt-0.5 block text-sm">{sample.trade} in {sample.place}</span>
           </button>
@@ -306,7 +306,7 @@ export function SampleReveal() {
             {[["Name", s.name], ["Type", s.trade], ["Town", s.place], ["Website", "None"]].map(([term, value]) => (
               <div key={term}>
                 <dt className="text-sm text-[#575757] sm:text-base">{term}</dt>
-                <dd className={cx("font-semibold", value === "None" && "text-brand-600")}>{value}</dd>
+                <dd className="font-semibold">{value}</dd>
               </div>
             ))}
           </dl>

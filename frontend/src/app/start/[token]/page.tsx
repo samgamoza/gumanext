@@ -212,7 +212,7 @@ export default function StartPage() {
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 text-sm text-stone-600">
               <span className="truncate">Preview of your website</span>
               <a href={info.preview_url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-sm font-medium text-brand-700 hover:underline">
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-sm font-medium text-brand-700 underline underline-offset-2">
                 Open full size
                 <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
                   <path d="M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.5 3.5 7.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
