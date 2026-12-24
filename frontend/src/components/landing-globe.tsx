@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 
 /**
  * The hero's background: a dotted globe that sways slowly around the Philippines, where the product starts, picked
- * out in mango. Lights travel in and land on towns. It sits behind text, so it is dimmed there (.gw-globe) and
- * carries no words of its own.
+ * out in a finer grid. Lights travel in and land on towns. It carries no words of its own, and it sits behind some, so
+ * its dots get smaller there. They shrink and never fade: see-through yellow over black is brown.
  *
  * The coastlines are rough outlines drawn by hand for this page, enough to read as the continents in dots; they are
  * not survey data. Drawn on a canvas; it only animates while it is on screen, and with reduced motion it draws one
@@ -142,14 +142,13 @@ export function LandingGlobe() {
       const lon0 = (HOME_LON - (still ? 0 : SWAY * Math.sin(((now - began) / 1000 / SWAY_SECONDS) * Math.PI * 2))) * RAD;
       lastLon = lon0;
       ctx!.clearRect(0, 0, width, height);
-      // On a small screen the words sit on the globe, so it is dimmed; the islands stay solid (faded yellow is brown).
-      const dim = width >= 1024 ? 1 : 0.45;
+      const wide = width >= 1024;
+      const clamp = (v: number) => Math.max(0, Math.min(1, v));
 
       // The glow of the lit side.
       const glow = ctx!.createRadialGradient(cx, cy - radius * 0.86, radius * 0.05, cx, cy - radius * 0.5, radius * 0.72);
-      glow.addColorStop(0, `rgba(0, 98, 255, ${0.5 * dim})`);
-      glow.addColorStop(0.55, `rgba(0, 80, 210, ${0.2 * dim})`);
-      glow.addColorStop(1, "rgba(0, 80, 210, 0)");
+      glow.addColorStop(0, `rgba(255, 255, 255, ${wide ? 0.13 : 0.06})`);
+      glow.addColorStop(1, "rgba(255, 255, 255, 0)");
       ctx!.fillStyle = glow;
       ctx!.beginPath(); ctx!.arc(cx, cy, radius, 0, Math.PI * 2); ctx!.fill();
 
@@ -157,10 +156,12 @@ export function LandingGlobe() {
       for (const dot of dots) {
         const p = project(dot, lon0);
         if (p.depth <= 0.04 || p.y > height + 4 || p.x < -4 || p.x > width + 4) continue;
-        const edge = Math.min(1, p.depth * 2.2); // fade toward the limb
-        if (dot.kind === 2) { ctx!.fillStyle = "#f7cf6a"; ctx!.fillRect(p.x - land / 2, p.y - land / 2, land, land); }
-        else if (dot.kind === 1) { ctx!.fillStyle = `rgba(120, 180, 255, ${0.95 * edge * dim})`; ctx!.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
-        else { ctx!.fillStyle = `rgba(80, 150, 245, ${0.34 * edge * dim})`; ctx!.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
+        // How lit a dot is: less toward the limb, the section's edges and the words.
+        const words = wide ? 0.3 + 0.7 * clamp((p.x / width - 0.42) / 0.2) : 0.4;
+        const lit = Math.min(1, p.depth * 2.2) * clamp((height - p.y) / 130) * clamp(p.y / 60) * words;
+        if (dot.kind === 2) { if (p.y > height - 60) continue; ctx!.fillStyle = "#f7cf6a"; ctx!.fillRect(p.x - land / 2, p.y - land / 2, land, land); }
+        else if (dot.kind === 1) { const s = 3 * lit; if (s < 0.7) continue; ctx!.fillStyle = "#f1b93b"; ctx!.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
+        else { ctx!.fillStyle = `rgba(255, 255, 255, ${0.28 * lit})`; ctx!.fillRect(p.x - 0.8, p.y - 0.8, 1.6, 1.6); }
       }
 
       for (const [town, at] of landed) {
@@ -229,7 +230,7 @@ export function LandingGlobe() {
   }, []);
 
   return (
-    <div ref={wrap} aria-hidden="true" className="gw-globe pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22.5rem] lg:h-full">
+    <div ref={wrap} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[22.5rem] lg:h-full">
       <canvas ref={canvas} className="absolute inset-0 size-full" />
     </div>
   );

@@ -14,12 +14,8 @@ colors:
   dawn-400: "#949494"
   mango-400: "#f1b93b"
   mango-300: "#f7cf6a"
-  blue-50: "#eef5ff"
-  blue-100: "#d3e4ff"
-  blue-500: "#1a6dff"
-  blue-600: "#0057d9"
-  blue-700: "#0046b0"
-  blue-900: "#002a6b"
+  yellow-50: "#fff6d0"
+  yellow-100: "#ffe38a"
   day: "#f1f1f1"
 typography:
   display:
@@ -123,34 +119,33 @@ components:
 
 **Creative North Star: "The Night Route"**
 
-The page is a night street seen from far above, with one country lit. The ground is true black, balanced by light gray bands, the type is white, and a single mango yellow marks the offer and the action that claims it. Behind the hero a dotted globe sways slowly around the Philippines in a blue glow, dim enough to read over. Beside the headline stands one phone, where a text arrives and its link opens into a real generated site.
+The page is a night street seen from far above, with one country lit. The ground is true black, balanced by light gray bands, the type is white, and a single mango yellow marks the offer and the action that claims it. Behind the hero a dotted globe of solid yellow dots sways slowly around the Philippines, its dots small enough to read over. Beside the headline stands one phone, where a text arrives and its link opens into a real generated site.
 
 Sequence is carried by a route line with four stops, the way a jeepney route is read: a thin track, ringed stops, and one mango dot that moves along it. Everything the page claims is shown as the thing itself (the address field, the SMS bubble, the six-digit code, the inbox, the editable headline) and every one of those is labelled as a sample.
 
 **Key Characteristics:**
 - True black bands alternate with light gray ones. The hero is always black.
-- One accent, mango, for the primary action, the current position and the Philippines on the globe.
+- One accent, mango, for the primary action, the current position and the globe.
 - No large bright surface: a full mango board was tried in the hero and was hard on the eyes.
-- Blue is the globe, its glow and the depicted sites. Everything else that isn't mango is black, white or gray.
+- Everything that isn't mango is black, white or gray.
 - A black capsule with a hairline ring carries the light-lettered logo and navigation.
 - Bricolage Grotesque for headings, names and prices; the system sans for everything read at length.
 - Panels are separated by a tonal step and a hairline ring, not by shadow.
 
 ## Colors
 
-**The whole product uses four colours: black, blue, white and yellow, with grays between black and white.** No brown, purple, green or red anywhere, the landing page, claim pages, sign-in, portal and staff console included. `@theme` in `globals.css` redefines Tailwind's own scales (`stone`, `amber`, `red`, `sky`, `ok`, `brand`), so using one of them can't bring another hue in. The only other colours on screen belong to customers' own sites and brand kits.
+**The whole product uses three colours: black, white and yellow, with grays between black and white.** No blue, brown, purple, green or red anywhere, the landing page, claim pages, sign-in, portal and staff console included. `@theme` in `globals.css` redefines Tailwind's own scales (`stone`, `amber`, `red`, and `sky` switched off) and holds `brand`, so using one of them can't bring another hue in. The only other colours on screen belong to customers' own sites and brand kits.
 
 ### Primary
-- **Mango** (`mango-400`, #f1b93b): the fill of the main button, the Philippines on the globe, action links and plan prices on black, the focus ring on black, the route dot and reached stops, the picked trade.
+- **Mango** (`mango-400`, #f1b93b): the fill of the main button on every page, the globe's land, action links and plan prices on black, the focus ring on black, the route dot and reached stops, the picked trade.
 - **Mango Light** (`mango-300`, #f7cf6a): hover fill of the mango button and the form hint text.
 
-### Blue
-- **Blue** (`brand-600`, #0057d9; hover `brand-700`, #0046b0): links, selection, focus and buttons outside the landing page; 6:1 with white.
-- **Deep Blue** (`brand-900`, #002a6b) and **Bright Blue** (`brand-500`, #1a6dff): depicted sites, the jeepney's stripes, progress bars, the globe.
-- **Pale Blue** (`brand-50`, `brand-100`): reassurance and "saved" notices, selected rows.
+### On white
+- **Black** (`brand-600`, `brand-700`, `ink`, #111): links (always underlined), ticks, tabs, progress bars, chart columns and focus rings. Yellow can't be read or seen as a thin mark on white (1.7:1), so there it is only ever a fill with black on it.
+- **Pale Yellow** (`brand-50`, #fff6d0; edge `brand-100`, #ffe38a): reassurance panels, selected rows, the current menu item.
 
 ### States
-Success is blue on pale blue, a note is blue on white, a warning is black on pale yellow, and an error is black on light gray inside a black border. Colour never carries the meaning alone: every state says it in words.
+Success is white on black, a note is black on white with a gray edge, a warning is black on pale yellow, and an error is black on light gray inside a black border. Colour never carries the meaning alone: every state says it in words.
 
 ### On black (`.gw-landing`, and `.gw-night` for a dark object on a light band)
 - **Night Ground and Night Deep** (`night-900`, `night-950`, #000): the page, the footer, the phone bezel, text on mango and on white.
@@ -181,7 +176,7 @@ The private claim page, claim by address, verification and "Get a free website" 
 - **Type** black (#111), then #404040, #525252 and #666 (5.3:1 on the page, the lightest allowed for text). Control borders #8a8a8a.
 - **Size** nothing under 14px (`--text-xs` is remapped) and nothing tappable under 44px; a link inside a sentence gets its height from vertical padding.
 - **Mango** fills the one main action on each screen and nothing else. A second action is Night Ground with Dawn text (get-started) or a white button with a hairline.
-- **Selection, links, the owner's chat bubble** Blue.
+- **Links, selected edges, the owner's chat bubble** Black. **Selected choice** pale yellow.
 - **Focus** a 2px Night Ground outline with a 2px mango band inside it. Mango alone is 1.7:1 on Dawn and can't be seen.
 
 ## Typography
@@ -238,7 +233,7 @@ Borders are hairlines: white at 10% for rings and dividers on night, night at 10
 - **Quiet button:** used for "Try again": 44px high, 8px radius, mango text, a white 15% ring, hover fill white at 5%.
 
 ### Globe (hero background)
-A canvas behind the hero, decoration only: hidden from screen readers and carrying no words. It sways 7 degrees either side of the Philippines over 80s, so the islands never leave, and lights land on Asian towns every few seconds. Its glow runs from rgb(0 98 255 / 0.5) through rgb(0 80 210 / 0.2) to nothing (no red in it, or it reads as purple); land dots are light blue and sea dots a fainter blue. From 1024px it fills the hero, at 22% strength behind the words and full strength beside them; below that it sits behind the headline at 45%, with the islands kept solid. It fades out at its lower edge, rests while off screen, and is one still frame under reduced motion.
+A canvas behind the hero, decoration only: hidden from screen readers and carrying no words. It sways 7 degrees either side of the Philippines over 80s, so the islands never leave, and lights land on Asian towns every few seconds. Land is solid mango dots, sea is faint white ones, over a faint white glow. Dots get smaller, never see-through, toward the edges, on a phone and behind the words. It animates only while on screen; with reduced motion it draws one still frame.
 
 ### Address field
 The signature input: a 56px Dawn field with 12px radius holding the typed name and a fixed `.gumanext.dev` suffix in Night Line. A label in Dawn Soft sits above it. Focus draws a 2px mango border around the whole field. An empty submit shows a hint below in Mango Light with `role="alert"`. On phones the mango button stacks under the field; from 640px it sits beside it.
@@ -292,7 +287,7 @@ Movement is gated behind `prefers-reduced-motion: no-preference`; without it eve
 - **Do** gate every animation behind `prefers-reduced-motion: no-preference` and leave a complete resting state.
 
 ### Don't:
-- **Don't** add a colour outside black, blue, white and yellow, or fade yellow over black.
+- **Don't** add a colour outside black, white and yellow, or fade yellow over black.
 - **Don't** place the dark-lettered wordmark straight on black.
 - **Don't** put a large light surface in the hero, or mango text on a light band.
 - **Don't** put a shadow on a panel that sits in the page; shadows belong to the phone and the trade builder's sample site.

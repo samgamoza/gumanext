@@ -31,8 +31,8 @@ function useCopy(text: string | null | undefined, onCopied?: () => void) {
 
 function CheckIcon({ done }: { done: boolean }) {
   return done ? (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0 text-ok-700">
-      <circle cx="10" cy="10" r="9" className="fill-ok-50 stroke-ok-500" strokeWidth="1.5" />
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 shrink-0 text-white">
+      <circle cx="10" cy="10" r="9" className="fill-ink stroke-ink" strokeWidth="1.5" />
       <path d="m6.5 10.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ) : (
@@ -83,7 +83,7 @@ export function FirstSteps({ dashboard, media }: { dashboard: CustomerDashboard;
             {/* A single ratio against its limit: a meter, same hue for track and fill. */}
             <div role="meter" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={doneCount}
               aria-label="First steps done" className="h-1.5 w-32 overflow-hidden rounded-full bg-brand-100">
-              <div className="h-full rounded-full bg-brand-500" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-brand-600" style={{ width: `${(doneCount / steps.length) * 100}%` }} />
             </div>
             <span className="text-sm tabular-nums text-stone-600">{doneCount} of {steps.length} done</span>
           </div>
@@ -162,7 +162,7 @@ export function Reach({ dashboard }: { dashboard: CustomerDashboard }) {
             <span aria-live="polite" className="sr-only">{copied ? "Website link copied" : ""}</span>
           </div>
         ) : (
-          <DailyColumns data={series} label="Visits" mark="brand-500" />
+          <DailyColumns data={series} label="Visits" />
         )}
       </Card>
     </section>

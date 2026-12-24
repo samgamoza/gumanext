@@ -85,7 +85,7 @@ function RunProgress({ run, onCancel, busy }: { run: DiscoveryRun; onCancel?: ()
         )}
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
       </div>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
         <div><dt className="text-xs text-stone-500">Queries</dt><dd className="tabular-nums">{done} / {p.queries_planned ?? 0}</dd></div>
