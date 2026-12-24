@@ -7,7 +7,6 @@ import { preload } from "react-dom";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { WhyThisSite } from "@/components/claim-trust";
 import { PrivateLink } from "@/components/private-link";
-import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, cx } from "@/components/ui";
@@ -35,7 +34,7 @@ function ClaimFlow() {
   }, [subdomain, attempt]);
 
   return (
-    <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-xl px-5 py-10")}>
+    <div className="theme-gn theme-claim mx-auto max-w-xl px-5 py-10">
       <BrandLogo />
       <main>
       {loadError && (
@@ -43,8 +42,8 @@ function ClaimFlow() {
           <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
           {!loadError.retry && (
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
-              <a href="/get-started" className="inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2">Ask us to make a website</a>
-              <a href="/" className="inline-flex min-h-11 items-center text-brand-700 underline underline-offset-2">Back to the home page</a>
+              <a href="/get-started" className="inline-flex min-h-11 items-center text-ube-700 underline underline-offset-2">Ask us to make a website</a>
+              <a href="/" className="inline-flex min-h-11 items-center text-ube-700 underline underline-offset-2">Back to the home page</a>
             </div>
           )}
         </div>
@@ -65,7 +64,7 @@ function ClaimFlow() {
           <p className="mt-2 text-stone-600">
             {[site.city, site.province].filter(Boolean).join(", ")}
             {site.url && (
-              <> · <a className="inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2" href={site.url} target="_blank" rel="noopener">See the website</a></>
+              <> · <a className="inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2" href={site.url} target="_blank" rel="noopener">See the website</a></>
             )}
           </p>
 
@@ -74,7 +73,7 @@ function ClaimFlow() {
           ) : site.is_claimed ? (
             <div className="mt-8 grid gap-3">
               <Alert tone="amber">This website has already been claimed by its owner.</Alert>
-              <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="py-3 font-medium text-brand-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
+              <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="py-3 font-medium text-ube-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
             </div>
           ) : (
             <>

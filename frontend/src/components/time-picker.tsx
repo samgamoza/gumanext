@@ -37,7 +37,7 @@ export function TimePicker({ slotsPath, day: first, min, max, action, busy, auth
         {slots?.length === 0 && <p className="text-sm text-stone-600">Nothing free on this day. Try another one.</p>}
         {slots?.map((s) => (
           <button key={s.start} type="button" aria-pressed={chosen === s.start} onClick={() => setChosen(s.start)}
-            className={`min-h-11 rounded-lg border px-3 text-sm font-medium tabular-nums ${chosen === s.start ? "border-mango-400 bg-mango-400 text-ink" : "border-line bg-white hover:bg-stone-50"}`}>
+            className={`min-h-11 rounded-lg border px-3 text-sm font-medium tabular-nums ${chosen === s.start ? "border-ube-700 bg-ube-700 text-white" : "border-line bg-white hover:bg-stone-50"}`}>
             {s.label}
           </button>
         ))}

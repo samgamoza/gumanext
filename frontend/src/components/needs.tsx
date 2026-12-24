@@ -14,7 +14,7 @@ export function Needs({ needs }: { needs: Need[] }) {
               <p className="font-medium">{n.title}</p>
               <p className="text-stone-600">{n.evidence}</p>
             </div>
-            <Link href={n.href} className="inline-flex h-8 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50 max-sm:h-11">{n.included ? "Open" : "See how it works"}</Link>
+            <Link href={n.href} className="inline-flex h-9 items-center rounded-md border border-ube-200 px-4 text-sm font-semibold text-ube-800 hover:bg-ube-50 max-sm:h-11">{n.included ? "Open" : "See how it works"}</Link>
           </li>
         ))}
       </ul>

@@ -25,7 +25,7 @@ export function FeatureGate({ feature, children }: { feature: string; children: 
   return (
     <Card>
       <div className="grid max-w-xl gap-3 py-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Available on {upsell.label}</p>
+        <p className="text-sm font-semibold text-lamp-700">Available on {upsell.label}</p>
         <h2 className="text-xl font-semibold tracking-tight">{upsell.pitch}</h2>
         <p className="text-sm text-stone-600">
           You&apos;re on the {access.plan} plan. Inquiries are already being saved, so you&apos;ll see your history as soon as you upgrade.

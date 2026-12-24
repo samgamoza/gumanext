@@ -45,7 +45,7 @@ export function TasksTab({ onChange }: { onChange: () => void }) {
                   <Td className="font-medium">{t.title}</Td>
                   <Td className="text-stone-600">{t.business_name ?? "—"}</Td>
                   <Td className="whitespace-nowrap tabular-nums">
-                    {t.phone ? <a className="text-brand-700 underline" href={`tel:+${t.phone}`}>+{t.phone}</a> : "—"}
+                    {t.phone ? <a className="text-ube-700 underline" href={`tel:+${t.phone}`}>+{t.phone}</a> : "—"}
                   </Td>
                   <Td className="whitespace-nowrap">
                     <span className="mr-2 text-xs text-stone-600">{new Date(t.due_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</span>

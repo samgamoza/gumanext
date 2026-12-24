@@ -61,7 +61,7 @@ function JoinForm() {
             autoComplete={invitation.has_account ? "current-password" : "new-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-5 accent-brand-600" /> Show password
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-5 accent-ube-700" /> Show password
         </label>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" busy={busy}>Join and sign in</Button>

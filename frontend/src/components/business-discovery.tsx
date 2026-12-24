@@ -25,7 +25,7 @@ export const EMPTY_DISCOVERY: DiscoveryValue = { category: null, secondary: [], 
 const input =
   "w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-600";
 const quiet =
-  "inline-flex min-h-11 items-center rounded-lg px-2 text-base font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900";
+  "inline-flex min-h-11 items-center rounded-lg px-2 text-base font-medium text-ube-700 underline underline-offset-2 hover:text-ube-900";
 
 function Spinner() {
   return <span aria-hidden="true" className="size-4 rounded-full motion-safe:animate-spin border-2 border-current border-t-transparent" />;
@@ -117,7 +117,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
           <p id={`${describeId}-hint`} className="text-sm text-stone-600">In your own words, English or Filipino. We&apos;ll find the right type.</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button type="button" onClick={analyze} aria-disabled={busy || undefined} aria-busy={busy || undefined}
-              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-night-900 px-5 text-base font-semibold text-dawn-50 hover:bg-night-700 aria-disabled:cursor-progress aria-disabled:opacity-80">
+              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-ube-900 px-5 text-base font-semibold text-white hover:bg-ube-700 aria-disabled:cursor-progress aria-disabled:opacity-80">
               {busy && <Spinner />}{busy ? "Looking…" : result ? "Check again" : "Find my type of business"}
             </button>
             <button type="button" className={quiet} onClick={() => setMode("browse")}>Or choose from a list</button>
@@ -143,8 +143,8 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
             {choices.map((c) => (
               <label key={c.key} className={cx(
                 "flex min-h-12 cursor-pointer items-start gap-3 rounded-xl bg-white px-3.5 py-3 ring-1 transition-shadow",
-                value.category?.key === c.key ? "ring-2 ring-brand-600" : "ring-line hover:ring-stone-600/40")}>
-                <input type="radio" name="discovery-category" className="mt-1 size-4 accent-brand-600"
+                value.category?.key === c.key ? "ring-2 ring-ube-700" : "ring-line hover:ring-stone-600/40")}>
+                <input type="radio" name="discovery-category" className="mt-1 size-4 accent-ube-700"
                   checked={value.category?.key === c.key} onChange={() => pick(c)} />
                 <span>
                   <span className="block font-semibold text-ink">{c.seller_name}</span>
@@ -157,7 +157,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
                 <p className="text-sm font-medium text-ink">It also does:</p>
                 {result.secondary.filter((s) => s.key !== value.category?.key).map((s) => (
                   <label key={s.key} className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-ink">
-                    <input type="checkbox" className="size-4 accent-brand-600" checked={value.secondary.includes(s.key)}
+                    <input type="checkbox" className="size-4 accent-ube-700" checked={value.secondary.includes(s.key)}
                       onChange={(e) => choose(value.category, {
                         secondary: e.target.checked ? [...value.secondary, s.key] : value.secondary.filter((k) => k !== s.key) })} />
                     {s.seller_name}
@@ -191,7 +191,7 @@ function Clarify({ question, busy, onAnswer }: {
   const [reply, setReply] = useState("");
   const id = useId();
   return (
-    <div className="gw-fade grid gap-2.5 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100">
+    <div className="gw-fade grid gap-2.5 rounded-2xl bg-ube-50 p-4 ring-1 ring-ube-100">
       <p id={id} className="text-base font-semibold text-ink">{question.prompt}</p>
       {question.kind === "choice" ? (
         <div role="group" aria-labelledby={id} className="grid gap-2 sm:grid-cols-2">
@@ -208,7 +208,7 @@ function Clarify({ question, busy, onAnswer }: {
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (reply.trim()) onAnswer(question.key, reply.trim()); } }}
             className={cx(input, "h-12")} />
           <button type="button" disabled={busy || !reply.trim()} onClick={() => onAnswer(question.key, reply.trim())}
-            className="gw-press h-12 shrink-0 rounded-xl border border-transparent bg-night-900 px-4 text-base font-semibold text-dawn-50 hover:bg-night-700 disabled:opacity-60">
+            className="gw-press h-12 shrink-0 rounded-xl border border-transparent bg-ube-900 px-4 text-base font-semibold text-white hover:bg-ube-700 disabled:opacity-60">
             Continue
           </button>
         </div>
@@ -314,7 +314,7 @@ function CategoryBrowser({ selected, onPick, onBack }: {
   const option = (c: CategoryBrief, note?: string) => (
     <button type="button" onClick={() => onPick(c)} aria-pressed={selected?.key === c.key}
       className={cx("flex min-h-12 w-full flex-col items-start rounded-xl px-3.5 py-2.5 text-left ring-1 transition-shadow",
-        selected?.key === c.key ? "bg-white ring-2 ring-brand-600" : "bg-white ring-line hover:ring-stone-600/40")}>
+        selected?.key === c.key ? "bg-white ring-2 ring-ube-700" : "bg-white ring-line hover:ring-stone-600/40")}>
       <span className="font-semibold text-ink">{c.seller_name}</span>
       <span className="text-sm text-stone-700">{note ?? c.description}</span>
     </button>

@@ -15,7 +15,7 @@ const KINDS: Record<FollowUp["kind"], { label: string; href?: string; action?: s
   check_in: { label: "It's been quiet for a few days" },
 };
 const SHOWN = 6;
-const link = "inline-flex h-8 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50 max-sm:h-11";
+const link = "gw-press inline-flex h-11 items-center rounded-md bg-ube-700 px-5 text-[0.9375rem] font-semibold text-white hover:bg-ube-800";
 
 function ago(iso: string | null) {
   if (!iso) return "";
@@ -27,12 +27,12 @@ function Item({ f, onSent }: { f: FollowUp; onSent: () => void }) {
   const [writing, setWriting] = useState(false);
   const kind = KINDS[f.kind];
   return (
-    <li className="grid gap-3 py-3.5 text-sm first:pt-0 last:pb-0">
+    <li className="grid gap-3 py-4 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <p className="text-xs text-stone-600">{kind.label}{f.since && ` · ${ago(f.since)}`}{(f.times ?? 1) > 1 && ` · asked ${f.times} times`}</p>
-          <p className="font-medium">{f.title}</p>
-          {f.detail && <p className="text-stone-600">{f.detail}</p>}
+          <p className="text-sm text-stone-700">{kind.label}{f.since && ` · ${ago(f.since)}`}{(f.times ?? 1) > 1 && ` · asked ${f.times} times`}</p>
+          <p className="text-lg font-semibold">{f.title}</p>
+          {f.detail && <p className="text-stone-700">{f.detail}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {kind.href && <Link href={kind.href} className={link}>{kind.action}</Link>}
@@ -61,12 +61,12 @@ export function FollowUps() {
   if (error) return <Alert tone="amber">{error}</Alert>;
   if (!items) return null;
   return (
-    <Card title={items.length ? `Waiting for you (${items.length})` : "Waiting for you"}>
+    <Card waiting={items.length > 0} title={items.length ? `Waiting for you (${items.length})` : "Waiting for you"}>
       {sent && <div className="mb-4"><Alert tone="green">Email sent.</Alert></div>}
       {items.length === 0 ? (
         <p className="text-sm text-stone-600">Nothing right now. New inquiries, bookings to approve and questions from your website show up here.</p>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-lamp-200">
           {(all ? items : items.slice(0, SHOWN)).map((f) => <Item key={`${f.kind}:${f.subject_id}`} f={f} onSent={() => { setSent(true); load(); }} />)}
         </ul>
       )}

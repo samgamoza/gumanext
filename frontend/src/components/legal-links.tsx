@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { LEGAL_REVIEWED_ON } from "@/lib/legal";
 
-const link = "py-3 font-medium text-brand-700 underline underline-offset-2";
+const link = "py-3 font-medium text-ube-700 underline underline-offset-2";
 
 /** Under a form that takes an owner's details. It asks for agreement only once there is approved text to agree to. */
 export function LegalLinks() {

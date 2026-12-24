@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
           </>
         )}
         <p className="mt-6 text-sm">
-          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2">Back to sign in</Link>
+          <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2">Back to sign in</Link>
         </p>
       </main>
     </div>

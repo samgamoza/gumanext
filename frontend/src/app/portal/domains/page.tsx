@@ -13,7 +13,7 @@ const STATUS_TONE = { pending: "amber", verified: "green", failed: "red" } as co
 function Copy({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button className="text-xs font-medium text-brand-700 underline underline-offset-2" onClick={async () => {
+    <button className="text-xs font-medium text-ube-700 underline underline-offset-2" onClick={async () => {
       await navigator.clipboard.writeText(text);
       setDone(true);
       setTimeout(() => setDone(false), 1200);
@@ -81,7 +81,7 @@ function Email({ d, run }: { d: CustomDomainRow; run: (fn: () => Promise<unknown
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <span><span className="font-medium">{a.address}</span> {a.kind === "forward" ? <span className="text-stone-500">→ {a.forward_to.join(", ")}</span> : a.display_name && <span className="text-stone-500">{a.display_name}</span>}</span>
               <span className="flex gap-3">
-                {a.kind === "mailbox" && <button className="text-xs font-medium text-brand-700 underline underline-offset-2" onClick={() => run(async () => setSecret(await api(`${base}/mailboxes/${a.id}/reset-password`, { body: {} })))}>New password</button>}
+                {a.kind === "mailbox" && <button className="text-xs font-medium text-ube-700 underline underline-offset-2" onClick={() => run(async () => setSecret(await api(`${base}/mailboxes/${a.id}/reset-password`, { body: {} })))}>New password</button>}
                 <button className="text-xs text-red-700 hover:underline" onClick={() => run(() => api(`${base}/mailboxes/${a.id}`, { method: "DELETE" }))}>Delete</button>
               </span>
             </li>
@@ -156,10 +156,10 @@ function Domains() {
                 )}
                 {d.status === "verified" && (
                   <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" className="accent-brand-600" checked={d.serve_website}
+                    <input type="checkbox" className="accent-ube-700" checked={d.serve_website}
                       onChange={(e) => run(() => api(`/customer/domains/${d.id}/website`, { method: "PUT", body: { serve_website: e.target.checked } }))} />
                     Show my website at <span className="font-medium">{d.domain}</span>
-                    {d.serve_website && <a className="text-brand-700 underline underline-offset-2" href={`https://${d.domain}`} target="_blank" rel="noreferrer">Open</a>}
+                    {d.serve_website && <a className="text-ube-700 underline underline-offset-2" href={`https://${d.domain}`} target="_blank" rel="noreferrer">Open</a>}
                   </label>
                 )}
                 {d.status === "verified" && <Records records={siteRecords.filter((r) => r.type !== "TXT")} title="Website DNS records" />}

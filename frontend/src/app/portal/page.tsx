@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { FollowUps } from "@/components/follow-ups";
 import { Needs } from "@/components/needs";
 import { usePortalAccess } from "@/components/portal-access";
-import { FirstSteps, Reach } from "@/components/portal-overview";
-import { Alert, Badge, Card, Empty } from "@/components/ui";
+import { FirstSteps, Numbers, ShopHeader, Visits } from "@/components/portal-overview";
+import { Alert, Card, Empty } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
 import type { CustomerDashboard, Insights, Media } from "@/lib/types";
 
@@ -31,41 +31,42 @@ export default function PortalOverview() {
 
   if (error) return <Alert tone="amber">{error}</Alert>;
   if (!dashboard) return null;
-  const site = dashboard.website;
   return (
-    <div className="grid grid-cols-1 gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{dashboard.business.name}</h1>
-          {site?.url && (
-            <a href={site.url} target="_blank" rel="noopener" className="break-all text-sm text-brand-700 underline">{site.url}</a>
-          )}
+    <div className="overflow-hidden rounded-xl border-[6px] border-ube-900 bg-white">
+      <ShopHeader dashboard={dashboard} />
+      {/* Two columns of panes on a wide screen. On a phone they are one list, in the order an owner needs them. */}
+      <div className="lattice flex flex-col lg:grid lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+        <div className="max-lg:contents lg:border-r lg:border-line [&>*]:border-b [&>*]:border-line lg:[&>*:last-child]:border-b-0">
+          <div className="order-1"><FollowUps /></div>
+          <div className="order-4"><Visits dashboard={dashboard} /></div>
+          <div className="order-6">
+          <Card title="Latest messages from your website">
+            {dashboard.recent_leads.length === 0 ? (
+              <Empty>Messages from your website&apos;s contact form will appear here.</Empty>
+            ) : (
+              <ul className="divide-y divide-line">
+                {dashboard.recent_leads.map((l) => (
+                  <li key={l.id} className="py-4">
+                    <div className="flex justify-between gap-4">
+                      <span className="font-medium">{l.name}</span>
+                      <span className="text-stone-500">{new Date(l.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <div className="text-stone-600">{[l.email, l.phone].filter(Boolean).join(" · ")}</div>
+                    <p className="mt-1">{l.message}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          </div>
         </div>
-        {site && <Badge>{site.status}</Badge>}
+        <div className="max-lg:contents [&>*]:border-b [&>*]:border-line [&>*:empty]:hidden">
+          <div className="order-2"><Numbers dashboard={dashboard} /></div>
+          <div className="order-3">{owner && <FirstSteps dashboard={dashboard} media={media} />}</div>
+          {/* unanswered questions are already in the list of who is waiting */}
+          <div className="order-5">{owner && insights && <Needs needs={insights.needs.filter((n) => n.key !== "questions")} />}</div>
+        </div>
       </div>
-      {owner && <FirstSteps dashboard={dashboard} media={media} />}
-      <FollowUps />
-      {/* unanswered questions are already in the list above */}
-      {owner && insights && <Needs needs={insights.needs.filter((n) => n.key !== "questions")} />}
-      <Reach dashboard={dashboard} />
-      <Card title="Latest messages from your website">
-        {dashboard.recent_leads.length === 0 ? (
-          <Empty>Messages from your website&apos;s contact form will appear here.</Empty>
-        ) : (
-          <ul className="divide-y divide-line">
-            {dashboard.recent_leads.map((l) => (
-              <li key={l.id} className="py-3 text-sm">
-                <div className="flex justify-between gap-4">
-                  <span className="font-medium">{l.name}</span>
-                  <span className="text-stone-500">{new Date(l.created_at).toLocaleDateString()}</span>
-                </div>
-                <div className="text-stone-600">{[l.email, l.phone].filter(Boolean).join(" · ")}</div>
-                <p className="mt-1">{l.message}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
     </div>
   );
 }

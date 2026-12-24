@@ -33,9 +33,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const user = useUser();
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[220px_1fr]">
+    <div className="min-h-dvh md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       {/* On desktop the menu scrolls on its own above the account block, so the last items are never covered. */}
-      <aside className="border-b border-line bg-white md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-b-0 md:border-r">
+      <aside className="border-b border-line md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:border-b-0">
         <div className="flex items-center justify-between px-5 py-4 md:block">
           <Logo href="/admin" />
           <Button size="sm" variant="ghost" onClick={staffSignOut} className="md:hidden">Sign out</Button>
@@ -45,8 +45,8 @@ function Shell({ children }: { children: React.ReactNode }) {
             const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
             return (
               <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cx(
-                "whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium",
-                active ? "bg-brand-50 text-brand-900" : "text-stone-600 hover:bg-stone-100 hover:text-ink",
+                "whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium",
+                active ? "bg-ube-900 text-white" : "text-stone-700 hover:bg-white hover:text-ube-900",
               )}>
                 {item.label}
               </Link>
@@ -61,7 +61,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 px-5 py-8 md:px-8">{children}</main>
+      <main className="min-w-0 px-5 py-8 md:pl-4 md:pr-8">{children}</main>
     </div>
   );
 }

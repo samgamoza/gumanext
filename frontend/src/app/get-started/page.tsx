@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { display } from "@/components/landing-font";
 import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/components/business-discovery";
 import { BrandLogo } from "@/components/logo";
 import { LegalLinks } from "@/components/legal-links";
@@ -88,7 +87,7 @@ export default function GetStartedPage() {
   }
 
   return (
-    <div className={cx(display.variable, "theme-gn theme-claim min-h-dvh")}>
+    <div className="theme-gn theme-claim min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
         <BrandLogo />
         <Link prefetch={false} href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-ink">
@@ -116,7 +115,7 @@ export default function GetStartedPage() {
                   ["You get a private link", "Look it over, fix anything, and claim it for free. Nothing goes live until you do."],
                 ].map(([title, body], i) => (
                   <li key={title} className="grid grid-cols-[2.25rem_1fr] gap-3">
-                    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-night-900 font-display text-base font-bold text-dawn-50">
+                    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-ube-900 font-display text-base font-bold text-white">
                       {i + 1}
                     </span>
                     <span>
@@ -218,7 +217,7 @@ export default function GetStartedPage() {
               <p className="mt-3 text-center text-sm text-stone-600">
                 Free. Nothing goes live until you claim it.
               </p>
-              <Link prefetch={false} href="/#find" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-sm font-medium text-brand-700 underline underline-offset-2">Already got a link from us?</Link>
+              <Link prefetch={false} href="/#find" className="mx-auto mt-1 flex min-h-11 w-fit items-center text-sm font-medium text-ube-700 underline underline-offset-2">Already got a link from us?</Link>
               <div className="mt-2 text-center"><LegalLinks /></div>
             </div>
           </form>

@@ -53,12 +53,11 @@ function StaffSignIn() {
   }
 
   return (
-    <div className="theme-gn grid min-h-dvh place-items-center bg-stone-50 px-5 py-10">
+    <div className="theme-gn grid min-h-dvh bg-ube-950 place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
-        <BrandLogo href="/" />
-        <div className="mt-8 rounded-xl border border-line bg-white p-6 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Staff console</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Staff sign-in</h1>
+        <BrandLogo href="/" on="dark" />
+        <div className="mt-8 rounded-lg bg-white p-6">
+          <h1 className="font-display text-2xl font-semibold text-ube-900">Staff sign-in</h1>
           <p className="mt-1 text-sm text-stone-600">For the {BRAND} team. Your activity here is recorded in the activity log.</p>
           <form onSubmit={onSubmit} className="mt-6 grid gap-4">
             <Field label="Work email">
@@ -72,15 +71,15 @@ function StaffSignIn() {
             {ownerAccount && (
               <div role="alert" className="rounded-lg border border-line bg-stone-50 px-3.5 py-3 text-sm text-stone-700">
                 That&apos;s a business owner&apos;s account, which can&apos;t open the staff console.{" "}
-                <Link href="/login" className="font-medium text-brand-700 underline underline-offset-2">Sign in to manage your website</Link>
+                <Link href="/login" className="font-medium text-ube-700 underline underline-offset-2">Sign in to manage your website</Link>
               </div>
             )}
             <Button type="submit" busy={busy}>Sign in to the console</Button>
           </form>
         </div>
-        <p className="mt-6 text-sm text-stone-600">
+        <p className="mt-6 text-sm text-ube-100">
           Own a business on {BRAND}?{" "}
-          <Link href="/login" className="font-medium text-brand-700 underline underline-offset-2">Sign in here</Link>
+          <Link href="/login" className="font-medium text-white underline underline-offset-2 focus-visible:outline-lamp-200!">Sign in here</Link>
         </p>
       </div>
     </div>

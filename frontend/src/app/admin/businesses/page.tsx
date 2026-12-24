@@ -51,7 +51,7 @@ function ContactsPanel({ business, canEnrich }: { business: Business; canEnrich:
                 <div>{c.source.replaceAll("_", " ")}</div>
                 {c.source_ref && (
                   c.source_ref.startsWith("https://") || c.source_ref.startsWith("http://")
-                    ? <a href={c.source_ref} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-brand-700 underline">{c.source_ref}</a>
+                    ? <a href={c.source_ref} target="_blank" rel="noopener noreferrer nofollow" className="break-all text-ube-700 underline">{c.source_ref}</a>
                     : <div className="break-all font-mono text-stone-500">{c.source_ref}</div>
                 )}
               </Td>
@@ -174,7 +174,7 @@ export default function BusinessesPage() {
             {["discovered", "scored", "profiled", "generated", "published", "claimed", "archived"].map((s) => <option key={s}>{s}</option>)}
           </Select>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" className="accent-brand-600" checked={filters.candidate}
+            <input type="checkbox" className="accent-ube-700" checked={filters.candidate}
               onChange={(e) => { setPage(1); setFilters({ ...filters, candidate: e.target.checked }); }} />
             Generate candidates only
           </label>

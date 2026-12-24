@@ -94,7 +94,7 @@ export default function TaxonomyPage() {
                     <button onClick={() => setSelected(n.key)} aria-current={selected === n.key}
                       style={{ paddingLeft: `${0.5 + (q ? 0 : depth(n)) * 1}rem` }}
                       className={cx("flex w-full items-center justify-between gap-2 rounded-md py-1.5 pr-2 text-left text-sm",
-                        selected === n.key ? "bg-brand-50 text-brand-900" : "hover:bg-stone-50", !n.is_active && "text-stone-500 line-through")}>
+                        selected === n.key ? "bg-ube-50 text-ube-900" : "hover:bg-stone-50", !n.is_active && "text-stone-500 line-through")}>
                       <span className="truncate">{n.seller_name}</span>
                       <span className="shrink-0 text-xs text-stone-500">{n.businesses || ""}</span>
                     </button>

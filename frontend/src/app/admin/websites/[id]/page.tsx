@@ -87,14 +87,14 @@ export default function WebsiteDetailPage() {
   }, [id]);
   useEffect(load, [load]);
 
-  if (failed) return <Empty>This website could not be loaded. <Link className="text-brand-700 underline" href="/admin/websites">Back to websites</Link></Empty>;
+  if (failed) return <Empty>This website could not be loaded. <Link className="text-ube-700 underline" href="/admin/websites">Back to websites</Link></Empty>;
   if (!site || !blocks) return <Empty>Loading…</Empty>;
   const live = site.status === "published";
   const issues = site.quality_report?.issues ?? [];
   return (
     <>
       <PageHeader title={site.subdomain} description={live ? "Live. Saving a section updates the public site." : "Not live. Changes stay private until the site is published or claimed."}
-        actions={<Link href="/admin/websites" className="text-sm text-brand-700 underline">All websites</Link>} />
+        actions={<Link href="/admin/websites" className="text-sm text-ube-700 underline">All websites</Link>} />
       {notice && <div className="mb-4"><Alert tone="green">{notice}</Alert></div>}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Card title="State">
@@ -102,7 +102,7 @@ export default function WebsiteDetailPage() {
             <Badge>{site.status}</Badge>
             {site.is_claimed && <Badge tone="green">claimed</Badge>}
             <span className="text-sm text-stone-600">Version {site.version}</span>
-            {live && site.url && <a href={site.url} target="_blank" rel="noopener" className="text-sm text-brand-700 underline">Open the live site</a>}
+            {live && site.url && <a href={site.url} target="_blank" rel="noopener" className="text-sm text-ube-700 underline">Open the live site</a>}
           </div>
           <div className="mt-4 flex items-center gap-3 text-sm"><span className="text-stone-600">Quality</span><ScoreBar value={site.quality_score} /></div>
           {issues.length > 0 && <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm text-stone-600">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
@@ -110,7 +110,7 @@ export default function WebsiteDetailPage() {
         <Card title="Search listing">
           {seo ? (
             <div className="space-y-2 text-sm">
-              <div className="font-medium text-brand-900">{seo.page_title}</div>
+              <div className="font-medium text-ube-900">{seo.page_title}</div>
               <p className="text-stone-600">{seo.meta_description}</p>
               <div className="flex items-center gap-3"><span className="text-stone-600">SEO score</span><ScoreBar value={seo.seo_score} /></div>
               <p className="text-xs text-stone-500">{[...seo.keywords, ...seo.local_keywords].slice(0, 12).join(" · ")}</p>

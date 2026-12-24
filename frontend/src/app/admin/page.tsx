@@ -70,7 +70,7 @@ export default function OverviewPage() {
           {METRICS.map((m) => (
             <button key={m[0]} role="tab" aria-selected={metric[0] === m[0]} onClick={() => setMetric(m)}
               className={cx("rounded-md px-2 py-1 text-xs font-medium",
-                metric[0] === m[0] ? "bg-brand-50 text-brand-900" : "text-stone-500 hover:text-ink")}>
+                metric[0] === m[0] ? "bg-ube-50 text-ube-900" : "text-stone-500 hover:text-ink")}>
               {m[1]}
             </button>
           ))}
@@ -88,7 +88,7 @@ export default function OverviewPage() {
                 <div key={key} className="grid grid-cols-[140px_1fr_56px] items-center gap-3 text-sm">
                   <span className="text-stone-600">{label}</span>
                   <div className="h-2.5 overflow-hidden rounded-full bg-stone-100">
-                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${(value / funnelMax) * 100}%` }} />
+                    <div className="h-full rounded-full bg-ube-700" style={{ width: `${(value / funnelMax) * 100}%` }} />
                   </div>
                   <span className="text-right tabular-nums">{value}</span>
                 </div>

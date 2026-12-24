@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { LEGAL_ADDRESS, LEGAL_CONTACT, LEGAL_NAME, LEGAL_REVIEWED_ON } from "@/lib/legal";
 
 /** The privacy notice and the terms: one readable column in the light theme of the claim pages. */
 export function LegalPage({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
   return (
-    <div className={`${display.variable} theme-gn theme-claim mx-auto max-w-2xl px-5 pb-20 pt-6`}>
+    <div className="theme-gn theme-claim mx-auto max-w-2xl px-5 pb-20 pt-6">
       <BrandLogo />
       <main className="mt-8">
         <h1 className="text-balance font-display text-4xl font-bold tracking-[-0.02em]">{title}</h1>

@@ -41,7 +41,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
   return (
     <Card title="Booking settings" actions={
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" className="accent-brand-600" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
+        <input type="checkbox" className="accent-ube-700" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
         Online booking {s.enabled ? "on" : "off"}
       </label>
     }>
@@ -76,15 +76,15 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
                 <div key={key} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-sm sm:grid-cols-[110px_auto_minmax(0,1fr)]">
                   <span>{label}</span>
                   <label className="flex items-center gap-1.5 text-stone-600">
-                    <input type="checkbox" className="accent-brand-600" checked={Boolean(window)}
+                    <input type="checkbox" className="accent-ube-700" checked={Boolean(window)}
                       onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: e.target.checked ? [["09:00", "17:00"]] : [] } })} />
                     Open
                   </label>
                   {window ? (
                     <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-                      <Input type="time" className="min-w-0 flex-1 sm:w-32 sm:flex-none" value={window[0]} onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: [[e.target.value, window[1]]] } })} />
+                      <Input type="time" className="min-w-0 flex-1 sm:w-36 sm:flex-none" value={window[0]} onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: [[e.target.value, window[1]]] } })} />
                       <span className="text-stone-500">to</span>
-                      <Input type="time" className="min-w-0 flex-1 sm:w-32 sm:flex-none" value={window[1]} onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: [[window[0], e.target.value]] } })} />
+                      <Input type="time" className="min-w-0 flex-1 sm:w-36 sm:flex-none" value={window[1]} onChange={(e) => setS({ ...s, weekly_hours: { ...s.weekly_hours, [key]: [[window[0], e.target.value]] } })} />
                     </div>
                   ) : <span className="col-span-2 text-stone-500 sm:col-span-1">Closed</span>}
                 </div>
@@ -210,7 +210,7 @@ function Bookings() {
           <Alert tone="amber">Online booking is off. {owner ? "Set your services and hours below, then turn it on." : "The owner can turn it on."}</Alert>
         )}
         {appointments && settings && lists.filter((l) => l.items.length > 0 || l.empty).map((l) => (
-          <Card key={l.title} title={l.items.length ? `${l.title} (${l.items.length})` : l.title}>
+          <Card key={l.title} waiting={l.title === "Waiting for your approval"} title={l.items.length ? `${l.title} (${l.items.length})` : l.title}>
             {l.items.length === 0 ? <Empty>{l.empty}</Empty>
               : <ul className="divide-y divide-line">{l.items.map((a) => <AppointmentRow key={a.id} a={a} timeZone={settings.timezone} onChanged={load} />)}</ul>}
           </Card>

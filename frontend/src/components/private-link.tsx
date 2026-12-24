@@ -9,7 +9,7 @@ import { api, problemMessage } from "@/lib/api";
 import type { PrivateLinkSent, PublicSiteInfo } from "@/lib/types";
 
 // The padding is hit area only: it makes a link inside a sentence tall enough for a thumb without moving the text.
-const inlineLink = "py-3 font-medium text-brand-700 underline underline-offset-2";
+const inlineLink = "py-3 font-medium text-ube-700 underline underline-offset-2";
 
 /**
  * What an owner sees when "Find my website" finds a website nobody has claimed yet.
@@ -49,7 +49,7 @@ export function PrivateLink({ site }: { site: PublicSiteInfo }) {
           We have none on record that we may use.
         </p>
         <p className="mt-4 text-base">
-          <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2">
+          <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2">
             Tell us about your business and we&apos;ll send you a link
           </Link>
         </p>

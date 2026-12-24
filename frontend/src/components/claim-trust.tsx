@@ -28,18 +28,18 @@ export function WhyThisSite({ expiresAt, published = false, subdomain }: { expir
       ];
 
   return (
-    <section aria-label="What you should know" className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-4 text-brand-900">
+    <section aria-label="What you should know" className="rounded-xl border border-ube-100 bg-ube-50 px-4 py-4 text-ube-900">
       <ul className="grid gap-2.5 text-sm leading-relaxed">
         {points.map(([lead, rest]) => (
           <li key={lead} className="flex gap-2.5">
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="mt-1 size-4 shrink-0 text-brand-600">
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="mt-1 size-4 shrink-0 text-ube-700">
               <path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span><strong className="font-semibold">{lead}</strong> {rest}</span>
           </li>
         ))}
       </ul>
-      <details className="group mt-3 border-t border-brand-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
+      <details className="group mt-3 border-t border-ube-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
           <span>Who is {BRAND}, and why me?</span>
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
@@ -85,7 +85,7 @@ function RemovalRequest({ subdomain }: { subdomain: string }) {
   }
 
   return (
-    <details className="group mt-1 border-t border-brand-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
+    <details className="group mt-1 border-t border-ube-100 pt-3 text-sm [&_summary::-webkit-details-marker]:hidden">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium">
         <span>Not your business, or want it taken down?</span>
         <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 transition-transform duration-200 ease-(--ease-out-expo) group-open:rotate-180">
@@ -108,7 +108,7 @@ function RemovalRequest({ subdomain }: { subdomain: string }) {
           </label>
           {error && <Alert>{error}</Alert>}
           <button type="submit" disabled={state === "busy"} aria-busy={state === "busy"}
-            className="gw-press inline-flex min-h-12 items-center justify-center rounded-xl border border-brand-600 bg-white px-5 text-base font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60">
+            className="gw-press inline-flex min-h-12 items-center justify-center rounded-xl border border-ube-700 bg-white px-5 text-base font-semibold text-ube-700 hover:bg-ube-50 disabled:opacity-60">
             {state === "busy" ? "Sending your request…" : "Ask to take it down"}
           </button>
         </form>

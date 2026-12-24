@@ -32,7 +32,7 @@ export function AssistantUsage() {
           <strong>{u.answered}</strong> of <strong>{u.limit}</strong> free conversations answered.
         </p>
         <div className="h-2 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={u.answered} aria-valuemin={0} aria-valuemax={u.limit} aria-label="Free conversations used this month">
-          <div className={`h-full ${used ? "bg-amber-500" : "bg-brand-600"}`} style={{ width: `${pct}%` }} />
+          <div className={`h-full ${used ? "bg-amber-500" : "bg-ube-700"}`} style={{ width: `${pct}%` }} />
         </div>
         {used && (
           <Alert tone="amber">

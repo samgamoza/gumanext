@@ -74,7 +74,7 @@ export default function PhotoLibraryPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-stone-500">
+              <tr className="border-b border-line text-left text-xs text-stone-500">
                 <th className="px-5 py-2.5 font-medium">Industry</th>
                 <th className="px-3 py-2.5 font-medium">Approved</th>
                 <th className="px-3 py-2.5 font-medium">Waiting</th>
@@ -107,7 +107,7 @@ export default function PhotoLibraryPage() {
           {TABS.map((t) => (
             <button key={t.value} role="tab" aria-selected={tab === t.value} onClick={() => setTab(t.value)} className={cx(
               "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium",
-              tab === t.value ? "border-brand-600 text-ink" : "border-transparent text-stone-500 hover:text-ink",
+              tab === t.value ? "border-ube-700 text-ink" : "border-transparent text-stone-500 hover:text-ink",
             )}>{t.label}</button>
           ))}
         </div>

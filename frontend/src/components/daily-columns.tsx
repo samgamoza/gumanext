@@ -7,7 +7,7 @@ import { useState } from "react";
  * (the caller's title names the series), <=24px columns with a 4px rounded data-end, hairline grid,
  * whole-band hover targets with a tooltip, and a table view so values are never chart-only.
  */
-export function DailyColumns({ data, label }: { data: { day: string; value: number }[]; label: string }) {
+export function DailyColumns({ data, label, total: showTotal = true }: { data: { day: string; value: number }[]; label: string; total?: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const [asTable, setAsTable] = useState(false);
   const max = Math.max(1, ...data.map((d) => d.value));
@@ -25,7 +25,7 @@ export function DailyColumns({ data, label }: { data: { day: string; value: numb
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-4">
         <div className="text-sm text-stone-600">
-          <span className="text-2xl font-semibold tabular-nums text-ink">{total}</span> {label.toLowerCase()} in {data.length} days
+          {showTotal ? <><span className="text-2xl font-semibold tabular-nums text-ink">{total}</span> {label.toLowerCase()} in {data.length} days</> : `${label} per day`}
         </div>
         <button onClick={() => setAsTable((v) => !v)} className="-mr-2 inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-ink max-sm:min-h-11">
           {asTable ? "View as chart" : "View as table"}
@@ -34,7 +34,7 @@ export function DailyColumns({ data, label }: { data: { day: string; value: numb
       {asTable ? (
         <div className="max-h-56 overflow-y-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-left text-xs uppercase tracking-wide text-stone-500"><th className="py-1.5">Day</th><th className="py-1.5 text-right">{label}</th></tr></thead>
+            <thead><tr className="text-left text-xs text-stone-500"><th className="py-1.5">Day</th><th className="py-1.5 text-right">{label}</th></tr></thead>
             <tbody className="divide-y divide-line">
               {data.map((d) => <tr key={d.day}><td className="py-1.5">{fmtDay(d.day)}</td><td className="py-1.5 text-right tabular-nums">{d.value}</td></tr>)}
             </tbody>
@@ -45,7 +45,7 @@ export function DailyColumns({ data, label }: { data: { day: string; value: numb
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${label} per day`} onMouseLeave={() => setHover(null)}>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={left} x2={W} y1={y(t)} y2={y(t)} stroke="#e4e4e4" strokeWidth={1} />
+                <line x1={left} x2={W} y1={y(t)} y2={y(t)} stroke="#dad6e4" strokeWidth={1} />
                 <text x={left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-stone-500 text-[10px]">{t}</text>
               </g>
             ))}
@@ -59,7 +59,7 @@ export function DailyColumns({ data, label }: { data: { day: string; value: numb
                   {d.value > 0 && (
                     <path
                       d={`M${x},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${colW - 2 * r} q${r},0 ${r},${r} v${h - r} z`}
-                      className={hover === null || hover === i ? "fill-brand-600" : "fill-brand-600/40"}
+                      className={hover === null || hover === i ? "fill-ube-700" : "fill-ube-700/40"}
                     />
                   )}
                   {/* weekly ticks + both ends; drop a weekly tick that would crowd the end label */}
