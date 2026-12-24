@@ -3,6 +3,7 @@ import { expect, test } from "../fixtures";
 import { API_URL } from "../support/stack";
 
 const PAGES: [link: string, heading: string][] = [
+  ["Company metrics", "Company metrics"],
   ["Discovery", "Discovery"],
   ["Businesses", "Businesses"],
   ["Websites", "Websites"],

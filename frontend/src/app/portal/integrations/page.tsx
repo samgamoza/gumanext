@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
+import { OwnerOnly } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Table, Td } from "@/components/ui";
 import { API_URL, ApiError, api } from "@/lib/api";
 import type { ApiKey, Delivery, Webhook } from "@/lib/types";
@@ -141,12 +142,12 @@ function Webhooks() {
 
 export default function IntegrationsPage() {
   return (
-    <FeatureGate feature="integrations">
+    <OwnerOnly><FeatureGate feature="integrations">
       <PageHeader title="Integrations" description={`Connect ${BRAND} to Guma One and your other tools.`} />
       <div className="grid grid-cols-1 gap-6">
         <ApiKeys />
         <Webhooks />
       </div>
-    </FeatureGate>
+    </FeatureGate></OwnerOnly>
   );
 }

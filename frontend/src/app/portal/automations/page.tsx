@@ -3,19 +3,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
+import { OwnerOnly } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, Empty } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { Automation, AutomationRun, Preset } from "@/lib/types";
 import { BRAND } from "@/lib/brand";
 
 const TRIGGER_LABEL: Record<string, string> = {
-  lead_captured: "When a new lead comes in",
-  lead_became_hot: "When a lead becomes hot",
-  stage_changed: "When a contact changes stage",
+  lead_captured: "When someone new gets in touch",
+  lead_became_hot: "When someone looks ready to buy",
+  stage_changed: "When you move someone to another stage",
   appointment_booked: "When an appointment is booked",
   appointment_cancelled: "When an appointment is cancelled",
   appointment_reminder: "Before an appointment",
-  contact_idle: "When a lead goes quiet",
+  contact_idle: "When someone goes quiet",
   call_completed: "After a phone call",
 };
 const ACTION_LABEL: Record<string, string> = {
@@ -59,7 +60,7 @@ function Automations() {
 
   return (
     <>
-      <PageHeader title="Automations" description={`Let ${BRAND} follow up for you: thank new leads, send reminders, and tell you who looks ready to buy.`} />
+      <PageHeader title="Automatic Follow-Ups" description={`${BRAND} can thank new customers, remind them before a booking, and tell you who to call. Every email has a link to stop them.`} />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       <div className="grid gap-6">
         <Card title="Recommended">
@@ -77,8 +78,8 @@ function Automations() {
             ))}
           </div>
         </Card>
-        <Card title="Your automations">
-          {rules.length === 0 ? <Empty>Turn on a recommended automation to get started.</Empty> : (
+        <Card title="Your follow-ups">
+          {rules.length === 0 ? <Empty>Turn on a recommended follow-up to get started.</Empty> : (
             <ul className="divide-y divide-line">
               {rules.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -100,11 +101,11 @@ function Automations() {
           )}
         </Card>
         <Card title="Recent activity">
-          {runs.length === 0 ? <Empty>Automation runs will appear here.</Empty> : (
+          {runs.length === 0 ? <Empty>Each follow-up that runs will appear here.</Empty> : (
             <ul className="divide-y divide-line text-sm">
               {runs.slice(0, 20).map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span>{ruleName[r.rule_id] ?? "Automation"} · <span className="text-stone-500">{r.results.map((x) => `${ACTION_LABEL[x.type] ?? x.type}: ${x.status}`).join(", ")}</span></span>
+                  <span>{ruleName[r.rule_id] ?? "Follow-up"} · <span className="text-stone-500">{r.results.map((x) => `${ACTION_LABEL[x.type] ?? x.type}: ${x.status}`).join(", ")}</span></span>
                   <span className="flex items-center gap-2 whitespace-nowrap text-xs text-stone-500">
                     <Badge tone={r.status === "succeeded" ? "green" : r.status === "failed" ? "red" : "gray"}>{r.status}</Badge>
                     {new Date(r.created_at).toLocaleString()}
@@ -120,5 +121,5 @@ function Automations() {
 }
 
 export default function AutomationsPage() {
-  return <FeatureGate feature="automation"><Automations /></FeatureGate>;
+  return <OwnerOnly><FeatureGate feature="automation"><Automations /></FeatureGate></OwnerOnly>;
 }

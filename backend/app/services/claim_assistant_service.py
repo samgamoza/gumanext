@@ -14,13 +14,13 @@ draft's profile. With AI off it answers with the matching fact verbatim.
 from __future__ import annotations
 
 import hashlib
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents import registry
 from app.core.config import Settings
 from app.core.exceptions import NotFoundError
 from app.core.security import generate_url_token, hash_token
@@ -32,6 +32,7 @@ from app.models import ChatConversation, ChatMessage, ClaimLink, ProspectTask, W
 from app.services.claim_link_service import ClaimLinkService
 from app.services.pricing_service import PricingService
 from app.services.prospect_service import ProspectService
+from app.services.usage_service import UsageService
 
 CHANNEL = "claim"
 
@@ -75,12 +76,14 @@ class ClaimAssistantService:
             model = None
             tokens = (0, 0, 0)
         else:
-            answer = registry.get_chat_agent(self.settings).answer(
+            usage = UsageService(self.db, self.settings)
+            answer = usage.chat_agent(website.business_id).answer(
                 business=website.business.name, question=text, history=self._history(conversation),
                 knowledge=self._knowledge(link, website), greeting=facts.GREETING, handoff=facts.HANDOFF,
                 system_prompt=facts.SYSTEM_PROMPT)
             reply, strategy, model = answer.text, answer.strategy, answer.model
             tokens = (answer.prompt_tokens, answer.completion_tokens, answer.latency_ms)
+            usage.record_answer(website.business_id, answer, "chat_message", uuid.uuid4(), source="claim")
 
         self.db.add(ChatMessage(conversation=conversation, role="assistant", content=reply, strategy=strategy,
                                 model=model, prompt_tokens=tokens[0], completion_tokens=tokens[1],

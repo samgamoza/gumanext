@@ -24,6 +24,7 @@ class WebhookEvent(StrEnum):
     CONTACT_STAGE_CHANGED = "contact.stage_changed"
     APPOINTMENT_BOOKED = "appointment.booked"
     APPOINTMENT_CANCELLED = "appointment.cancelled"
+    APPOINTMENT_RESCHEDULED = "appointment.rescheduled"
     CALL_COMPLETED = "call.completed"
 
 

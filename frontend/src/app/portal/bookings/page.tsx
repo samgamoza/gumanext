@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
-import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Table, Td } from "@/components/ui";
-import { ApiError, api } from "@/lib/api";
-import type { Appointment, BookingSettings } from "@/lib/types";
+import { usePortalAccess } from "@/components/portal-access";
+import { TimePicker } from "@/components/time-picker";
+import { Alert, Badge, Button, Card, Empty, Field, Input, Select } from "@/components/ui";
+import { ApiError, api, problemMessage } from "@/lib/api";
+import type { Appointment, BookingSettings, BookingStarter } from "@/lib/types";
 
 const DAYS: [string, string][] = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"],
   ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
@@ -15,6 +17,11 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
   const [s, setS] = useState(initial);
   const [notice, setNotice] = useState<{ tone: "red" | "green"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [starter, setStarter] = useState<BookingStarter | null>(null);
+  const empty = initial.services.length === 0;
+  useEffect(() => {
+    if (empty) api<BookingStarter | null>("/customer/booking/starter").then(setStarter).catch(() => {});
+  }, [empty]);
 
   async function save(next: BookingSettings) {
     setBusy(true);
@@ -23,7 +30,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
       const saved = await api<BookingSettings>("/customer/booking/settings", { method: "PUT", body: next });
       setS(saved);
       onSaved(saved);
-      setNotice({ tone: "green", text: saved.enabled ? "Saved. Booking is live on your website's contact page." : "Saved." });
+      setNotice({ tone: "green", text: saved.enabled ? "Saved. Customers can book on your contact page and in the chat." : "Saved." });
     } catch (e) {
       setNotice({ tone: "red", text: e instanceof ApiError ? e.message : "Save failed" });
     } finally {
@@ -42,11 +49,17 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
         <div>
           <div className="mb-2 text-sm font-medium">Services customers can book</div>
           <div className="grid gap-2">
+            {starter && s.services.length === 0 && (
+              <div className="grid justify-items-start gap-2 rounded-lg border border-line bg-stone-50 p-3 text-sm">
+                <p className="text-stone-700">Start with services common for a business like yours: {starter.services.map((x) => x.name).join(", ")}. Check the names and times. Nothing is saved until you press Save settings.</p>
+                <Button size="sm" variant="secondary" onClick={() => setS({ ...s, services: starter.services, slot_minutes: starter.slot_minutes })}>Fill these in</Button>
+              </div>
+            )}
             {s.services.map((svc, i) => (
               <div key={i} className="flex flex-wrap gap-2 sm:flex-nowrap">
                 <Input className="w-full min-w-0 sm:w-auto sm:flex-1" value={svc.name} placeholder="Service name" onChange={(e) => setS({ ...s, services: s.services.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} />
                 <Select className="w-36" value={svc.duration_minutes} onChange={(e) => setS({ ...s, services: s.services.map((x, j) => j === i ? { ...x, duration_minutes: Number(e.target.value) } : x) })}>
-                  {[15, 30, 45, 60, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}
+                  {[...new Set([15, 20, 30, 45, 60, 90, 120, 180, svc.duration_minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m} min</option>)}
                 </Select>
                 <Button variant="ghost" onClick={() => setS({ ...s, services: s.services.filter((_, j) => j !== i) })}>Remove</Button>
               </div>
@@ -92,8 +105,8 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
           </Field>
           <Field label="Confirmation">
             <Select value={s.auto_confirm ? "auto" : "manual"} onChange={(e) => setS({ ...s, auto_confirm: e.target.value === "auto" })}>
-              <option value="auto">Confirm automatically</option>
-              <option value="manual">I confirm each booking</option>
+              <option value="auto">Confirm by itself</option>
+              <option value="manual">I approve each booking</option>
             </Select>
           </Field>
         </div>
@@ -104,60 +117,105 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
   );
 }
 
-function Bookings() {
-  const [settings, setSettings] = useState<BookingSettings | null>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
+// Always the business's own clock, which is what the customer was told, wherever this is being read.
+const when = (iso: string, timeZone: string) => new Date(iso).toLocaleString([], { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const STATUS_LABEL = { pending: "waiting for you", confirmed: "confirmed", cancelled: "cancelled", completed: "done", no_show: "didn't come" } as const;
+const SOURCE_LABEL = { website: "Booked on your website", chat: "Booked in the chat", phone: "Booked by phone" } as const;
+
+function AppointmentRow({ a, timeZone, onChanged }: { a: Appointment; timeZone: string; onChanged: () => void }) {
+  const [moving, setMoving] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const past = new Date(a.starts_at).getTime() <= Date.now();
+  const open = a.status === "pending" || a.status === "confirmed";
 
-  const load = useCallback(() => {
-    const since = new Date(Date.now() - 864e5).toISOString();
-    api<Appointment[]>(`/customer/booking/appointments?start=${encodeURIComponent(since)}`).then(setAppointments);
-  }, []);
-  useEffect(() => {
-    api<BookingSettings>("/customer/booking/settings").then(setSettings).catch((e) => setError(e.message));
-    load();
-  }, [load]);
-
-  async function act(id: string, action: string) {
+  async function send(path: string, body: unknown = {}) {
+    setBusy(path);
+    setError("");
     try {
-      await api(`/customer/booking/appointments/${id}/${action}`, { body: {} });
-      load();
+      await api(`/customer/booking/appointments/${a.id}/${path}`, { body });
+      setMoving(false);
+      onChanged();
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Action failed");
+      setError(problemMessage(e));
+    } finally {
+      setBusy(null);
     }
   }
 
   return (
+    <li className="grid gap-3 py-4 text-sm first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <p className="font-medium">{when(a.starts_at, timeZone)} · {a.service_name}</p>
+          <p>{a.customer_name}</p>
+          <p className="flex flex-wrap gap-x-3 text-stone-600">
+            {a.customer_phone && <a className="inline-flex min-h-11 items-center underline sm:min-h-0" href={`tel:+${a.customer_phone}`}>+{a.customer_phone}</a>}
+            {a.customer_email && <span className="inline-flex min-h-11 items-center break-all sm:min-h-0">{a.customer_email}</span>}
+          </p>
+          <p className="text-xs text-stone-600">{a.source ? SOURCE_LABEL[a.source] : ""}{a.reschedule_count > 0 && ` · moved ${a.reschedule_count === 1 ? "once" : `${a.reschedule_count} times`}`}</p>
+          {a.notes && a.source !== "chat" && <p className="mt-1 text-stone-600">“{a.notes}”</p>}
+        </div>
+        <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
+      </div>
+      {error && <Alert>{error}</Alert>}
+      <div className="flex flex-wrap gap-2">
+        {a.status === "pending" && !past && <Button size="sm" busy={busy === "confirm"} onClick={() => send("confirm")}>Approve</Button>}
+        {past && (a.status === "confirmed" || a.status === "no_show") && <Button size="sm" busy={busy === "complete"} onClick={() => send("complete")}>They came</Button>}
+        {past && (a.status === "confirmed" || a.status === "completed") && <Button size="sm" variant="secondary" busy={busy === "no_show"} onClick={() => send("no_show")}>They didn&apos;t come</Button>}
+        {open && !past && <Button size="sm" variant="secondary" aria-expanded={moving} onClick={() => setMoving(!moving)}>{moving ? "Keep this time" : "Change time"}</Button>}
+        {open && !past && (
+          <Button size="sm" variant="danger" busy={busy === "cancel"} onClick={() => {
+            if (window.confirm(`${a.status === "pending" ? "Decline" : "Cancel"} this booking? ${a.customer_email ? "The customer gets an email." : "Please let the customer know."}`)) send("cancel");
+          }}>{a.status === "pending" ? "Decline" : "Cancel booking"}</Button>
+        )}
+      </div>
+      {moving && <TimePicker slotsPath={`/customer/booking/appointments/${a.id}/slots`} day={new Date(a.starts_at).toLocaleDateString("en-CA", { timeZone })} busy={busy === "reschedule"}
+        action="Move booking" onPick={(start) => send("reschedule", { start })} />}
+    </li>
+  );
+}
+
+function Bookings() {
+  const { owner } = usePortalAccess();
+  const [settings, setSettings] = useState<BookingSettings | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[] | null>(null);
+  const [error, setError] = useState("");
+
+  const load = useCallback(() => {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    api<Appointment[]>(`/customer/booking/appointments?start=${encodeURIComponent(since)}`).then(setAppointments).catch((e) => setError(problemMessage(e)));
+  }, []);
+  useEffect(() => {
+    api<BookingSettings>("/customer/booking/settings").then(setSettings).catch((e) => setError(problemMessage(e)));
+    load();
+  }, [load]);
+
+  const now = Date.now();
+  const future = (a: Appointment) => new Date(a.starts_at).getTime() > now;
+  const all = appointments ?? [];
+  const lists: { title: string; items: Appointment[]; empty?: string }[] = [
+    { title: "Waiting for your approval", items: all.filter((a) => a.status === "pending" && future(a)) },
+    { title: "Coming up", items: all.filter((a) => a.status === "confirmed" && future(a)), empty: "No upcoming bookings." },
+    { title: "Did they come?", items: all.filter((a) => a.status === "confirmed" && !future(a)) },
+    { title: "Last 30 days", items: all.filter((a) => a.status === "completed" || a.status === "no_show").reverse() },
+  ];
+
+  return (
     <>
-      <PageHeader title="Bookings" description="Let customers book appointments from your website." />
+      <PageHeader title="Bookings" description="Times customers asked for on your website, in the chat or by phone." />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       <div className="grid gap-6">
-        <Card title="Upcoming appointments">
-          {appointments.length === 0 ? <Empty>No upcoming appointments.</Empty> : (
-            <Table head={["When", "Service", "Customer", "Status", ""]}>
-              {appointments.map((a) => (
-                <tr key={a.id}>
-                  <Td className="whitespace-nowrap">{new Date(a.starts_at).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</Td>
-                  <Td>{a.service_name}</Td>
-                  <Td>
-                    <div className="font-medium">{a.customer_name}</div>
-                    <div className="text-xs text-stone-500">{[a.customer_email, a.customer_phone && `+${a.customer_phone}`].filter(Boolean).join(" · ")}</div>
-                    {a.notes && <div className="text-xs text-stone-600">“{a.notes}”</div>}
-                  </Td>
-                  <Td><Badge tone={STATUS_TONE[a.status]}>{a.status}</Badge></Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <div className="inline-flex gap-1.5">
-                      {a.status === "pending" && <Button size="sm" onClick={() => act(a.id, "confirm")}>Confirm</Button>}
-                      {a.status === "confirmed" && <Button size="sm" variant="secondary" onClick={() => act(a.id, "complete")}>Done</Button>}
-                      {(a.status === "pending" || a.status === "confirmed") && <Button size="sm" variant="danger" onClick={() => act(a.id, "cancel")}>Cancel</Button>}
-                    </div>
-                  </Td>
-                </tr>
-              ))}
-            </Table>
-          )}
-        </Card>
-        {settings && <SettingsCard initial={settings} onSaved={setSettings} />}
+        {settings && !settings.enabled && all.length === 0 && (
+          <Alert tone="amber">Online booking is off. {owner ? "Set your services and hours below, then turn it on." : "The owner can turn it on."}</Alert>
+        )}
+        {appointments && settings && lists.filter((l) => l.items.length > 0 || l.empty).map((l) => (
+          <Card key={l.title} title={l.items.length ? `${l.title} (${l.items.length})` : l.title}>
+            {l.items.length === 0 ? <Empty>{l.empty}</Empty>
+              : <ul className="divide-y divide-line">{l.items.map((a) => <AppointmentRow key={a.id} a={a} timeZone={settings.timezone} onChanged={load} />)}</ul>}
+          </Card>
+        ))}
+        {settings && owner && <SettingsCard initial={settings} onSaved={setSettings} />}
       </div>
     </>
   );

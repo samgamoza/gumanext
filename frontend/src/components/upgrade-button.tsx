@@ -7,7 +7,7 @@ import type { Billing, PaymentRow, Plan } from "@/lib/types";
 
 /**
  * Move the signed-in owner to `plan`. Every upgrade goes through here: a paid plan starts only once it is paid
- * for, so when online payment is on this leaves for the payment page, and the owner comes back to /portal, which
+ * for, so when online payment is on this leaves for the payment page, and the owner comes back to /portal/billing, which
  * checks the payment. Returns false when the browser is on its way to the payment page.
  */
 export async function choosePlan(plan: string): Promise<boolean> {

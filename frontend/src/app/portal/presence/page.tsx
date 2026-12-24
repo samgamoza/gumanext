@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/page-header";
+import { OwnerOnly } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, cx } from "@/components/ui";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { ApiError, api, apiBlobUrl } from "@/lib/api";
@@ -167,7 +168,7 @@ function Seo({ s }: { s: SeoProfile }) {
   );
 }
 
-export default function PresencePage() {
+function Presence() {
   const [kit, setKit] = useState<PresenceKit | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -234,4 +235,8 @@ export default function PresencePage() {
       </div>
     </>
   );
+}
+
+export default function PresencePage() {
+  return <OwnerOnly><Presence /></OwnerOnly>;
 }

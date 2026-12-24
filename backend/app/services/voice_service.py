@@ -22,7 +22,13 @@ from sqlalchemy.orm import Session
 
 from app.agents import registry
 from app.core.config import Settings
-from app.core.exceptions import ConflictError, NotFoundError, ValidationFailedError
+from app.core.exceptions import (
+    ConflictError,
+    GumaNextError,
+    NotFoundError,
+    RateLimitedError,
+    ValidationFailedError,
+)
 from app.domains.automation.rules import Trigger
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.business_discovery.normalization import normalize_phone
@@ -41,6 +47,7 @@ from app.services.entitlements import plan_for_business
 from app.services.job_queue import JobQueue
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
+from app.services.usage_service import UsageService
 
 logger = logging.getLogger("gumanext.voice")
 
@@ -54,7 +61,9 @@ class _Ports:
         self.forward_number = settings_row.forward_number
         self.booking = BookingService(service.db, service.settings)
         self.booking_services = self.booking.booking_services(business.id)
-        tz = self.booking.rules(self.booking.settings_for(business.id)).tz
+        row = self.booking.settings_for(business.id)
+        self.needs_approval = not row.auto_confirm
+        tz = self.booking.rules(row).tz
         self.today: date = datetime.now(tz).date()
 
     def slots(self, day: date, service: str) -> list[datetime]:
@@ -66,7 +75,9 @@ class _Ports:
                 "service": service, "start": start, "name": name, "phone": self.call.caller_number,
                 "notes": "Booked by phone (AI receptionist)",
             })
-        except ConflictError as exc:
+        except RateLimitedError:
+            return "I can't take more bookings right now. Please try again later."
+        except GumaNextError as exc:
             return exc.message
         self.call.appointment_id = appt.id
         self.call.contact_id = appt.contact_id
@@ -77,8 +88,10 @@ class _Ports:
         if not chatbot._has_website_knowledge(self.business.id):
             chatbot.rebuild_knowledge(self.business)
         items = [KnowledgeItem(str(e.id), e.title, e.content, e.section) for e in chatbot.knowledge(self.business.id)]
-        result = registry.get_chat_agent(self.svc.settings).answer(
+        usage = UsageService(self.svc.db, self.svc.settings)
+        result = usage.chat_agent(self.business.id).answer(
             business=self.business.name, question=question, history=[], knowledge=items, greeting="", handoff="")
+        usage.record_answer(self.business.id, result, "call_reply", uuid.uuid4(), source="phone")
         return result.text, result.strategy in ("handoff", "greeting")
 
 

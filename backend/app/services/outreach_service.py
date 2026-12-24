@@ -44,6 +44,7 @@ from app.repositories.repositories import OutreachRepository
 from app.schemas.outreach import CampaignCreate, CampaignStats, DispatchResult, LaunchResult
 from app.services.contact_policy_service import ContactPolicyService
 from app.services.mailboxes import MailboxPool
+from app.services.message_preferences import MessagePreferences
 from app.services.notifications import EmailMessage
 from app.services.prospect_service import ProspectService, outreach_external_id
 from app.services.providers import providers
@@ -432,6 +433,7 @@ class OutreachService:
             self._opt_out(message)
         else:  # never texted by a playbook (a claim code, say): still honoured
             self.suppressions.add(SuppressionKind.PHONE, number, SuppressionReason.UNSUBSCRIBED, SYSTEM, commit=False)
+        MessagePreferences(self.db, self.settings).stop_phone(number)  # texts from claimed businesses use it too
         self.db.commit()
         return True
 

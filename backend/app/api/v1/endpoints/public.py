@@ -29,7 +29,7 @@ from app.models import ProspectTask
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.analytics import PrivateLinkSent, PublicSiteInfo, SiteEventIn
 from app.schemas.claim import ClaimStarted, RemovalRequest
-from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Slot
+from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Reschedule, Slot
 from app.schemas.site_request import SiteRequest, SiteRequestAccepted
 from app.schemas.start import AssistantIn, AssistantOut, StartClaim, StartDetailsUpdate, StartInfo
 from app.services.analytics_service import AnalyticsService
@@ -42,6 +42,7 @@ from app.services.customer_service import BillingService
 from app.services.dialer_outcomes import DialerOutcomes
 from app.services.dialers import vicidial_outcome
 from app.services.draft_prep import DraftPrep
+from app.services.message_preferences import MessagePreferences
 from app.services.outreach_service import OutreachService
 from app.services.payment_gateways import PaymentGatewayError
 from app.services.prospect_service import ProspectService
@@ -410,7 +411,7 @@ def booking_slots(subdomain: str, db: DbSession, settings: AppSettings, date: da
                   service: str = Query(max_length=120)) -> list[Slot]:
     service_obj = BookingService(db, settings)
     slots = service_obj.slots(subdomain, date, service)
-    return [Slot(start=s, label=s.strftime("%I:%M %p").lstrip("0")) for s in slots]
+    return [Slot.at(s) for s in slots]
 
 
 @router.post("/sites/{subdomain}/booking", response_model=BookingResult, status_code=status.HTTP_201_CREATED)
@@ -421,8 +422,9 @@ def book(subdomain: str, body: BookingRequest, request: Request, db: DbSession, 
         raise ValidationFailedError("Please provide an email address or phone number")
     get_rate_limiter().check("booking", client_ip(request) or "unknown", 10)
     appt, _token = BookingService(db, settings).book(subdomain, body.model_dump())
-    message = ("You're booked! A confirmation has been sent." if appt.status == "confirmed"
-               else "Request received. The business will confirm your booking shortly.")
+    sent = " We've emailed you the details." if appt.customer_email else ""
+    message = (f"You're booked!{sent}" if appt.status == "confirmed"
+               else f"Request sent. It isn't confirmed until the business approves it.{sent}")
     return BookingResult(appointment_id=appt.id, status=appt.status, starts_at=appt.starts_at, message=message)
 
 
@@ -439,8 +441,38 @@ def booking_cancel(token: str, request: Request, db: DbSession, settings: AppSet
     return service.summary(service.cancel_by_token(token))
 
 
+@router.get("/booking/{token}/slots", response_model=list[Slot], summary="Free times to move this booking to")
+def booking_move_slots(token: str, date: date_type, db: DbSession, settings: AppSettings) -> list[Slot]:
+    service = BookingService(db, settings)
+    return [Slot.at(s) for s in service.move_slots(service.by_token(token), date)]
+
+
+@router.post("/booking/{token}/reschedule", summary="Move a booking via its manage link")
+def booking_reschedule(token: str, body: Reschedule, request: Request, db: DbSession, settings: AppSettings) -> dict:
+    get_rate_limiter().check("booking-move", client_ip(request) or "unknown", 10)
+    service = BookingService(db, settings)
+    return service.summary(service.reschedule(service.by_token(token), body.start, by_owner=False))
+
+
+# --- Automatic messages from a claimed business: stop and resume, from the link in every one of them ---------------
+@router.get("/messages/{token}", summary="Whose automatic messages this link is about, and whether they are stopped")
+def message_preferences(token: str, db: DbSession, settings: AppSettings) -> dict:
+    service = MessagePreferences(db, settings)
+    return service.describe(service.by_token(token))
+
+
+@router.post("/messages/{token}/{action}", summary="Stop or resume automatic messages (also RFC 8058 one-click)")
+def set_message_preferences(token: str, action: Literal["stop", "resume"], db: DbSession,
+                            settings: AppSettings) -> dict:
+    service = MessagePreferences(db, settings)
+    contact = service.by_token(token)
+    (service.stop if action == "stop" else service.resume)(contact, "customer")
+    db.commit()
+    return service.describe(contact)
+
+
 @router.post("/sites/{subdomain}/chat", response_model=ChatOut, summary="Website assistant (AI tier)")
 def chat(subdomain: str, body: ChatIn, request: Request, db: DbSession, settings: AppSettings) -> ChatOut:
     get_rate_limiter().check("chat", f"{client_ip(request)}:{subdomain}", 60)
     reply = ChatbotService(db, settings).chat(subdomain, body.session_token, body.message, client_ip(request))
-    return ChatOut(session_token=reply.session_token, reply=reply.reply)
+    return ChatOut(session_token=reply.session_token, reply=reply.reply, options=reply.options, link=reply.link)

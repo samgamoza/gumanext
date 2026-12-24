@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 from app.api.deps import AppSettings, DbSession, StaffReader
 from app.schemas.analytics import PlatformOverview, WebsiteAnalytics
 from app.services.analytics_service import AnalyticsService
+from app.services.investor_metrics import InvestorMetrics
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -15,6 +16,13 @@ router = APIRouter(prefix="/analytics", tags=["Analytics"])
 @router.get("/overview", response_model=PlatformOverview, summary="Platform KPIs and acquisition funnel")
 def overview(_: StaffReader, db: DbSession, settings: AppSettings) -> PlatformOverview:
     return AnalyticsService(db, settings).overview()
+
+
+@router.get("/platform", response_model=dict[str, Any],
+            summary="Company metrics, each with its definition. A null value means it can't be known yet")
+def platform(_: StaffReader, db: DbSession, settings: AppSettings,
+             days: int = Query(30, ge=7, le=365)) -> dict[str, Any]:
+    return InvestorMetrics(db, settings).report(days)
 
 
 @router.get("/websites/{website_id}", response_model=WebsiteAnalytics)

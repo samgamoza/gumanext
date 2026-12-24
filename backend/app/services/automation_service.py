@@ -18,6 +18,7 @@ from app.domains.automation.rules import PRESETS, ActionType, Trigger, matches, 
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.booking.enums import AppointmentStatus
 from app.domains.crm.enums import OPEN_STAGES, ActivityType, ContactStage
+from app.domains.usage.events import UsageKind
 from app.models import (
     Appointment,
     AutomationRule,
@@ -31,8 +32,11 @@ from app.models import (
 )
 from app.services.business_events import contact_context
 from app.services.entitlements import plan_for_business
+from app.services.message_preferences import STOPPED_REASON, MessagePreferences
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
+from app.services.suppression_service import SuppressionService
+from app.services.usage_service import UsageService
 
 logger = logging.getLogger("gumanext.automation")
 
@@ -131,6 +135,9 @@ class AutomationService:
         run.status = "failed" if failed else ("skipped" if all(r["status"] == "skipped" for r in results)
                                               else "succeeded")
         self.db.flush()
+        if any(r["status"] == "done" for r in results):
+            UsageService(self.db, self.settings).record(rule.business_id, UsageKind.AUTOMATION_EXECUTED,
+                                                        "automation_run", run.id, source="automation")
         return True
 
     def _owner_email(self, business_id: uuid.UUID) -> str | None:
@@ -145,15 +152,22 @@ class AutomationService:
         kind = ActionType(action["type"])
         contact_data = v["contact"]
         contact = self.db.get(Contact, uuid.UUID(contact_data["id"])) if contact_data.get("id") else None
+        if kind in (ActionType.EMAIL_CONTACT, ActionType.SMS_CONTACT) and contact \
+                and contact.messages_stopped_at is not None:
+            return {"type": kind.value, "status": "skipped", "reason": STOPPED_REASON}
         if kind == ActionType.EMAIL_CONTACT:
             if not (contact and contact.email):
                 return {"type": kind.value, "status": "skipped", "reason": "contact has no email"}
+            footer, headers = MessagePreferences(self.db, self.settings).email_extras(
+                contact, self.db.get(Business, rule.business_id))
             providers.email.send(EmailMessage(to=contact.email, subject=render(action["subject"], v),
-                                              text=render(action["body"], v)))
+                                              text=render(action["body"], v) + footer, headers=headers))
             self._log(contact, ActivityType.EMAIL, f"Automation '{rule.name}' sent: {render(action['subject'], v)}")
         elif kind == ActionType.SMS_CONTACT:
             if not (contact and contact.phone):
                 return {"type": kind.value, "status": "skipped", "reason": "contact has no phone"}
+            if SuppressionService(self.db).is_phone_suppressed(contact.phone):
+                return {"type": kind.value, "status": "skipped", "reason": STOPPED_REASON}
             providers.sms.send(contact.phone, render(action["body"], v)[:480])
             self._log(contact, ActivityType.NOTE, f"Automation '{rule.name}' sent an SMS")
         elif kind == ActionType.NOTIFY_OWNER:
@@ -212,6 +226,8 @@ class AutomationService:
         count = 0
         for appt in appts:
             context: dict[str, Any] = {"appointment": booking.appointment_context(appt, row)}
+            if appt.reschedule_count:  # a moved booking is reminded again, about its new time
+                context["idempotency_suffix"] = f"moved{appt.reschedule_count}"
             if appt.contact_id and (contact := self.db.get(Contact, appt.contact_id)):
                 context["contact"] = contact_context(contact)
             if matches(rule.conditions, context) and self._execute(rule, "appointment", str(appt.id), context):

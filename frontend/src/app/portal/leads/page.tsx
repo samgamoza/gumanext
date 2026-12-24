@@ -2,9 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
+import { EmailComposer } from "@/components/email-composer";
 import { PageHeader } from "@/components/page-header";
+import { usePortalAccess } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Table, Td, Textarea, cx } from "@/components/ui";
-import { API_URL, ApiError, api, money, tokens } from "@/lib/api";
+import { API_URL, ApiError, api, money, problemMessage, tokens } from "@/lib/api";
 import type { Contact, ContactDetail, Page, PipelineStage, Stage } from "@/lib/types";
 
 const STAGES: Stage[] = ["new", "contacted", "qualified", "won", "lost"];
@@ -24,6 +26,7 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
   const [note, setNote] = useState("");
   const [type, setType] = useState("note");
   const [error, setError] = useState("");
+  const [writing, setWriting] = useState(false);
 
   const load = useCallback(() => {
     api<ContactDetail>(`/customer/crm/contacts/${id}`).then(setContact);
@@ -41,6 +44,17 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
     }
   }
 
+  async function setMessages(stopped: boolean) {
+    setError("");
+    try {
+      await api(`/customer/crm/contacts/${id}/messages`, { method: "PUT", body: { stopped } });
+      load();
+    } catch (e) {
+      setError(problemMessage(e));
+    }
+  }
+  const stopped = contact.messages_stopped_at !== null;
+
   return (
     <Card title={contact.name} actions={<Badge tone={STAGE_TONE[contact.stage]}>{contact.stage}</Badge>}>
       <div className="grid gap-4">
@@ -52,6 +66,21 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
           </div>
         )}
         {error && <Alert>{error}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          {contact.phone && <a href={`tel:+${contact.phone}`} className="inline-flex h-8 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50 max-sm:h-11">Call</a>}
+          {contact.email && !stopped && <Button size="sm" variant="secondary" aria-expanded={writing} onClick={() => setWriting(!writing)}>{writing ? "Close email" : "Write an email"}</Button>}
+        </div>
+        {writing && <EmailComposer contactId={contact.id} draft={{ subject: "", body: "" }} onSent={() => { setWriting(false); load(); onChanged(); }} />}
+        <div className="rounded-lg border border-line p-3 text-sm">
+          {contact.messages_stopped_by === "customer" ? (
+            <p>They asked not to get automatic messages. Only they can turn them back on. You can still call them.</p>
+          ) : (
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" className="size-5 accent-brand-600" checked={!stopped} onChange={(e) => setMessages(!e.target.checked)} />
+              Send automatic messages to this person
+            </label>
+          )}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {STAGES.map((s) => (
             <button key={s} onClick={() => patch({ stage: s })} className={cx(
@@ -97,6 +126,7 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
 }
 
 function Leads() {
+  const { owner } = usePortalAccess();
   const [data, setData] = useState<Page<Contact> | null>(null);
   const [pipeline, setPipeline] = useState<PipelineStage[]>([]);
   const [filter, setFilter] = useState<{ q: string; stage: string }>({ q: "", stage: "" });
@@ -126,9 +156,9 @@ function Leads() {
 
   return (
     <>
-      <PageHeader title="Leads & CRM" description="Everyone who contacted you through your website, bookings or chat."
+      <PageHeader title="Customer Inquiries" description="Everyone who got in touch through your website, bookings, chat or phone."
         actions={<>
-          <Button variant="secondary" onClick={exportCsv}>Export CSV</Button>
+          {owner && <Button variant="secondary" onClick={exportCsv}>Download list</Button>}
           <Button onClick={() => setAdding((v) => !v)}>{adding ? "Close" : "Add contact"}</Button>
         </>} />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">

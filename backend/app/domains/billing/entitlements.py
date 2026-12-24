@@ -18,6 +18,7 @@ class Feature(StrEnum):
     AUTOMATION = "automation"  # Phase 4
     INTEGRATIONS = "integrations"  # Phase 4: API keys + webhooks
     VOICE_RECEPTIONIST = "voice_receptionist"  # Phase 4
+    BUSINESS_INSIGHTS = "business_insights"  # trends, common questions and outcomes (the counts are on every plan)
     SOCIAL_KIT = "social_kit"  # Phase 5: logo, profile picture, cover, bios (every plan)
     PRESENCE_KIT = "presence_kit"  # Phase 5: posts, stories, Google Business pack, SEO profile, ZIP
     CUSTOM_DOMAIN = "custom_domain"  # Phase 5

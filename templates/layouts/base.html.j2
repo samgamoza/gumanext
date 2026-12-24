@@ -171,14 +171,33 @@
       function setOpen(open) { panel.hidden = !open; toggle.setAttribute("aria-expanded", String(open)); if (open) { form.elements.message.focus(); if (!log.childElementCount && chat.dataset.greeting) bubble(chat.dataset.greeting, "bot"); } }
       toggle.addEventListener("click", function () { setOpen(panel.hidden); });
       chat.querySelector(".chat__close").addEventListener("click", function () { setOpen(false); });
+      var choices = null;
+      function dropChoices() { if (choices) { choices.remove(); choices = null; } }
+      function offer(options) {  // answers to tap instead of typing
+        if (!options || !options.length) return;
+        choices = document.createElement("div"); choices.className = "chat__options";
+        options.forEach(function (o) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "slot"; b.textContent = o;
+          b.addEventListener("click", function () { send(o); form.elements.message.focus(); }); choices.appendChild(b);
+        });
+        log.appendChild(choices); log.scrollTop = log.scrollHeight;
+      }
+      function offerLink(url) {
+        if (!/^https?:\/\//.test(url || "")) return;
+        var p = document.createElement("p"), a = document.createElement("a"); p.className = "chat__msg chat__msg--bot";
+        a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "See, move or cancel this booking"; p.appendChild(a); log.appendChild(p); log.scrollTop = log.scrollHeight;
+      }
+      function send(text) {
+        dropChoices(); bubble(text, "me");
+        var token = null; try { token = sessionStorage.getItem(key); } catch (e) {}
+        post(chat.dataset.endpoint, { message: text, session_token: token })
+          .then(function (d) { try { sessionStorage.setItem(key, d.session_token); } catch (e) {} bubble(d.reply, "bot"); offerLink(d.link); offer(d.options); })
+          .catch(function () { bubble("Sorry, the assistant is unavailable right now. Please use the contact form.", "bot"); });
+      }
       form.addEventListener("submit", function (ev) {
         ev.preventDefault();
         var text = form.elements.message.value.trim(); if (!text) return;
-        bubble(text, "me"); form.elements.message.value = "";
-        var token = null; try { token = sessionStorage.getItem(key); } catch (e) {}
-        post(chat.dataset.endpoint, { message: text, session_token: token })
-          .then(function (d) { try { sessionStorage.setItem(key, d.session_token); } catch (e) {} bubble(d.reply, "bot"); })
-          .catch(function () { bubble("Sorry, the assistant is unavailable right now. Please use the contact form.", "bot"); });
+        form.elements.message.value = ""; send(text);
       });
     }
   })();

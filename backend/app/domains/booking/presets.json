@@ -1,0 +1,27 @@
+{
+  "_about": "Starting booking set-ups by type of business, offered to an owner who hasn't set up bookings yet. Nothing here is saved or shown to customers until the owner checks it and presses Save. Keys are taxonomy categories (app/domains/taxonomy/taxonomy_seed.json) or, as a wider fallback, site industries (industry_catalog.py). Durations are common starting points, not facts about any business. Never add prices. To support another trade, add an entry: no code changes.",
+  "hair_salon": {
+    "slot_minutes": 30,
+    "services": [["Haircut", 45], ["Hair color", 120], ["Hair treatment", 60], ["Rebond", 180], ["Blow-dry and styling", 45]]
+  },
+  "barbershop": {
+    "slot_minutes": 30,
+    "services": [["Haircut", 30], ["Haircut and shave", 45], ["Beard trim", 20], ["Kids haircut", 30]]
+  },
+  "nail_salon": {
+    "slot_minutes": 30,
+    "services": [["Manicure", 45], ["Pedicure", 60], ["Manicure and pedicure", 90], ["Gel polish", 60]]
+  },
+  "spa_massage": {
+    "slot_minutes": 30,
+    "services": [["Massage, 1 hour", 60], ["Massage, 1.5 hours", 90], ["Foot massage", 60]]
+  },
+  "beauty": {
+    "slot_minutes": 30,
+    "services": [["Haircut", 45], ["Manicure", 45], ["Pedicure", 60]]
+  },
+  "dental": {
+    "slot_minutes": 30,
+    "services": [["Check-up", 30], ["Teeth cleaning", 60], ["Consultation", 30]]
+  }
+}

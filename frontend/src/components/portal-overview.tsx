@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DailyColumns } from "@/components/daily-columns";
 import { Button, Card, Stat, cx } from "@/components/ui";
@@ -65,9 +66,9 @@ export function FirstSteps({ dashboard, media }: { dashboard: CustomerDashboard;
     { done: live, title: live ? "Your website is live" : "Your website is being published",
       body: live ? "You claimed it, and anyone can find it now." : "This usually takes a moment. Refresh to check." },
     { done: media.length > 0, title: "Add a photo of your business",
-      body: "Real photos of your shop, food or work make people trust you.", href: "#photos", action: "Add photos" },
+      body: "Real photos of your shop, food or work make people trust you.", href: "/portal/website#photos", action: "Add photos" },
     { done: Boolean(b.phone && b.address), title: "Check your phone number and address",
-      body: "So customers can call you and find you.", href: "#profile", action: "Check details" },
+      body: "So customers can call you and find you.", href: "/portal/website#profile", action: "Check details" },
     { done: shared, title: "Share your website",
       body: "Post the link on your Facebook page and send it to regular customers." },
   ];
@@ -104,9 +105,9 @@ export function FirstSteps({ dashboard, media }: { dashboard: CustomerDashboard;
               {!s.done && <div className="text-sm text-stone-600">{s.body}</div>}
             </div>
             {!s.done && s.href && (
-              <a href={s.href} className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50 max-sm:h-11">
+              <Link href={s.href} className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm font-medium hover:bg-stone-50 max-sm:h-11">
                 {s.action}
-              </a>
+              </Link>
             )}
             {!s.done && i === 3 && dashboard.website?.url && (
               <Button size="sm" onClick={copy}>{copied ? "Link copied" : "Copy link"}</Button>

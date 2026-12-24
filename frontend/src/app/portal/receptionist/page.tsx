@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
+import { OwnerOnly } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, Empty, Field, Input } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import type { Call, VoiceSettings } from "@/lib/types";
@@ -152,5 +153,5 @@ function Receptionist() {
 }
 
 export default function ReceptionistPage() {
-  return <FeatureGate feature="voice_receptionist"><Receptionist /></FeatureGate>;
+  return <OwnerOnly><FeatureGate feature="voice_receptionist"><Receptionist /></FeatureGate></OwnerOnly>;
 }

@@ -200,6 +200,8 @@ a.brand { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .chat__msg { margin: 0; padding: .55rem .8rem; border-radius: 14px; max-width: 85%; font-size: .93rem; white-space: pre-wrap; }
 .chat__msg--bot { background: var(--color-surface); justify-self: start; }
 .chat__msg--me { background: var(--color-primary); color: var(--color-primary-contrast); justify-self: end; }
+.chat__options { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chat__options .slot { min-height: 44px; }
 .chat__form { display: flex; gap: .5rem; padding: .75rem; border-top: 1px solid var(--color-border); }
 .chat__form input { flex: 1; font: inherit; padding: .55rem .75rem; border: 1px solid var(--color-border); border-radius: 999px; }
 .chat__form .hp { position: absolute; left: -9999px; }

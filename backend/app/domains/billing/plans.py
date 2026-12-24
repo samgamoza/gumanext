@@ -15,17 +15,19 @@ from app.domains.billing.enums import PlanCode
 # details for the owner. A placeholder until a pilot measures what a conversation costs (docs/FREE_AI_HELPER_SCOPE.md).
 # Business has no limit; the number lives in the plan's features so each plan can differ.
 FREE_CHAT_MONTHLY_CONVERSATIONS = 30
+# `staff_seats`: logins besides the owner's. Placeholders, like the allowance above: nobody has signed them off.
 
 _FREE = {"subdomain": True, "hosting": True, "content_editing": "basic", "seo": "basic", "contact_form": True,
-         "social_kit": True, "storage_mb": 100, "max_pages": 5,
+         "social_kit": True, "storage_mb": 100, "max_pages": 5, "staff_seats": 1,
          "ai_chatbot": True, "ai_chat_monthly_conversations": FREE_CHAT_MONTHLY_CONVERSATIONS}
 _PROFESSIONAL = {**_FREE, "custom_domain": True, "business_email": True, "presence_kit": True,
-                 "mailboxes": 5, "content_editing": "advanced",
+                 "mailboxes": 5, "content_editing": "advanced", "staff_seats": 3, "business_insights": True,
                  "seo": "advanced", "analytics": True, "storage_mb": 2000, "max_pages": 15}
 _BUSINESS = {**_PROFESSIONAL, "crm": True, "booking": True, "lead_management": True, "customer_database": True,
              "lead_intelligence": True, "automation": True, "integrations": True,
              "ai_chatbot": True, "ai_content_writer": True, "knowledge_base": True, "lead_assistant": True,
-             "mailboxes": 20, "storage_mb": 20000, "max_pages": 50, "ai_chat_monthly_conversations": None}
+             "mailboxes": 20, "staff_seats": 10, "storage_mb": 20000, "max_pages": 50,
+             "ai_chat_monthly_conversations": None}
 _VOICE = {**_BUSINESS, "voice_receptionist": True, "appointment_booking": True, "call_routing": True,
           "call_summaries": True, "storage_mb": 50000, "max_pages": 100}
 

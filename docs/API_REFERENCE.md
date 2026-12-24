@@ -163,7 +163,13 @@ Gated endpoints return `403 {"error": "plan_upgrade_required"}` when the plan la
 
 | Method | Path | Plan | Description |
 |---|---|---|---|
-| GET | `/customer/features` | any | `{plan, features: {crm, booking, ai_chatbot, ...}}` |
+| GET | `/customer/features` | any | `{plan, features: {crm, booking, ai_chatbot, ...}, role: owner\|staff}` |
+| GET / POST | `/customer/team` | any, seats by plan (owner) | Staff logins `{seats, members[]}` / invite `{name, email}` (again for the same email: a new link) |
+| DELETE | `/customer/team/{id}` | any (owner) | Remove; access ends at once |
+| GET | `/customer/insights?days=30` | any (topics and results Professional+) | Counts, a plain summary, and `needs`: suggestions with the evidence for each |
+| GET | `/customer/follow-ups` | any | Who is waiting: bookings to approve or close, questions, replies due, quiet inquiries, with an email draft |
+| POST | `/customer/crm/contacts/{id}/email` | Business+ | `{subject, body}`: one email a person wrote or checked (30 an hour per business; 409 when the contact stopped messages) |
+| PUT | `/customer/crm/contacts/{id}/messages` | Business+ | `{stopped}`; 409 `stopped_by_customer` when only the customer may turn them back on |
 | GET / POST | `/customer/crm/contacts` | Business+ | List (`q, stage, source`, paging) / create (409 `duplicate_contact`) |
 | GET / PATCH / DELETE | `/customer/crm/contacts/{id}` | Business+ | Detail with activity timeline / update (stage changes are logged) / delete |
 | POST | `/customer/crm/contacts/{id}/activities` | Business+ | Log a note, call, email or meeting |
@@ -172,12 +178,21 @@ Gated endpoints return `403 {"error": "plan_upgrade_required"}` when the plan la
 | GET / PUT | `/customer/booking/settings` | Business+ | Hours, services, slot step, notice, auto-confirm; enabling adds the widget to the site |
 | GET | `/customer/booking/appointments?start=&end=&status_filter=` | Business+ | Appointments |
 | POST | `/customer/booking/appointments/{id}/{confirm\|cancel\|complete\|no_show}` | Business+ | Owner actions (notify the visitor) |
+| GET | `/customer/booking/starter` | Business+ | Suggested services for this kind of business, or null. Nothing is saved |
+| GET / POST | `/customer/booking/appointments/{id}/slots?date=` · `/reschedule` | Business+ | Free times / move `{start}` (tells the visitor) |
 | GET / PUT | `/customer/chatbot/settings` | Free+ | Greeting, hand-off message, lead collection, owner emails (`notify_owner`); enabling adds the chat widget |
 | GET | `/customer/chatbot/usage` | Free+ | This month's conversations against the plan's allowance (`limit` is null on Business) |
 | GET / POST | `/customer/chatbot/knowledge` | Free+ | Knowledge entries (website-derived plus custom) |
 | PUT / DELETE | `/customer/chatbot/knowledge/{id}` | Free+ | Edit (becomes custom) / delete |
 | POST | `/customer/chatbot/knowledge/rebuild` | Free+ | Re-import from website content |
 | GET | `/customer/chatbot/conversations[/{id}]` | Free+ | Conversation list / transcript |
+| GET | `/customer/chatbot/questions` | Free+ | Questions the assistant couldn't answer |
+| POST | `/customer/chatbot/questions/{id}/{answer\|dismiss}` | Free+ | `{answer}` becomes a knowledge entry / take it off the list |
+
+**Staff.** Someone an owner invited signs in with their own login and has the role `staff`. They can work with
+inquiries, bookings, conversations, questions, follow-ups and insights. Everything else under `/customer` answers
+403 `owner_only`, including any endpoint added later that doesn't opt in (`CustomerService.for_member`).
+`POST /auth/invitations/lookup` and `/accept` turn the emailed link into that login.
 
 The website assistant is the free AI helper: Free and Professional get it with a monthly allowance of conversations
 (`ai_chat_monthly_conversations` in the plan's features, 30 as a placeholder); Business has no limit. Once the
@@ -192,7 +207,9 @@ Public endpoints (used by the site widgets, rate limited):
 | GET | `/public/sites/{subdomain}/booking/slots?date=&service=` | `[{start, label}]` |
 | POST | `/public/sites/{subdomain}/booking` | `{service, start (with offset), name, email?/phone?, notes?}` → 201, or 409 `slot_taken` |
 | GET | `/public/booking/{token}` · POST `/public/booking/{token}/cancel` | Manage-link details / cancel |
-| POST | `/public/sites/{subdomain}/chat` | `{message ≤ 1000, session_token?}` → `{session_token, reply}` |
+| GET / POST | `/public/booking/{token}/slots?date=` · `/public/booking/{token}/reschedule` | Free times / move `{start}`. Where the business approves by hand, the new time waits for approval |
+| GET / POST | `/public/messages/{token}` · `/public/messages/{token}/{stop\|resume}` | A customer's choice about one business's automatic messages. Only the POST changes it |
+| POST | `/public/sites/{subdomain}/chat` | `{message ≤ 1000, session_token?}` → `{session_token, reply, options[], link?}`. Also takes bookings where booking is on: nothing is saved until the visitor says yes |
 | POST | `/public/start/{token}/new-link` | Replaces a private claim link, expired or not: sends a fresh one to the contact on record → `{channel, sent_to (masked)}`; 422 `no_contact`; at most 3 an hour per website, shared with "Find my website" |
 | POST | `/public/start/{token}/assistant` | Claim assistant (A7c) on a private claim link: `{message ≤ 1000, session_token?, request_person?}` → `{session_token, reply, strategy, handed_off, ai}`; 404 once claimed or when `CLAIM_ASSISTANT_ENABLED=false` |
 
@@ -326,6 +343,7 @@ CLI: `python -m app.cli suppress add|remove|check|list [VALUE] [--domain] [--rea
 | GET | `/billing/plans` | public | Plans on offer (free, professional, business), in the default currency |
 | GET / PUT | `/billing/settings` | reader / admin | Currencies on or off, the default, pesos per dollar, and each plan's price per currency (cents) |
 | GET | `/analytics/overview` | reader | KPIs (generated, published, claimed, paid, MRR, ARPB, claim rate) and the funnel |
+| GET | `/analytics/platform?days=30` | reader | Company metrics in sections, each with its definition; `value` is null with a reason when it can't be known |
 | GET | `/analytics/websites/{id}?days=30` | reader | Daily page views, event totals, leads |
 | GET | `/analytics/timeseries?days=30` | reader | Daily discovered, generated, published, claims started/completed, page views, leads |
 | GET | `/analytics/templates` | reader | Sites, published, claimed, claim rate, average quality per template |

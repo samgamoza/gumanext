@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import re
 import uuid
 from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
@@ -13,15 +15,18 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, NotFoundError, ValidationFailedError
+from app.core.rate_limit import get_rate_limiter
 from app.core.security import generate_url_token, hash_token
 from app.domains.automation.rules import Trigger
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.booking.availability import BookingRules, available_slots, is_bookable, validate_rules
 from app.domains.booking.enums import BLOCKING_STATUSES, AppointmentStatus
+from app.domains.booking.presets import preset_for
 from app.domains.crm.enums import ActivityType, ContactSource
 from app.domains.integrations.webhooks import WebhookEvent
+from app.domains.usage.events import UsageKind
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import Appointment, BookingSettings, Business, Contact, Website
+from app.models import Appointment, BookingSettings, Business, BusinessClassification, Contact, Website
 from app.repositories.repositories import WebsiteRepository
 from app.services.business_events import contact_context, emit
 from app.services.crm_service import CrmService
@@ -29,13 +34,28 @@ from app.services.entitlements import plan_for_business, refresh_site
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.support import Actor, EventType, record_event
+from app.services.usage_service import UsageService
+
+logger = logging.getLogger("gumanext.booking")
 
 OWNER_ACTIONS = {
     "confirm": (AppointmentStatus.CONFIRMED, (AppointmentStatus.PENDING,)),
     "cancel": (AppointmentStatus.CANCELLED, BLOCKING_STATUSES),
-    "complete": (AppointmentStatus.COMPLETED, (AppointmentStatus.CONFIRMED,)),
-    "no_show": (AppointmentStatus.NO_SHOW, (AppointmentStatus.CONFIRMED,)),
+    # Done and no-show can be swapped, so a wrong tap can be put right.
+    "complete": (AppointmentStatus.COMPLETED, (AppointmentStatus.CONFIRMED, AppointmentStatus.NO_SHOW)),
+    "no_show": (AppointmentStatus.NO_SHOW, (AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED)),
 }
+# Where a booking came from, for the owner and for insights.
+BOOKING_SOURCES = {ContactSource.CHATBOT: "chat", ContactSource.PHONE: "phone"}
+
+
+# Anyone can type a name and someone else's email into a booking, and we then email that address. A name can't carry a
+# link, and one address or one business gets only so many bookings an hour.
+_LINK = re.compile(r"://|www\.|/|\b[\w-]{2,}\.[a-z]{2,}")
+BOOKINGS_PER_PERSON_PER_HOUR = 5
+BOOKINGS_PER_BUSINESS_PER_HOUR = 60
+# Each move emails both sides. After this many, the customer has to talk to the business.
+MAX_MOVES_ONLINE = 5
 
 
 def _aware(dt: datetime) -> datetime:
@@ -47,6 +67,7 @@ class BookingService:
         self.db = db
         self.settings = settings
         self.crm = CrmService(db, settings)
+        self.usage = UsageService(db, settings)
 
     # --- Settings (owner) --------------------------------------------------------------------
     def settings_for(self, business_id: uuid.UUID, lock: bool = False) -> BookingSettings:
@@ -80,8 +101,19 @@ class BookingService:
             raise ValidationFailedError("Add at least one bookable service before enabling booking")
         if (row.enabled, list(row.services)) != before:
             refresh_site(self.db, self.settings, business.id, actor)
+        self.db.flush()
+        from app.services.chatbot_service import ChatbotService  # local import: avoid a cycle
+
+        ChatbotService(self.db, self.settings).refresh_if_enabled(business)  # it answers questions about the hours
         self.db.commit()
         return row
+
+    def starter(self, business: Business) -> dict[str, Any] | None:
+        """Suggested services for an owner who hasn't set any: a common set for their type of business. Nothing is
+        saved here, and nothing reaches customers until the owner checks and saves it."""
+        node = self.db.scalar(select(BusinessClassification.node_key).where(
+            BusinessClassification.business_id == business.id, BusinessClassification.role == "primary"))
+        return preset_for(node, business.industry)
 
     # --- Public booking ----------------------------------------------------------------------
     def _bookable_site(self, subdomain: str) -> tuple[Website, BookingSettings]:
@@ -100,12 +132,15 @@ class BookingService:
             raise ValidationFailedError("Unknown service")
         return service
 
-    def _busy(self, business_id: uuid.UUID, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
-        rows = self.db.execute(
-            select(Appointment.starts_at, Appointment.ends_at).where(
-                Appointment.business_id == business_id, Appointment.status.in_(BLOCKING_STATUSES),
-                Appointment.starts_at < end, Appointment.ends_at > start)
-        ).all()
+    def _busy(self, business_id: uuid.UUID, start: datetime, end: datetime,
+              besides: uuid.UUID | None = None) -> list[tuple[datetime, datetime]]:
+        """Taken times. `besides`: a booking being moved doesn't stand in its own way."""
+        stmt = select(Appointment.starts_at, Appointment.ends_at).where(
+            Appointment.business_id == business_id, Appointment.status.in_(BLOCKING_STATUSES),
+            Appointment.starts_at < end, Appointment.ends_at > start)
+        if besides is not None:
+            stmt = stmt.where(Appointment.id != besides)
+        rows = self.db.execute(stmt).all()
         return [(_aware(s), _aware(e)) for s, e in rows]
 
     def public_info(self, subdomain: str) -> dict[str, Any]:
@@ -150,9 +185,33 @@ class BookingService:
         busy = self._busy(business_id, day_start - timedelta(hours=12), day_start + timedelta(hours=36))
         return available_slots(rules, day, int(service["duration_minutes"]), busy, now or datetime.now(UTC))
 
+    def open_days(self, business_id: uuid.UUID, service_name: str, count: int,
+                  now: datetime | None = None) -> list[date]:
+        """The next days with a free time for this service, soonest first."""
+        now = now or datetime.now(UTC)
+        row = self.settings_for(business_id)
+        duration = int(self._service(row, service_name)["duration_minutes"])
+        rules = self.rules(row)
+        today = now.astimezone(rules.tz).date()
+        busy = self._busy(business_id, now - timedelta(days=1), now + timedelta(days=rules.max_days_ahead + 2))
+        found: list[date] = []
+        for ahead in range(rules.max_days_ahead + 1):
+            day = today + timedelta(days=ahead)
+            if available_slots(rules, day, duration, busy, now):
+                found.append(day)
+                if len(found) == count:
+                    break
+        return found
+
+    def manage_link(self, token: str) -> str:
+        return f"{self.settings.frontend_url.rstrip('/')}/booking/{token}"
+
     def _book(self, website: Website, data: dict[str, Any], now: datetime | None,
               source: ContactSource) -> tuple[Appointment, str]:
         now = now or datetime.now(UTC)
+        data = {**data, "name": " ".join(data["name"].split())[:120]}
+        if not data["name"] or _LINK.search(data["name"]):
+            raise ValidationFailedError("Please enter just your name")
         row = self.settings_for(website.business_id, lock=True)
         service = self._service(row, data["service"])
         start: datetime = data["start"]
@@ -161,11 +220,16 @@ class BookingService:
         busy = self._busy(website.business_id, start - timedelta(hours=12), end + timedelta(hours=12))
         if not is_bookable(self.rules(row), start, duration, busy, now):
             raise ConflictError("That time is no longer available. Please pick another slot.", code="slot_taken")
+        for address in self.crm._norm(data.get("email"), data.get("phone")):
+            if address:
+                get_rate_limiter().check("booking-person", hash_token(address), BOOKINGS_PER_PERSON_PER_HOUR)
+        get_rate_limiter().check("booking-business", str(website.business_id), BOOKINGS_PER_BUSINESS_PER_HOUR)
 
+        asked = "Booked" if row.auto_confirm else "Asked to book"
         contact = self.crm.capture(
             website.business_id, name=data["name"], email=data.get("email"), phone=data.get("phone"),
             source=source, activity=ActivityType.BOOKING,
-            body=f"Booked {service['name']} for {start.astimezone(self.rules(row).tz):%a %d %b %Y %I:%M %p}",
+            body=f"{asked} {service['name']} for {start.astimezone(self.rules(row).tz):%a %d %b %Y %I:%M %p}",
             data={"service": service["name"], "starts_at": start.isoformat()},
         )
         token = generate_url_token()
@@ -175,6 +239,7 @@ class BookingService:
             status=AppointmentStatus.CONFIRMED if row.auto_confirm else AppointmentStatus.PENDING,
             customer_name=data["name"], customer_email=contact.email, customer_phone=contact.phone,
             notes=data.get("notes"), manage_token_hash=hash_token(token),
+            source=BOOKING_SOURCES.get(source, "website"),
         )
         try:
             with self.db.begin_nested():
@@ -184,6 +249,8 @@ class BookingService:
                                 code="slot_taken") from exc
         record_event(self.db, EventType.APPOINTMENT_BOOKED, "appointment", appointment.id,
                      {"business_id": str(website.business_id), "status": appointment.status.value})
+        self.usage.record(website.business_id, UsageKind.BOOKING_REQUESTED, "appointment", appointment.id,
+                          source=appointment.source)
         self._emit(Trigger.APPOINTMENT_BOOKED, WebhookEvent.APPOINTMENT_BOOKED, appointment, row)
         self.db.commit()
         self._notify_booked(website, row, appointment, token)
@@ -194,7 +261,7 @@ class BookingService:
                 "starts_at": _aware(appt.starts_at).isoformat(), "status": appt.status.value,
                 "customer_name": appt.customer_name}
 
-    def _emit(self, trigger: Trigger, webhook: WebhookEvent, appt: Appointment, row: BookingSettings) -> None:
+    def _emit(self, trigger: Trigger | None, webhook: WebhookEvent, appt: Appointment, row: BookingSettings) -> None:
         context: dict[str, Any] = {"appointment": self.appointment_context(appt, row)}
         if appt.contact_id and (contact := self.db.get(Contact, appt.contact_id)):
             context["contact"] = contact_context(contact)
@@ -204,27 +271,44 @@ class BookingService:
     def _local(self, row: BookingSettings, dt: datetime) -> str:
         return f"{_aware(dt).astimezone(self.rules(row).tz):%A, %d %B %Y at %I:%M %p}"
 
+    def _send(self, to: str, subject: str, text: str) -> None:
+        """The booking is already saved: an email that can't be sent must not make it look as if it failed."""
+        try:
+            providers.email.send(EmailMessage(to=to, subject=subject, text=text))
+        except Exception:
+            logger.exception("booking email could not be sent")
+
+    def _tell_customer(self, appt: Appointment, subject: str, text: str) -> None:
+        """News about a booking the customer made: by email, or by text to someone who left only a number (when an
+        SMS gateway is set up). Only used for what the owner or their staff did."""
+        if appt.customer_email:
+            self._send(appt.customer_email, subject, f"Hi {appt.customer_name},\n\n{text}")
+        elif appt.customer_phone and self.settings.sms_backend == "http":
+            try:
+                providers.sms.send(appt.customer_phone, text[:300])
+            except Exception:
+                logger.exception("booking text for appointment %s could not be sent", appt.id)
+
     def _notify_booked(self, website: Website, row: BookingSettings, appt: Appointment, token: str) -> None:
         business = website.business
         when = self._local(row, appt.starts_at)
-        manage = f"{self.settings.frontend_url.rstrip('/')}/booking/{token}"
+        manage = self.manage_link(token)
         what = f"{appt.service_name} on {when}"
         state = (f"You're booked for {what}." if appt.status == AppointmentStatus.CONFIRMED else
                  f"We got your booking request for {what}. We'll email you when it's confirmed.")
         if appt.customer_email:
-            providers.email.send(EmailMessage(
-                to=appt.customer_email, subject=f"Your {appt.service_name} booking with {business.name}",
-                text=f"Hi {appt.customer_name},\n\n{state}\n\n"
-                     f"See or cancel your booking: {manage}\n\n{business.name}",
-            ))
-        owner_email = business.email
-        if owner_email:
-            providers.email.send(EmailMessage(
-                to=owner_email, subject=f"New booking: {appt.service_name} on {when}",
-                text=f"{appt.customer_name} booked {appt.service_name} on {when}.\n"
-                     f"Contact: {appt.customer_email or '-'} / {appt.customer_phone or '-'}\n"
-                     f"Notes: {appt.notes or '-'}",
-            ))
+            self._send(appt.customer_email, f"Your {appt.service_name} booking with {business.name}",
+                       f"Hi {appt.customer_name},\n\n{state}\n\n"
+                       f"See, move or cancel your booking: {manage}\n\n{business.name}")
+        if business.email:
+            waiting = appt.status == AppointmentStatus.PENDING
+            portal = f"{self.settings.frontend_url.rstrip('/')}/portal/bookings"
+            self._send(business.email,
+                       f"{'Booking to approve' if waiting else 'New booking'}: {appt.service_name} on {when}",
+                       f"{appt.customer_name} {'asked to book' if waiting else 'booked'} {appt.service_name} on "
+                       f"{when}.\nContact: {appt.customer_email or '-'} / {appt.customer_phone or '-'}\n"
+                       f"Notes: {appt.notes or '-'}"
+                       + (f"\n\nIt isn't confirmed until you approve it: {portal}" if waiting else ""))
 
     def by_token(self, token: str) -> Appointment:
         appt = self.db.scalar(select(Appointment).where(Appointment.manage_token_hash == hash_token(token)))
@@ -234,6 +318,7 @@ class BookingService:
 
     def cancel_by_token(self, token: str) -> Appointment:
         appt = self.by_token(token)
+        self.db.refresh(appt, with_for_update=True)
         if appt.status not in BLOCKING_STATUSES:
             raise ConflictError(f"This booking is already {appt.status.value}")
         if _aware(appt.starts_at) <= datetime.now(UTC):
@@ -247,12 +332,85 @@ class BookingService:
             if contact:
                 self.crm._log(contact, ActivityType.BOOKING, f"Cancelled {appt.service_name}", {}, None)
         self.db.commit()
+        business = self.db.get(Business, appt.business_id)
+        if business and business.email:
+            when = self._local(self.settings_for(appt.business_id), appt.starts_at)
+            self._send(business.email, f"Booking cancelled: {appt.service_name} on {when}",
+                       f"{appt.customer_name} cancelled their {appt.service_name} booking on {when}. "
+                       "That time is free again.")
+        return appt
+
+    # --- Moving a booking --------------------------------------------------------------------
+    def _movable(self, appt: Appointment, *, by_owner: bool) -> bool:
+        if not by_owner and appt.reschedule_count >= MAX_MOVES_ONLINE:
+            return False
+        return appt.status in BLOCKING_STATUSES and _aware(appt.starts_at) > datetime.now(UTC)
+
+    def move_slots(self, appt: Appointment, day: date, now: datetime | None = None, *,
+                   by_owner: bool = False) -> list[datetime]:
+        """Free times on a day for a booking that is being moved (its own time counts as free)."""
+        if not self._movable(appt, by_owner=by_owner):
+            raise ConflictError("This booking can no longer be moved here")
+        rules = self.rules(self.settings_for(appt.business_id))
+        day_start = datetime.combine(day, datetime.min.time(), rules.tz)
+        busy = self._busy(appt.business_id, day_start - timedelta(hours=12), day_start + timedelta(hours=36), appt.id)
+        minutes = int((appt.ends_at - appt.starts_at).total_seconds() // 60)
+        return available_slots(rules, day, minutes, busy, now or datetime.now(UTC))
+
+    def reschedule(self, appt: Appointment, start: datetime, *, by_owner: bool) -> Appointment:
+        """Move a booking to another free time, by the same rules as a new one. When the customer moves it and the
+        owner approves bookings by hand, the new time waits for approval again."""
+        row = self.settings_for(appt.business_id, lock=True)
+        self.db.refresh(appt, with_for_update=True)
+        if not self._movable(appt, by_owner=by_owner):
+            raise ConflictError("This booking can no longer be moved here")
+        length = appt.ends_at - appt.starts_at
+        busy = self._busy(appt.business_id, start - timedelta(hours=12), start + length + timedelta(hours=12), appt.id)
+        if not is_bookable(self.rules(row), start, int(length.total_seconds() // 60), busy, datetime.now(UTC)):
+            raise ConflictError("That time is no longer available. Please pick another slot.", code="slot_taken")
+        before = self._local(row, appt.starts_at)
+        if start.astimezone(UTC) == _aware(appt.starts_at):
+            return appt
+        if not by_owner and not row.auto_confirm:
+            appt.status = AppointmentStatus.PENDING
+        try:
+            with self.db.begin_nested():
+                appt.starts_at, appt.ends_at = start.astimezone(UTC), (start + length).astimezone(UTC)
+        except IntegrityError as exc:
+            raise ConflictError("That time is no longer available. Please pick another slot.",
+                                code="slot_taken") from exc
+        appt.reschedule_count += 1
+        appt.rescheduled_at = datetime.now(UTC)
+        after = self._local(row, appt.starts_at)
+        if appt.contact_id and (contact := self.db.get(Contact, appt.contact_id)):
+            self.crm._log(contact, ActivityType.BOOKING, f"Moved {appt.service_name} from {before} to {after}",
+                          {"by": "business" if by_owner else "customer"}, None)
+        self._emit(None, WebhookEvent.APPOINTMENT_RESCHEDULED, appt, row)
+        self.db.commit()
+        business = self.db.get(Business, appt.business_id)
+        name = business.name if business else "us"
+        waiting = appt.status == AppointmentStatus.PENDING
+        text = (f"Your {appt.service_name} booking with {name} was moved from {before} to {after}."
+                + (f" It isn't confirmed until {name} approves it." if waiting else ""))
+        if by_owner:
+            self._tell_customer(appt, f"Your booking with {name} was moved", text)
+        else:
+            if appt.customer_email:
+                self._send(appt.customer_email, f"Your booking with {name} was moved",
+                           f"Hi {appt.customer_name},\n\n{text}")
+            if business and business.email:
+                self._send(business.email, f"Booking moved: {appt.service_name} on {after}",
+                           f"{appt.customer_name} moved their {appt.service_name} booking from {before} to {after}."
+                           + (" Approve the new time in your portal." if waiting else ""))
         return appt
 
     def summary(self, appt: Appointment) -> dict[str, Any]:
         row = self.settings_for(appt.business_id)
         business = self.db.get(Business, appt.business_id)
-        return {"business_name": business.name if business else "", "service": appt.service_name,
+        today = datetime.now(UTC).astimezone(self.rules(row).tz).date()
+        return {"movable": self._movable(appt, by_owner=False), "needs_approval": not row.auto_confirm,
+                "today": today.isoformat(), "last_day": (today + timedelta(days=row.max_days_ahead)).isoformat(),
+                "business_name": business.name if business else "", "service": appt.service_name,
                 "when": self._local(row, appt.starts_at), "status": appt.status.value,
                 "cancellable": appt.status in BLOCKING_STATUSES and _aware(appt.starts_at) > datetime.now(UTC)}
 
@@ -268,12 +426,18 @@ class BookingService:
             stmt = stmt.where(Appointment.status == status)
         return self.db.scalars(stmt.order_by(Appointment.starts_at).limit(500)).all()
 
-    def owner_action(self, business_id: uuid.UUID, appointment_id: uuid.UUID, action: str) -> Appointment:
+    def appointment(self, business_id: uuid.UUID, appointment_id: uuid.UUID) -> Appointment:
         appt = self.db.get(Appointment, appointment_id)
         if appt is None or appt.business_id != business_id:
             raise NotFoundError("Appointment not found")
+        return appt
+
+    def owner_action(self, business_id: uuid.UUID, appointment_id: uuid.UUID, action: str,
+                     user_id: uuid.UUID | None = None) -> Appointment:
+        appt = self.appointment(business_id, appointment_id)
         if action not in OWNER_ACTIONS:
             raise ValidationFailedError(f"Unknown action '{action}'")
+        self.db.refresh(appt, with_for_update=True)
         target, allowed_from = OWNER_ACTIONS[action]
         if appt.status not in allowed_from:
             raise ConflictError(f"Cannot {action} a {appt.status.value} appointment")
@@ -282,14 +446,17 @@ class BookingService:
             appt.cancelled_at = datetime.now(UTC)
             self._emit(Trigger.APPOINTMENT_CANCELLED, WebhookEvent.APPOINTMENT_CANCELLED, appt,
                        self.settings_for(business_id))
+        elif target == AppointmentStatus.COMPLETED and _aware(appt.starts_at) <= datetime.now(UTC):
+            self.usage.record(business_id, UsageKind.BOOKING_COMPLETED, "appointment", appt.id, source=appt.source,
+                              actor_id=user_id)
+        elif target == AppointmentStatus.NO_SHOW:
+            self.usage.void(UsageKind.BOOKING_COMPLETED, appt.id, "changed to a no-show")
         self.db.commit()
-        if appt.customer_email and target in (AppointmentStatus.CONFIRMED, AppointmentStatus.CANCELLED):
-            row = self.settings_for(business_id)
+        if target in (AppointmentStatus.CONFIRMED, AppointmentStatus.CANCELLED):
             business = self.db.get(Business, business_id)
-            providers.email.send(EmailMessage(
-                to=appt.customer_email,
-                subject=f"Your booking with {business.name if business else 'us'} was {target.value}",
-                text=f"Hi {appt.customer_name},\n\nYour {appt.service_name} booking on "
-                     f"{self._local(row, appt.starts_at)} was {target.value}.",
-            ))
+            name = business.name if business else "us"
+            self._tell_customer(
+                appt, f"Your booking with {name} was {target.value}",
+                f"Your {appt.service_name} booking with {name} on "
+                f"{self._local(self.settings_for(business_id), appt.starts_at)} was {target.value}.")
         return appt

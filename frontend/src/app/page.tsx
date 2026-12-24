@@ -98,7 +98,7 @@ function FindForm({ onName }: { onName?: (name: string) => void }) {
           />
           <span className="shrink-0 text-base text-night-600">.{SITE_DOMAIN}</span>
         </div>
-        <button type="submit" className={mangoButton}>Find my website</button>
+        <button type="submit" className={mangoButton}>Find My Website</button>
       </div>
       {hint && <p id={`${id}-hint`} role="alert" className="mt-2 text-sm text-mango-300">{hint}</p>}
     </form>
@@ -331,14 +331,14 @@ export default function Home() {
                 </strong>
               </p>
               <p className="mt-3 max-w-lg text-lg leading-relaxed text-dawn-200">
-                As your business grows, {BRAND} can help you automate bookings, customer inquiries, follow-ups, and everyday tasks using AI.
+                When you&apos;re ready, {BRAND} can help with bookings, follow-ups, and everyday tasks using AI.
               </p>
               <div id="find" className="mt-8 scroll-mt-28">
                 <FindForm />
                 <p className="mt-3 max-w-lg text-sm leading-relaxed text-dawn-300">Got a text or an email from us? The address is in it. Nobody else can see your site until you say so.</p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link href="/get-started" className="inline-flex min-h-12 items-center rounded-xl px-5 text-base font-semibold text-dawn-50 ring-2 ring-inset ring-white/25 gw-press hover:bg-white/5 hover:ring-white/40">
-                    No message? Get a free website
+                    Get a Free Website
                   </Link>
                   <a href="#samples" className="inline-flex min-h-12 items-center rounded-xl px-4 text-base font-semibold text-dawn-200 underline decoration-white/30 decoration-2 underline-offset-4 hover:text-dawn-50">See examples</a>
                 </div>
@@ -489,7 +489,8 @@ export default function Home() {
           <nav aria-labelledby="footer-owners">
             <h2 id="footer-owners" className="text-sm font-semibold text-dawn-50">For business owners</h2>
             <ul className="mt-2 grid">
-              {[["#find", "Find your website"], ["/get-started", "Get a free website"], ["#how-it-works", "How it works"],
+              {[["#find", "Find My Website"], ["/get-started", "Get a Free Website"], ["#ai-for-business", "AI for Business"],
+                ["#how-it-works", "How It Works"], ["#samples", "Examples"],
                 ["#questions", "Questions and answers"], ["/login", "Sign in to manage your site"]].map(([href, label]) => (
                 <li key={href}>
                   <a href={href} className="-mx-2 inline-flex min-h-11 items-center rounded-md px-2 text-base text-dawn-200 underline-offset-4 hover:text-dawn-50 hover:underline">{label}</a>

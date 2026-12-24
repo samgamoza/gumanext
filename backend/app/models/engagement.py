@@ -6,7 +6,19 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, Index, Integer, String, Text, false, func, text, true
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+    text,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_type
@@ -43,10 +55,26 @@ class Contact(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     lead_score: Mapped[int | None] = mapped_column(Integer, index=True)
     lead_temperature: Mapped[str | None] = mapped_column(String(16))
     score_reasons: Mapped[list[Any]] = mapped_column(default=list)
+    # No automatic messages to this person. "customer": they asked, and only they can undo it. "owner": switched off
+    # in the portal. Messages about a booking they made themselves still go out.
+    messages_stopped_at: Mapped[datetime | None]
+    messages_stopped_by: Mapped[str | None] = mapped_column(String(16))
 
     activities: Mapped[list[ContactActivity]] = relationship(
         back_populates="contact", cascade="all, delete-orphan", order_by="ContactActivity.occurred_at.desc()"
     )
+
+
+class MessageStop(UUIDPrimaryKeyMixin, Base):
+    """A customer's "stop these messages" for one business, kept by address so it holds when their contact is edited,
+    deleted or added again. Only a hash: enough to recognise the address, not to read it."""
+
+    __tablename__ = "message_stops"
+    __table_args__ = (UniqueConstraint("business_id", "address_hash"),)
+
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
+    address_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 class ContactActivity(UUIDPrimaryKeyMixin, Base):
@@ -104,6 +132,9 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     notes: Mapped[str | None] = mapped_column(Text)
     manage_token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     cancelled_at: Mapped[datetime | None]
+    source: Mapped[str] = mapped_column(String(16), default="website", server_default="website")  # | chat | phone
+    reschedule_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    rescheduled_at: Mapped[datetime | None]
 
 
 # --- AI Chatbot -----------------------------------------------------------------------------------
@@ -122,6 +153,7 @@ class ChatbotSettings(TimestampMixin, Base):
     first_answer_notified_at: Mapped[datetime | None]
     last_digest_at: Mapped[datetime | None]
     allowance_notified_month: Mapped[str | None] = mapped_column(String(7))  # "2026-12": told once a month
+    question_notified_at: Mapped[datetime | None]  # a question it couldn't answer: told at most once a day
 
 
 class KnowledgeEntry(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -132,6 +164,32 @@ class KnowledgeEntry(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     section: Mapped[str | None] = mapped_column(String(64))
     title: Mapped[str] = mapped_column(String(300))
     content: Mapped[str] = mapped_column(Text)
+
+
+class UnansweredQuestion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Something a visitor asked that the assistant couldn't help with, waiting for the owner. Asked again, it counts
+    up instead of repeating. The owner's answer becomes a knowledge entry, so the assistant knows it next time."""
+
+    __tablename__ = "unanswered_questions"
+    __table_args__ = (
+        Index("uq_unanswered_questions_open", "business_id", "question_key", unique=True,
+              postgresql_where=text("status = 'open'"), sqlite_where=text("status = 'open'")),
+        Index("ix_unanswered_questions_business_status", "business_id", "status", "last_asked_at"),
+    )
+
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("chat_conversations.id", ondelete="SET NULL"))  # the latest one
+    question: Mapped[str] = mapped_column(String(1000))
+    question_key: Mapped[str] = mapped_column(String(200))  # its words, sorted: "Do you do perms?" = "perms, do you?"
+    kind: Mapped[str] = mapped_column(String(16), default="question")  # question | booking (asked to book; it's off)
+    times_asked: Mapped[int] = mapped_column(Integer, default=1)
+    last_asked_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    status: Mapped[str] = mapped_column(String(16), default="open")  # open | answered | dismissed
+    knowledge_entry_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("knowledge_entries.id", ondelete="SET NULL"))
+    resolved_at: Mapped[datetime | None]
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
 
 
 class ChatConversation(UUIDPrimaryKeyMixin, Base):
@@ -152,6 +210,8 @@ class ChatConversation(UUIDPrimaryKeyMixin, Base):
     # Started after the plan's monthly allowance was used: visitors may leave their details, and nothing more.
     over_allowance: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     visitor_hash: Mapped[str | None] = mapped_column(String(64))
+    # Where a booking made in the chat has got to (domains/booking/chat_dialog.py). Empty: not booking.
+    booking_state: Mapped[dict[str, Any]] = mapped_column(default=dict, server_default="{}")
     started_at: Mapped[datetime] = mapped_column(server_default=func.now())
     last_message_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
 

@@ -116,6 +116,7 @@ class Settings(BaseSettings):
     score_generate_threshold: int = 60
     claim_token_ttl_hours: int = 48
     password_reset_ttl_minutes: int = 60
+    team_invite_ttl_hours: int = Field(default=72, ge=1)  # an owner's invitation to a staff member
     # Who hears that a claim needs checking, comma-separated. Empty: every active admin and operator.
     staff_alert_emails: str = ""
     claim_max_verification_attempts: int = 5
@@ -221,6 +222,19 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 120.0
     llm_chat_timeout_seconds: float = 45.0  # live website chat; batch generation uses llm_timeout_seconds
     llm_json_mode: bool = True
+    # What the model costs, in millionths of `ai_cost_currency` per 1,000 tokens (e.g. 150 = 0.00015). Used only to
+    # estimate; leave empty while unknown, so reports say "not set" instead of showing zero.
+    llm_input_cost_micros_per_1k_tokens: int | None = Field(default=None, ge=0)
+    llm_output_cost_micros_per_1k_tokens: int | None = Field(default=None, ge=0)
+    ai_cost_currency: str = "USD"
+    # A ceiling on model calls by assistants each UTC day. Past it they still answer, by looking up the owner's own
+    # text instead of calling the model. 0 stops the model. Placeholders until a pilot shows normal use.
+    ai_daily_actions_per_business: int = Field(default=300, ge=0)
+    ai_daily_actions_total: int = Field(default=10000, ge=0)
+    # Running costs a person knows and the platform can't measure, per month in the default plan currency's cents.
+    # Shown in the investor numbers; empty: "not set".
+    monthly_hosting_cost_cents: int | None = Field(default=None, ge=0)
+    monthly_support_cost_cents: int | None = Field(default=None, ge=0)
     # The free AI helper: switch the website chat on for every site at claim (and by `enable-free-chat` for sites
     # already claimed). Off until the chat model is hosted and the claim page says the helper is on
     # (docs/FREE_AI_HELPER_SCOPE.md). Owners can still switch the chat on themselves in the portal.

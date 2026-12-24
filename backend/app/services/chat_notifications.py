@@ -1,9 +1,10 @@
 """Emails to a business owner about what its website assistant did.
 
 The owner never sees the visitors, so without these the free helper would work in silence and look like nothing.
-Four emails, each sent once for what it reports: the first question it answered, a visitor who left their details
-(only for plans without automations, which have their own lead alerts), the month's allowance running out, and a
-weekly summary. Every one is switched off by `ChatbotSettings.notify_owner`. A failed send never breaks the chat.
+Five emails, each sent once for what it reports: the first question it answered, a question it couldn't answer (at
+most one a day), a visitor who left their details (only for plans without automations, which have their own lead
+alerts), the month's allowance running out, and a weekly summary. Every one is switched off by
+`ChatbotSettings.notify_owner`. A failed send never breaks the chat.
 """
 
 from __future__ import annotations
@@ -70,6 +71,20 @@ class ChatNotifier:
             "If the answer isn't right, change what the assistant knows and it will use that from now on.",
         ):
             row.first_answer_notified_at = datetime.now(UTC)
+
+    def missed_question(self, business: Business, row: ChatbotSettings, question: str,
+                        now: datetime | None = None) -> None:
+        now = now or datetime.now(UTC)
+        if not row.notify_owner or (row.question_notified_at is not None
+                                    and now - _aware(row.question_notified_at) < timedelta(days=1)):
+            return
+        if self._send(
+            business, f"A customer asked something your website couldn't answer ({business.name})",
+            f"They asked: {question}\n\nYour assistant didn't guess. It asked them to leave their details.\n\n"
+            "Write the answer once, under \"Questions waiting for you\", and it will know it next time. We'll write "
+            "about new questions at most once a day.",
+        ):
+            row.question_notified_at = now
 
     def lead(self, business: Business, details: dict[str, str], message: str) -> None:
         """A visitor left a name, phone or email. Business owners already get this from their automations."""

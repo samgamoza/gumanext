@@ -4,11 +4,13 @@
 //   2. plans, templates, a staff account and the fictional demo businesses
 //   3. a private draft website for each demo business, and a private claim link for each draft
 //   4. the API, with email and SMS written to a log the tests read
+//   5. the published websites, as a plain file server
 //
 // Set E2E_PYTHON to use a specific interpreter; by default it is the backend's virtualenv.
 import { spawn, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,6 +20,7 @@ const backendDir = path.resolve(frontendDir, "..", "backend");
 const tmpDir = path.join(frontendDir, "e2e", ".tmp");
 const apiPort = process.env.E2E_API_PORT ?? "8021";
 const webPort = process.env.E2E_WEB_PORT ?? "3021";
+const sitesPort = process.env.E2E_SITES_PORT ?? "8022";
 
 const venvPython = process.platform === "win32"
   ? path.join(backendDir, ".venv", "Scripts", "python.exe")
@@ -40,6 +43,7 @@ const env = {
   JWT_SECRET_KEY: crypto.randomBytes(48).toString("hex"),
   FRONTEND_URL: `http://localhost:${webPort}`,
   API_PUBLIC_URL: `http://localhost:${apiPort}`,
+  SITE_URL_TEMPLATE: `http://localhost:${sitesPort}/{subdomain}/`,
   CORS_ORIGINS: `http://localhost:${webPort}`,
   FIRST_ADMIN_EMAIL: staff.email,
   FIRST_ADMIN_PASSWORD: staff.password,
@@ -67,6 +71,17 @@ run("migrations", ["-m", "alembic", "upgrade", "head"]);
 run("seed", ["-m", "app.cli", "seed", "--demo"]);
 run("draft generation", ["-m", "app.cli", "generate", "--limit", "20"]);
 run("claim links", [path.join(here, "seed_state.py"), path.join(tmpDir, "state.json"), staff.email, staff.password]);
+
+const sitesDir = path.join(tmpDir, "sites");
+const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml" };
+const sites = http.createServer((request, response) => {
+  const asked = path.join(sitesDir, decodeURIComponent(new URL(request.url, "http://localhost").pathname));
+  const file = [asked, path.join(asked, "index.html")].find((f) => fs.statSync(f, { throwIfNoEntry: false })?.isFile());
+  if (!asked.startsWith(sitesDir) || !file) { response.writeHead(404).end(); return; }
+  response.writeHead(200, { "Content-Type": types[path.extname(file)] ?? "application/octet-stream" });
+  fs.createReadStream(file).pipe(response);
+}).listen(Number(sitesPort), "127.0.0.1");
+sites.unref();
 
 const log = fs.createWriteStream(path.join(tmpDir, "api.log"));
 const api = spawn(python, ["-m", "uvicorn", "app.main:app", "--port", apiPort], { cwd: backendDir, env });
