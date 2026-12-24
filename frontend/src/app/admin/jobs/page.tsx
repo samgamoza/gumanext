@@ -61,7 +61,7 @@ export default function JobsPage() {
         {TABS.map((t) => (
           <button key={t || "all"} onClick={() => setTab(t)} className={cx(
             "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium capitalize",
-            tab === t ? "border-brand-600 text-ink" : "border-transparent text-stone-500 hover:text-ink",
+            tab === t ? "border-ube-700 text-ink" : "border-transparent text-stone-500 hover:text-ink",
           )}>{t || "all"}</button>
         ))}
       </div>

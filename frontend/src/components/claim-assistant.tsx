@@ -75,7 +75,7 @@ export function ClaimAssistant({ token }: { token: string }) {
           ) : turns.map((turn, i) => (
             <p key={i} className={cx(
               "gw-enter max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
-              turn.role === "owner" ? "justify-self-end bg-brand-600 text-white" : "justify-self-start bg-stone-100 text-ink",
+              turn.role === "owner" ? "justify-self-end bg-ube-700 text-white" : "justify-self-start bg-stone-100 text-ink",
             )}>
               <span className="sr-only">{turn.role === "owner" ? "You: " : "Assistant: "}</span>
               {turn.text}

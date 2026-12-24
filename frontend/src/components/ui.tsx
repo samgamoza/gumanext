@@ -9,8 +9,8 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "border border-transparent bg-mango-400 text-ink hover:bg-mango-300 disabled:opacity-50",
-  secondary: "bg-white text-ink border border-line hover:bg-stone-50 disabled:opacity-50",
+  primary: "border border-transparent bg-ube-700 text-white hover:bg-ube-800 disabled:opacity-50",
+  secondary: "bg-white text-ube-800 border border-ube-200 hover:bg-ube-50 disabled:opacity-50",
   ghost: "text-ink hover:bg-stone-100 disabled:opacity-50",
   danger: "bg-white text-red-700 border border-red-200 hover:bg-red-50 disabled:opacity-50",
 };
@@ -28,9 +28,9 @@ export function Button({
       {...props}
       disabled={props.disabled || busy}
       className={cx(
-        "gw-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium",
+        "gw-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold",
         // Phones get a 44px target at either size; owners use these screens on their phones.
-        size === "sm" ? "h-8 px-3 text-sm max-sm:h-11" : "h-10 px-4 text-sm max-sm:h-11",
+        size === "sm" ? "h-9 px-4 text-sm max-sm:h-11" : "h-11 px-5 text-[0.9375rem]",
         VARIANTS[variant],
         className,
       )}
@@ -41,18 +41,19 @@ export function Button({
   );
 }
 
-export function Card({ title, actions, children, className }: {
-  title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+/** `waiting`: the lit pane, only for what the owner has to act on. */
+export function Card({ title, actions, children, className, waiting }: {
+  title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; waiting?: boolean;
 }) {
   return (
-    <section className={cx("min-w-0 break-words rounded-xl border border-line bg-white", className)}>
+    <section className={cx("min-w-0 break-words rounded-lg border", waiting ? "border-lamp-200 bg-lamp-100" : "border-line bg-white", className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
-          <h2 className="text-sm font-semibold">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-5 sm:px-6">
+          <h2 className="font-display text-lg font-semibold">{title}</h2>
           <div className="flex min-w-0 items-center gap-2">{actions}</div>
         </header>
       )}
-      <div className="p-5">{children}</div>
+      <div className="p-5 sm:px-6">{children}</div>
     </section>
   );
 }
@@ -68,7 +69,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-500 focus:border-brand-600 focus:outline-none";
+  "w-full rounded-md border border-line bg-white px-3 py-2 text-sm placeholder:text-stone-500 focus:border-ube-700 focus:outline-none";
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   const base = props.className?.match(/\bw-/) ? inputClass.replace("w-full ", "") : inputClass;
@@ -86,8 +87,8 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 const TONES: Record<string, string> = {
-  green: "bg-ink text-white ring-ink",
-  amber: "bg-amber-50 text-amber-800 ring-amber-200",
+  green: "bg-ube-100 text-ube-900 ring-ube-200",
+  amber: "bg-lamp-100 text-lamp-700 ring-lamp-200",
   red: "bg-red-50 text-red-700 ring-red-200",
   blue: "bg-white text-ink ring-stone-400",
   gray: "bg-stone-100 text-stone-700 ring-stone-200",
@@ -113,8 +114,8 @@ export function Badge({ children, tone }: { children: ReactNode; tone?: keyof ty
 
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-white p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</div>
+    <div className="rounded-lg border border-line bg-white p-4">
+      <div className="text-sm font-medium text-stone-600">{label}</div>
       <div className="mt-1.5 text-2xl font-semibold tabular-nums">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-stone-500">{hint}</div>}
     </div>
@@ -123,7 +124,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 
 export function Alert({ tone = "red", children }: { tone?: "red" | "green" | "amber"; children: ReactNode }) {
   if (!children) return null;
-  const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-stone-400 bg-white text-ink", amber: "border-amber-200 bg-amber-50 text-amber-900" };
+  const styles = { red: "border-red-200 bg-red-50 text-red-800", green: "border-ube-200 bg-ube-50 text-ube-900", amber: "border-amber-200 bg-amber-50 text-amber-900" };
   return <div role="status" className={cx("gw-fade rounded-lg border px-3.5 py-2.5 text-sm", styles[tone])}>{children}</div>;
 }
 
@@ -136,7 +137,7 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead>
-          <tr className="border-b border-line text-xs uppercase tracking-wide text-stone-500">
+          <tr className="border-b border-line text-sm text-stone-600">
             {head.map((h) => (
               <th key={h} className="whitespace-nowrap px-3 py-2.5 font-medium">{h}</th>
             ))}
@@ -154,7 +155,7 @@ export function Td({ children, className }: { children?: ReactNode; className?: 
 
 export function ScoreBar({ value }: { value: number | null }) {
   if (value === null) return <span className="text-stone-500">—</span>;
-  const color = value >= 80 ? "bg-ink" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
+  const color = value >= 80 ? "bg-ube-700" : value >= 60 ? "bg-amber-400" : "bg-stone-300";
   return (
     <div className="flex items-center gap-2">
       <div className="h-1.5 w-16 overflow-hidden rounded-full bg-stone-100">

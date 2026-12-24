@@ -89,7 +89,7 @@ function Automations() {
                   </div>
                   <div className="flex items-center gap-3">
                     <label className="flex items-center gap-2 text-sm">
-                      <input type="checkbox" className="accent-brand-600" checked={r.enabled}
+                      <input type="checkbox" className="accent-ube-700" checked={r.enabled}
                         onChange={(e) => run(() => api(`/customer/automations/${r.id}`, { method: "PATCH", body: { enabled: e.target.checked } }))} />
                       {r.enabled ? "On" : "Off"}
                     </label>

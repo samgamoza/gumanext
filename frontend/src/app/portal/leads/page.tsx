@@ -76,7 +76,7 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
             <p>They asked not to get automatic messages. Only they can turn them back on. You can still call them.</p>
           ) : (
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" className="size-5 accent-brand-600" checked={!stopped} onChange={(e) => setMessages(!e.target.checked)} />
+              <input type="checkbox" className="size-5 accent-ube-700" checked={!stopped} onChange={(e) => setMessages(!e.target.checked)} />
               Send automatic messages to this person
             </label>
           )}
@@ -85,7 +85,7 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
           {STAGES.map((s) => (
             <button key={s} onClick={() => patch({ stage: s })} className={cx(
               "rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset",
-              contact.stage === s ? "bg-brand-600 text-white ring-brand-600" : "text-stone-600 ring-line hover:bg-stone-50",
+              contact.stage === s ? "bg-ube-700 text-white ring-ube-700" : "text-stone-600 ring-line hover:bg-stone-50",
             )}>{s}</button>
           ))}
         </div>
@@ -113,7 +113,7 @@ function ContactPanel({ id, onChanged }: { id: string; onChanged: () => void }) 
           {contact.activities.map((a) => (
             <li key={a.id} className="text-sm">
               <div className="flex justify-between gap-3 text-xs text-stone-500">
-                <span className="font-medium uppercase tracking-wide">{a.type.replaceAll("_", " ")}</span>
+                <span className="font-medium">{a.type.replaceAll("_", " ")}</span>
                 <span>{when(a.occurred_at)}</span>
               </div>
               {a.body && <p className="mt-0.5 whitespace-pre-wrap">{a.body}</p>}
@@ -164,8 +164,8 @@ function Leads() {
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {pipeline.map((p) => (
           <button key={p.stage} onClick={() => setFilter({ ...filter, stage: filter.stage === p.stage ? "" : p.stage })}
-            className={cx("rounded-xl border bg-white p-3 text-left", filter.stage === p.stage ? "border-brand-600 ring-1 ring-brand-600" : "border-line")}>
-            <div className="text-xs font-medium uppercase tracking-wide text-stone-500">{p.stage}</div>
+            className={cx("rounded-xl border bg-white p-3 text-left", filter.stage === p.stage ? "border-ube-700 ring-1 ring-ube-700" : "border-line")}>
+            <div className="text-xs font-medium text-stone-500">{p.stage}</div>
             <div className="mt-1 text-xl font-semibold tabular-nums">{p.count}</div>
             {p.value_cents > 0 && <div className="text-xs tabular-nums text-stone-500">{money(p.value_cents)}</div>}
           </button>
@@ -201,7 +201,7 @@ function Leads() {
           ) : (
             <Table head={["Contact", "Score", "Source", "Stage", "Last activity"]}>
               {data?.items.map((c) => (
-                <tr key={c.id} onClick={() => setSelected(c.id)} className={cx("cursor-pointer hover:bg-stone-50", selected === c.id && "bg-brand-50")}>
+                <tr key={c.id} onClick={() => setSelected(c.id)} className={cx("cursor-pointer hover:bg-stone-50", selected === c.id && "bg-ube-50")}>
                   <Td><div className="font-medium">{c.name}</div><div className="text-xs text-stone-500">{c.email ?? (c.phone && `+${c.phone}`)}</div></Td>
                   <Td><ScoreBadge contact={c} /></Td>
                   <Td className="text-xs text-stone-600">{c.source.replaceAll("_", " ")}</Td>

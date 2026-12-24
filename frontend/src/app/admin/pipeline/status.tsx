@@ -88,7 +88,7 @@ export function StatusTab() {
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
                 {Object.entries(result).map(([key, value]) => (
                   <div key={key}>
-                    <dt className="text-xs uppercase tracking-wide text-stone-500">{key}</dt>
+                    <dt className="text-xs text-stone-500">{key}</dt>
                     <dd className="text-lg font-semibold tabular-nums">{String(value)}</dd>
                   </div>
                 ))}

@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           <li>To stop automatic messages from a business that uses us, open the link at the end of its email.</li>
           <li>To take down a website that is online but unclaimed, open its claim page and choose &ldquo;Not your business, or want it taken down?&rdquo;</li>
         </ul>
-        <p>See also our <Link prefetch={false} href="/terms" className="py-3 font-medium text-brand-700 underline underline-offset-2">terms</Link>.</p>
+        <p>See also our <Link prefetch={false} href="/terms" className="py-3 font-medium text-ube-700 underline underline-offset-2">terms</Link>.</p>
       </LegalSection>
     </LegalPage>
   );

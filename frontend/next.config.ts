@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_DIST_DIR ? undefined : "standalone",
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  devIndicators: false, // it sits on the phone tab bar and on Sign out
   reactStrictMode: true,
   async headers() {
     return [

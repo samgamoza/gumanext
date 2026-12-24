@@ -29,10 +29,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="theme-gn grid min-h-dvh place-items-center px-5">
-      <div className="w-full max-w-sm">
+    <div className="theme-gn grid min-h-dvh bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="flex flex-col justify-center bg-white px-5 py-10 sm:px-12 lg:px-20"><div className="mx-auto w-full max-w-sm">
         <BrandLogo />
-        <h1 className="mt-8 text-2xl font-semibold tracking-tight">Sign in</h1>
+        <h1 className="mt-8 font-display text-4xl font-semibold text-ube-900">Sign in</h1>
         <p className="mt-1 text-sm text-stone-600">Manage your website.</p>
         <form onSubmit={onSubmit} className="mt-6 grid gap-4">
           <Field label="Email or mobile number" hint="Use the one you claimed your website with.">
@@ -44,12 +44,13 @@ export default function LoginPage() {
           <Alert>{error}</Alert>
           <Button type="submit" busy={busy}>Sign in</Button>
         </form>
-        <Link href="/forgot-password" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-brand-700 underline underline-offset-2">Forgot your password?</Link>
+        <Link href="/forgot-password" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-ube-700 underline underline-offset-2">Forgot your password?</Link>
         <p className="mt-3 text-sm text-stone-600">
           New to {BRAND}?{" "}
-          <Link href="/get-started" className="font-medium text-brand-700 underline underline-offset-2">Get your free website</Link>
+          <Link href="/get-started" className="font-medium text-ube-700 underline underline-offset-2">Get your free website</Link>
         </p>
-      </div>
+      </div></div>
+      <div aria-hidden="true" className="capiz hidden border-l-[10px] border-ube-900 lg:block" />
     </div>
   );
 }

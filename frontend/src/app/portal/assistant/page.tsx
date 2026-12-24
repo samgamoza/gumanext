@@ -88,7 +88,7 @@ function SettingsCard() {
   return (
     <Card title="Assistant settings" actions={
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" className="accent-brand-600" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
+        <input type="checkbox" className="accent-ube-700" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
         Assistant {s.enabled ? "on" : "off"}
       </label>
     }>
@@ -98,11 +98,11 @@ function SettingsCard() {
           <Textarea rows={2} value={s.handoff_message} onChange={(e) => setS({ ...s, handoff_message: e.target.value })} />
         </Field>
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="accent-brand-600" checked={s.collect_leads} onChange={(e) => setS({ ...s, collect_leads: e.target.checked })} />
+          <input type="checkbox" className="accent-ube-700" checked={s.collect_leads} onChange={(e) => setS({ ...s, collect_leads: e.target.checked })} />
           Save visitors&apos; names, phones and emails to Customer Inquiries
         </label>
         <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input type="checkbox" className="accent-brand-600" checked={s.notify_owner} onChange={(e) => setS({ ...s, notify_owner: e.target.checked })} />
+          <input type="checkbox" className="accent-ube-700" checked={s.notify_owner} onChange={(e) => setS({ ...s, notify_owner: e.target.checked })} />
           Email me when the assistant answers, gets a question it can&apos;t answer, or collects a contact, and a weekly summary
         </label>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
@@ -175,7 +175,7 @@ function ConversationsCard() {
             {list.map((c) => (
               <li key={c.id}>
                 <button onClick={async () => setOpen(await api<ConversationDetail>(`/customer/chatbot/conversations/${c.id}`))}
-                  className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-50 ${open?.id === c.id ? "bg-brand-50" : ""}`}>
+                  className={`w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-stone-50 ${open?.id === c.id ? "bg-ube-50" : ""}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span>{new Date(c.last_message_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
                     {c.lead_captured && <Badge tone="green">left details</Badge>}
@@ -187,7 +187,7 @@ function ConversationsCard() {
           </ul>
           <div className="grid content-start gap-2 rounded-lg bg-stone-50 p-3">
             {open ? open.messages.map((m, i) => (
-              <p key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${m.role === "user" ? "justify-self-end bg-brand-600 text-white" : "justify-self-start bg-white"}`}>
+              <p key={i} className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm ${m.role === "user" ? "justify-self-end bg-ube-700 text-white" : "justify-self-start bg-white"}`}>
                 {m.content}
               </p>
             )) : <p className="text-sm text-stone-500">Select a conversation.</p>}

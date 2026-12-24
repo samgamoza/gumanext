@@ -42,7 +42,7 @@ export default function WebsitesPage() {
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={cx(
             "-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium",
-            tab === t ? "border-brand-600 text-ink" : "border-transparent text-stone-500 hover:text-ink",
+            tab === t ? "border-ube-700 text-ink" : "border-transparent text-stone-500 hover:text-ink",
           )}>{t}</button>
         ))}
       </div>
@@ -59,7 +59,7 @@ export default function WebsitesPage() {
                   <Link href={`/admin/websites/${w.id}`} className="font-medium underline decoration-stone-300 underline-offset-2 hover:decoration-ink">{w.business_name}</Link>
                   <br />
                   {w.url ? (
-                    <a href={w.url} target="_blank" rel="noopener" className="text-xs text-brand-700 underline">{w.subdomain}</a>
+                    <a href={w.url} target="_blank" rel="noopener" className="text-xs text-ube-700 underline">{w.subdomain}</a>
                   ) : <span className="text-xs text-stone-500">{w.subdomain}</span>}
                 </Td>
                 <Td className="font-mono text-xs text-stone-600">{w.template_slug}</Td>

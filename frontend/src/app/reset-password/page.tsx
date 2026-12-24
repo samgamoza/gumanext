@@ -39,7 +39,7 @@ function ResetForm() {
       <div className="mt-8">
         <StepHeading as="h1" focus={expired} title="This link doesn't work any more" className="text-2xl tracking-tight">This link doesn&apos;t work any more</StepHeading>
         <p className="mt-3 text-base leading-relaxed text-stone-700">Each link works once, for one hour. Ask for a new one and use the newest message.</p>
-        <Link href="/forgot-password" className="mt-3 inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2">Send me a new link</Link>
+        <Link href="/forgot-password" className="mt-3 inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2">Send me a new link</Link>
       </div>
     );
   }
@@ -52,7 +52,7 @@ function ResetForm() {
           <Input type={show ? "text" : "password"} autoComplete="new-password" required minLength={10} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-5 accent-brand-600" /> Show password
+          <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="size-5 accent-ube-700" /> Show password
         </label>
         <Alert>{error}</Alert>
         <Button type="submit" busy={busy}>Save and sign in</Button>

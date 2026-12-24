@@ -120,7 +120,7 @@ function ContentEditor({ onSaved, media }: { onSaved: () => void; media: Media[]
                     <button key={m.id} type="button" aria-pressed={selected}
                       onClick={() => setDraft({ ...draft, images: selected ? images.filter((i) => i.asset_id !== m.id)
                         : [...images, { asset_id: m.id, alt: m.alt_text ?? "" }] })}
-                      className={`rounded-lg p-0.5 ring-2 ${selected ? "ring-brand-600" : "ring-transparent"}`}>
+                      className={`rounded-lg p-0.5 ring-2 ${selected ? "ring-ube-700" : "ring-transparent"}`}>
                       <Thumb id={m.id} alt={m.alt_text ?? ""} />
                     </button>
                   );
@@ -214,7 +214,7 @@ function Website() {
       {dashboard && (
         <div className="grid grid-cols-1 gap-6">
           {site?.url && (
-            <a href={site.url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center break-all text-sm text-brand-700 underline">{site.url}</a>
+            <a href={site.url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center break-all text-sm text-ube-700 underline">{site.url}</a>
           )}
           {dashboard.seo && <SeoPanel seo={dashboard.seo} />}
           <ContentEditor onSaved={load} media={media} />

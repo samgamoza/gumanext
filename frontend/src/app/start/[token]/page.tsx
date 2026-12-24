@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { ClaimAssistant } from "@/components/claim-assistant";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
-import { display } from "@/components/landing-font";
 import { WhyThisSite } from "@/components/claim-trust";
 import { BrandLogo } from "@/components/logo";
 import { MainLink } from "@/components/main-action";
@@ -137,7 +136,7 @@ export default function StartPage() {
 
   if (loadError) {
     return (
-      <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-xl px-5 py-10")}>
+      <div className="theme-gn theme-claim mx-auto max-w-xl px-5 py-10">
         <BrandLogo />
         <main className="mt-10">
           {loadError.kind === "expired" ? <ExpiredLink token={token} /> : (
@@ -146,7 +145,7 @@ export default function StartPage() {
           {loadError.kind === "unknown" && (
             <div className="mt-5 grid gap-1.5 text-base font-medium sm:justify-items-start">
               <MainLink href="/#find">Find my website</MainLink>
-              <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center justify-center text-brand-700 underline underline-offset-2">Or tell us about your business</Link>
+              <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center justify-center text-ube-700 underline underline-offset-2">Or tell us about your business</Link>
             </div>
           )}
         </main>
@@ -181,7 +180,7 @@ export default function StartPage() {
   const showClaimBar = !claimed && !underReview && !claimInView;
 
   return (
-    <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10")}>
+    <div className="theme-gn theme-claim mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <BrandLogo />
         {!claimed && <span className="inline-flex items-center gap-1.5 text-xs text-stone-600">
@@ -212,7 +211,7 @@ export default function StartPage() {
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 text-sm text-stone-600">
               <span className="truncate">Preview of your website</span>
               <a href={info.preview_url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-sm font-medium text-brand-700 underline underline-offset-2">
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded px-1 text-sm font-medium text-ube-700 underline underline-offset-2">
                 Open full size
                 <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
                   <path d="M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.5 3.5 7.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { Mona_Sans } from "next/font/google";
 import "./globals.css";
 import { BRAND, TAGLINE } from "@/lib/brand";
+
+const mona = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: `${BRAND}: ${TAGLINE}`, template: `%s · ${BRAND}` },
@@ -9,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={mona.variable}>
       <body className="min-h-dvh font-sans">{children}</body>
     </html>
   );

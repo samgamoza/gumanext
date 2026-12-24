@@ -73,12 +73,12 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
       {sub?.status === "active" && sub.current_period_end && (
         <p className="mb-4 text-sm text-stone-600">
           Paid until {day(sub.current_period_end)}.
-          {pending?.purpose === "renewal" && pending.checkout_url && <> <a className="font-medium text-brand-700 underline" href={pending.checkout_url}>Renew now for {money(pending.amount_cents, pending.currency)}</a></>}
+          {pending?.purpose === "renewal" && pending.checkout_url && <> <a className="font-medium text-ube-700 underline" href={pending.checkout_url}>Renew now for {money(pending.amount_cents, pending.currency)}</a></>}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
-          <div key={p.code} className={`rounded-lg border p-4 ${p.code === current ? "border-mango-400 bg-brand-50" : "border-line"}`}>
+          <div key={p.code} className={`rounded-lg border p-4 ${p.code === current ? "border-ube-700 bg-ube-50" : "border-line"}`}>
             <div className="flex items-center justify-between">
               <span className="font-semibold">{p.name}</span>
               {p.code === current && <Badge tone="green">current</Badge>}

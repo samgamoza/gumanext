@@ -28,7 +28,7 @@ export default function TermsPage() {
       </LegalSection>
       <LegalSection title="Keeping it running">
         <p>We work to keep websites online, but we can&apos;t promise they will never be interrupted. If we change these terms in a way that matters to you, we will tell you first.</p>
-        <p>See also how we handle <Link prefetch={false} href="/privacy" className="py-3 font-medium text-brand-700 underline underline-offset-2">your information</Link>.</p>
+        <p>See also how we handle <Link prefetch={false} href="/privacy" className="py-3 font-medium text-ube-700 underline underline-offset-2">your information</Link>.</p>
       </LegalSection>
     </LegalPage>
   );

@@ -47,7 +47,7 @@ export function AuthGuard({ roles, signIn = "/login", children }: { roles: Role[
   if (!user) {
     return (
       <div className="grid min-h-dvh place-items-center text-sm text-stone-500">
-        <span className="size-5 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" aria-label="Loading" />
+        <span className="size-5 animate-spin rounded-full border-2 border-ube-700 border-t-transparent" aria-label="Loading" />
       </div>
     );
   }

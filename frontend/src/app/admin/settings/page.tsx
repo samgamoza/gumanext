@@ -115,7 +115,7 @@ export default function SettingsPage() {
                 const only = on && form.enabled.length === 1;
                 return (
                   <label key={c.code} className="flex min-h-9 items-center gap-2 text-sm">
-                    <input type="checkbox" className="accent-brand-600" checked={on} disabled={only} onChange={() => toggle(c.code)} />
+                    <input type="checkbox" className="accent-ube-700" checked={on} disabled={only} onChange={() => toggle(c.code)} />
                     {c.name} ({c.symbol})
                     {only && <span className="text-xs text-stone-500">one must stay on</span>}
                   </label>

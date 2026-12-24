@@ -85,7 +85,7 @@ function RunProgress({ run, onCancel, busy }: { run: DiscoveryRun; onCancel?: ()
         )}
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-stone-100" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-ube-700 transition-all" style={{ width: `${pct}%` }} />
       </div>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
         <div><dt className="text-xs text-stone-500">Queries</dt><dd className="tabular-nums">{done} / {p.queries_planned ?? 0}</dd></div>
@@ -259,7 +259,7 @@ export default function DiscoveryPage() {
                       ? "That includes AI calls: get legal advice before allowing them here."
                       : "An AI agent only ever calls a business that has agreed to it."}
                 </p>
-                <Link href={`/admin/contact-rules?country=${country.code}`} className="mt-2 inline-flex min-h-9 items-center font-medium text-brand-700 underline underline-offset-2">
+                <Link href={`/admin/contact-rules?country=${country.code}`} className="mt-2 inline-flex min-h-9 items-center font-medium text-ube-700 underline underline-offset-2">
                   Review {country.name}&apos;s contact rules
                 </Link>
               </div>
@@ -277,10 +277,10 @@ export default function DiscoveryPage() {
               <legend className="mb-1 text-sm font-medium">Discovery sources</legend>
               {groups.map(([category, items]) => (
                 <div key={category}>
-                  <div className="text-xs font-medium uppercase tracking-wide text-stone-500">{CATEGORY_LABEL[category] ?? category}</div>
+                  <div className="text-xs font-medium text-stone-500">{CATEGORY_LABEL[category] ?? category}</div>
                   {items.map((s) => (
                     <label key={s.id} className={cx("mt-1.5 flex items-start gap-2 text-sm", !s.configured && "opacity-50")}>
-                      <input type="checkbox" className="mt-0.5 accent-brand-600" disabled={!s.configured}
+                      <input type="checkbox" className="mt-0.5 accent-ube-700" disabled={!s.configured}
                         checked={form.sources.includes(s.id)} onChange={() => setForm({ ...form, sources: toggle(form.sources, s.id) })} />
                       <span>
                         <span className="font-medium">{s.name}</span>
@@ -298,7 +298,7 @@ export default function DiscoveryPage() {
               <legend className="mb-1 text-sm font-medium">Contact enrichment for new businesses</legend>
               {(["all", "custom", "none"] as EnrichMode[]).map((mode) => (
                 <label key={mode} className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="enrich" className="accent-brand-600" checked={form.enrichMode === mode}
+                  <input type="radio" name="enrich" className="accent-ube-700" checked={form.enrichMode === mode}
                     onChange={() => setForm({ ...form, enrichMode: mode })} />
                   {mode === "all" ? "Every enabled tier" : mode === "custom" ? "Only these tiers:" : "No enrichment"}
                 </label>
@@ -307,7 +307,7 @@ export default function DiscoveryPage() {
                 <div className="ml-6 space-y-1.5">
                   {tiers.map((t) => (
                     <label key={t.id} className={cx("flex items-start gap-2 text-sm", !t.enabled && "opacity-50")}>
-                      <input type="checkbox" className="mt-0.5 accent-brand-600" disabled={!t.enabled}
+                      <input type="checkbox" className="mt-0.5 accent-ube-700" disabled={!t.enabled}
                         checked={form.tiers.includes(t.id)} onChange={() => setForm({ ...form, tiers: toggle(form.tiers, t.id) })} />
                       <span><span className="font-medium">{t.name}</span> {t.billed && <Badge tone="amber">billed</Badge>}
                         <span className="block text-xs text-stone-500">{t.note}</span></span>

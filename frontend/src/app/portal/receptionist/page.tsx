@@ -29,7 +29,7 @@ function SettingsCard() {
   return (
     <Card title="Phone settings" actions={
       <label className="flex items-center gap-2 text-sm font-medium">
-        <input type="checkbox" className="accent-brand-600" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
+        <input type="checkbox" className="accent-ube-700" checked={s.enabled} onChange={(e) => save({ ...s, enabled: e.target.checked })} />
         Receptionist {s.enabled ? "on" : "off"}
       </label>
     }>
@@ -90,7 +90,7 @@ function Simulator({ onEnded }: { onEnded: () => void }) {
         <div className="grid gap-3">
           <div ref={logRef} className="grid max-h-80 gap-2 overflow-y-auto rounded-lg bg-stone-50 p-3">
             {lines.map((l, i) => (
-              <p key={i} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${l.who === "caller" ? "justify-self-end bg-brand-600 text-white" : "justify-self-start bg-white"}`}>{l.text}</p>
+              <p key={i} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${l.who === "caller" ? "justify-self-end bg-ube-700 text-white" : "justify-self-start bg-white"}`}>{l.text}</p>
             ))}
           </div>
           {ended ? <Alert tone="green">Call ended. It appears in the call log below.</Alert> : (

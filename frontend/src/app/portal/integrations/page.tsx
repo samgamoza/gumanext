@@ -35,7 +35,7 @@ function ApiKeys() {
         load();
       }}>
         <Field label="Name"><Input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Guma One sync" className="w-60" /></Field>
-        <label className="flex h-10 items-center gap-2 text-sm"><input type="checkbox" className="accent-brand-600" checked={readOnly} onChange={(e) => setReadOnly(e.target.checked)} />Read-only</label>
+        <label className="flex h-10 items-center gap-2 text-sm"><input type="checkbox" className="accent-ube-700" checked={readOnly} onChange={(e) => setReadOnly(e.target.checked)} />Read-only</label>
         <Button type="submit">Create key</Button>
       </form>
       {keys.length === 0 ? <Empty>No API keys yet.</Empty> : (
@@ -90,7 +90,7 @@ function Webhooks() {
         <div className="flex flex-wrap gap-3 text-sm">
           {EVENTS.map((ev) => (
             <label key={ev} className="flex items-center gap-1.5">
-              <input type="checkbox" className="accent-brand-600" checked={events.includes(ev)}
+              <input type="checkbox" className="accent-ube-700" checked={events.includes(ev)}
                 onChange={(e) => setEvents(e.target.checked ? [...events, ev] : events.filter((x) => x !== ev))} />
               <code className="text-xs">{ev}</code>
             </label>

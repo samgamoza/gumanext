@@ -1,110 +1,100 @@
 @import "tailwindcss";
 
-/* Inline so the utility reads --font-bricolage where next/font sets it (the landing page root), not at :root. */
+/* "Capiz": the pearly shell windows of old Filipino houses. Pearl to rest on, ube for the frame and for what
+   you press, and lamplight only where someone is waiting: a lit window means somebody is there. */
 @theme inline {
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mona), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 }
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* The whole product in three colours: black, white and yellow, with grays between black and white.
-     Tailwind's own names are redefined, so no page can bring another hue back by using them. */
-  --color-ink: #111;
-  --color-paper: #fafafa;
-  --color-line: #e4e4e4;
+  --color-ink: #21122c;
+  --color-paper: #f0f1f6;
+  --color-line: #dad6e4;
 
-  /* Yellow can't be read or seen as a thin mark on white (1.7:1), so links, ticks and rings are black. */
-  --color-brand-50: #fff6d0;
-  --color-brand-100: #ffe38a;
-  --color-brand-600: #111;
-  --color-brand-700: #111;
-  --color-brand-900: #111;
+  --color-ube-50: #f5f2fa;
+  --color-ube-100: #e6ddf1;
+  --color-ube-200: #cbb9df;
+  --color-ube-500: #7e4fab;
+  --color-ube-700: #55267f;
+  --color-ube-800: #431c66;
+  --color-ube-900: #2b1240;
+  --color-ube-950: #1b0a2a;
+  --color-lamp-50: #fff7e9;
+  --color-lamp-100: #ffebc8;
+  --color-lamp-200: #ffd490;
+  --color-lamp-600: #a85100;
+  --color-lamp-700: #844000;
 
-  /* Warnings are yellow and errors gray with a black edge: each also says so in words. */
-  --color-sky-*: initial;
-  --color-amber-50: #fff6d0;
-  --color-amber-200: #f7cf6a;
-  --color-amber-400: #f1b93b;
-  --color-amber-500: #f1b93b;
-  --color-amber-700: #111;
-  --color-amber-800: #111;
-  --color-amber-900: #111;
-  --color-red-50: #f1f1f1;
-  --color-red-200: #111;
-  --color-red-700: #111;
-  --color-red-800: #111;
+  /* Tailwind's own scales, tinted to sit with the colours above. */
+  --color-amber-50: #fff7e9;
+  --color-amber-200: #ffd490;
+  --color-amber-400: #f0a33a;
+  --color-amber-500: #f0a33a;
+  --color-amber-700: #844000;
+  --color-amber-800: #844000;
+  --color-amber-900: #6b3400;
+  --color-red-50: #fdeef0;
+  --color-red-200: #dc9aa6;
+  --color-red-700: #96163a;
+  --color-red-800: #7a1030;
 
-  --color-stone-50: #f7f7f7;
-  --color-stone-100: #f1f1f1;
-  --color-stone-200: #e4e4e4;
-  --color-stone-300: #c8c8c8;
-  --color-stone-400: #8a8a8a;
-  --color-stone-500: #666;
-  --color-stone-600: #525252;
-  --color-stone-700: #404040;
-
-  --color-mango-300: #f7cf6a;
-  --color-mango-400: #f1b93b;
-
-  /* The landing page's own names: night is black and its steps, dawn is white and its steps. */
-  --color-night-950: #000;
-  --color-night-900: #000;
-  --color-night-800: #141414;
-  --color-night-700: #262626;
-  --color-night-600: #404040;
-  --color-night-500: #6b6b6b;
-  --color-dawn-50: #fff;
-  --color-dawn-200: #d4d4d4;
-  --color-dawn-300: #b3b3b3;
-  --color-dawn-400: #949494;
+  --color-stone-50: #f7f7fb;
+  --color-stone-100: #eeedf4;
+  --color-stone-200: #dad6e4;
+  --color-stone-300: #bcb5cb;
+  --color-stone-400: #857b99;
+  --color-stone-500: #655b78;
+  --color-stone-600: #544a66;
+  --color-stone-700: #3f364f;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Everything owners and visitors see outside the landing page: claim pages, sign-in and the customer portal. */
-.theme-gn { caret-color: var(--color-brand-600); }
+.theme-gn { caret-color: var(--color-ube-700); }
 
 .theme-gn ::selection {
-  background: var(--color-mango-300);
-  color: var(--color-night-950);
+  background: var(--color-lamp-200);
+  color: var(--color-ink);
 }
 
 /* Owner-facing forms, read on a phone in daylight: 16px text (smaller makes iPhones zoom on focus), 48px
    fields, a border that can be seen, and a focus ring that survives `focus:outline-none` in the shared kit. */
 .theme-gn :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
   min-height: 3rem;
-  border-color: #8a8a8a;
+  border-color: #857b99;
   font-size: 1rem;
 }
 
 .theme-gn :is(input, select, textarea)::placeholder {
-  color: #666;
+  color: #655b78;
 }
 
 .theme-gn :is(input, select, textarea, button, a, summary):focus-visible {
-  outline: 2px solid var(--color-brand-600);
+  outline: 2px solid var(--color-ube-700);
   outline-offset: 2px;
 }
 
 /*
- * The claim journey (/start, /claim, /claim/verify, /get-started), added beside .theme-gn: white cards on light gray,
- * black type, and mango for the one main action.
+ * The claim journey (/start, /claim, /claim/verify, /get-started), added beside .theme-gn: white cards on pearl,
+ * dark type, and ube for the one main action.
  */
 .theme-claim {
-  --color-paper: #f5f5f5;
+  --color-paper: #f0f1f6;
   /* Read outdoors on a phone: nothing here is smaller than 14px, the shared kit's captions included. */
   --text-xs: 0.875rem;
   --text-xs--line-height: calc(1.25 / 0.875);
   color: var(--color-ink);
 }
 
-/* Mango alone can't be seen on a light page (1.7:1), so the ring is black with a mango band inside it. */
+/* Lamplight alone can't be seen on a light page, so the ring is ube with a lit band inside it. */
 .theme-claim :is(input, select, textarea, button, a, summary):focus-visible {
-  outline: 2px solid var(--color-night-900);
+  outline: 2px solid var(--color-ube-900);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-mango-400);
+  box-shadow: 0 0 0 2px var(--color-lamp-200);
 }
 
 /* A long word breaks rather than widening the page: fonts differ from phone to phone, and owners enlarge their text.
@@ -120,7 +110,7 @@
 
 /* The claim pages are centred columns, so the page behind them has to change colour as well. */
 html:has(.theme-claim) {
-  background: #f5f5f5;
+  background: #f0f1f6;
 }
 
 html {
@@ -145,93 +135,15 @@ body {
   }
 }
 
-/* --- Landing page ------------------------------------------------------------------- */
-/* `.gw-day` turns a landing band light gray by swapping the night and dawn names, and `.gw-night` turns them back for a
-   dark object standing on it. */
-.gw-night {
-  --color-white: #fff;
-  --color-night-800: #141414;
-  --color-night-700: #262626;
-  --color-dawn-50: #fff;
-  --color-dawn-200: #d4d4d4;
-  --color-dawn-300: #b3b3b3;
-}
-.gw-day {
-  --color-white: #000; /* hairlines */
-  --color-night-800: #f1f1f1;
-  --color-night-700: #fff;
-  --color-dawn-50: #000;
-  --color-dawn-200: #404040;
-  --color-dawn-300: #575757;
-}
-html:has(.gw-landing) { background: #000; }
-
-.gw-landing {
-  color-scheme: dark;
-  scrollbar-color: var(--color-night-600) var(--color-night-950);
-  caret-color: var(--color-mango-400);
-}
-
-.gw-landing :focus-visible {
-  outline: 2px solid var(--color-mango-400);
-  outline-offset: 3px;
-}
-
-/* Text boxes draw their own mango edge, so a second ring inside it is noise (high-contrast modes still show it). */
-.gw-landing input:focus-visible { outline-color: transparent; }
-
-/* Mango disappears on the light bands: use black there. */
-.gw-landing .gw-day :focus-visible {
-  outline-color: var(--color-night-900);
-}
-.gw-landing .gw-day .gw-night :focus-visible { outline-color: var(--color-mango-400); }
-
-/* Condensed letters, the way a sign painter fits a name to its board. */
-.gw-lettering { font-stretch: 75%; }
-
-/* The hero's one authored moment, played once: a text arrives, and the link in it opens into the owner's site.
-   Without motion the resting state is the message with its link preview, which is complete on its own. */
-.gw-bubble { transform-origin: 0 100%; }
-.gw-site { clip-path: inset(36.5% 2% 20.5% 2% round 0.9rem); }
-.gw-tap { opacity: 0; }
-
+/* An answer opens to its own height, where the browser can (elsewhere it just opens). */
 @media (prefers-reduced-motion: no-preference) {
-  .gw-bubble { animation: gw-bubble 11s var(--ease-out-expo) both; }
-  .gw-site { animation: gw-open 11s var(--ease-out-expo) both; }
-  .gw-tap { animation: gw-tap 11s ease-out both; }
-  .gw-caret { animation: gw-caret 1.1s steps(1) infinite; }
-  /* The phone waits until it is on screen. */
-  .gw-paused :is(.gw-bubble, .gw-site, .gw-tap) { animation-play-state: paused; }
-}
-
-/* The parts to play with (components/landing-play.tsx). A piece being put in place drops and settles. */
-@media (prefers-reduced-motion: no-preference) {
-  .gw-land { animation: gw-land 650ms var(--ease-out-expo) both; }
-  .gw-paused:is(.gw-land), .gw-paused .gw-land { animation-play-state: paused; }
-  .gw-drive { animation: gw-drive 220ms ease-in-out 4 alternate; }
-  .gw-wheel { transform-box: fill-box; transform-origin: center; animation: gw-wheel 1100ms var(--ease-out-expo); }
-  .gw-dots i { animation: gw-dot 900ms ease-in-out infinite alternate; }
-  .gw-dots i:nth-of-type(2) { animation-delay: 150ms; }
-  .gw-dots i:nth-of-type(3) { animation-delay: 300ms; }
-
-  /* An answer opens to its own height, where the browser can (elsewhere it just opens). */
-  .gw-landing { interpolate-size: allow-keywords; }
-  .gw-landing details::details-content {
+  .gw-home { interpolate-size: allow-keywords; }
+  .gw-home details::details-content {
     height: 0; overflow: clip; opacity: 0;
     transition: height 350ms var(--ease-out-expo), opacity 250ms ease-out, content-visibility 350ms allow-discrete;
   }
-  .gw-landing details[open]::details-content { height: auto; opacity: 1; }
-
-  /* The closing ribbon unfurls with the scroll itself; without scroll timelines it is simply there. */
-  @supports (animation-timeline: view()) {
-    .gw-ribbon { animation: gw-ribbon linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
-    .gw-ribbon + .gw-ribbon { animation-name: gw-ribbon-b; }
-  }
+  .gw-home details[open]::details-content { height: auto; opacity: 1; }
 }
-.gw-dots i { width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: var(--color-night-500); }
-
-/* The handle a finger drags sideways still lets the page scroll up and down. */
-.gw-reveal { touch-action: pan-y; }
 
 /* Every pressable thing answers the press. */
 .gw-press {
@@ -249,48 +161,22 @@ html:has(.gw-landing) { background: #000; }
   .gw-fade { opacity: 0; }
 }
 
-@keyframes gw-bubble {
-  0%, 4% { opacity: 0; transform: translateY(0.75rem) scale(0.92); filter: blur(4px); }
-  12%, 100% { opacity: 1; transform: none; filter: blur(0); }
-}
-
-@keyframes gw-open {
-  0%, 10% { clip-path: inset(60% 50% 34% 50% round 0.9rem); opacity: 0; }
-  20%, 36% { clip-path: inset(36.5% 2% 20.5% 2% round 0.9rem); opacity: 1; }
-  50%, 90% { clip-path: inset(0 0 0 0 round 0rem); opacity: 1; }
-  100% { clip-path: inset(36.5% 2% 20.5% 2% round 0.9rem); opacity: 1; } /* rests on the message and its link */
-}
-
-@keyframes gw-tap {
-  0%, 28% { opacity: 0; transform: scale(0.4); }
-  33% { opacity: 0.9; transform: scale(1); }
-  42%, 100% { opacity: 0; transform: scale(1.9); }
-}
-
-@keyframes gw-land {
-  from { opacity: 0; transform: translateY(-1rem) rotate(-1.5deg) scale(0.94); }
-}
-
-@keyframes gw-drive {
-  to { translate: 0 -2px; }
-}
-
-@keyframes gw-wheel {
-  from { transform: rotate(-720deg); }
-}
-
-@keyframes gw-dot {
-  to { opacity: 0.25; transform: translateY(-3px); }
-}
-
-@keyframes gw-ribbon {
-  from { transform: translate(-45%, 12%); }
-}
-
-@keyframes gw-ribbon-b {
-  from { transform: translate(-70%, -10%); }
-}
-
-@keyframes gw-caret {
-  50% { opacity: 0; }
+/* --- Capiz --------------------------------------------------------------------------- */
+h1, h2, h3 { text-wrap: balance; }
+/* One family, two voices: headings use its wide cut. */
+.font-display { font-stretch: 118%; letter-spacing: -0.02em; }
+/* This family's equal-width figures are typewriter ones: right in a table, wrong at headline size. */
+.tabular-nums:not(td, th) { font-variant-numeric: normal; }
+/* The artwork is black and yellow; here the same letters are in one colour. */
+.gw-logo { background: currentColor; mask: url(/brand/gumanext-logo.png) center / contain no-repeat; }
+.capiz { background: var(--color-ube-100) url(/brand/capiz.svg) 0 0 / 27rem; }
+.capiz-night { background: var(--color-ube-950) url(/brand/capiz-night.svg) 0 0 / 27rem; }
+.gw-home form input:focus-visible { outline: none; } /* the box around it draws the ring */
+/* Panes share their edges, so a card inside the frame gives up its own. */
+.lattice section, .lattice > div > section { border-radius: 0; border-width: 0; }
+.gw-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
+.sash { touch-action: pan-y; }
+@media (prefers-reduced-motion: no-preference) {
+  .sash-glide { transition: transform 1100ms cubic-bezier(0.22, 0.9, 0.3, 1); }
+  .pane-grow { transition: flex-grow 550ms var(--ease-out-expo); }
 }

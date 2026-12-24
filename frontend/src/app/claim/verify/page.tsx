@@ -6,7 +6,6 @@ import { Suspense, useEffect, useState } from "react";
 import { ClaimInReview } from "@/components/claim-review";
 import { MainButton } from "@/components/main-action";
 import { StepHeading } from "@/components/step-heading";
-import { display } from "@/components/landing-font";
 import { BrandLogo } from "@/components/logo";
 import { Bone, Loading } from "@/components/public-states";
 import { Alert, Card, cx } from "@/components/ui";
@@ -22,7 +21,7 @@ interface Info {
   needs_password: boolean; will_publish: boolean; needs_review: boolean;
 }
 
-const link = "inline-flex min-h-11 items-center font-medium text-brand-700 underline underline-offset-2";
+const link = "inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2";
 
 function LinkProblem({ title, focus, children }: { title: string; focus?: boolean; children: React.ReactNode }) {
   return (
@@ -144,7 +143,7 @@ function VerifyForm() {
                 value={password} onChange={(e) => setPassword(e.target.value)}
                 className="h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 pr-20 text-base text-ink" />
               <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}
-                className="gw-press absolute inset-y-0 right-1 my-0.5 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                className="gw-press absolute inset-y-0 right-1 my-0.5 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-ube-700 hover:bg-ube-50">
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
@@ -163,7 +162,7 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <div className={cx(display.variable, "theme-gn theme-claim mx-auto max-w-md px-5 py-10")}>
+    <div className="theme-gn theme-claim mx-auto max-w-md px-5 py-10">
       <BrandLogo />
       <main className="mt-10">
         <Suspense>

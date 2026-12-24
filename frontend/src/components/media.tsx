@@ -78,8 +78,8 @@ const IMPACT_TONE = { high: "red", medium: "amber", low: "gray" } as const;
 export function SeoPanel({ seo }: { seo: { score: number; content_gaps: ContentGap[] } }) {
   return (
     <Card title="Search visibility" actions={<span className="text-sm tabular-nums text-stone-600">Score <b className="text-ink">{seo.score}</b>/100</span>}>
-      <div className="mb-4 h-2 overflow-hidden rounded-full bg-brand-100">
-        <div className="h-full rounded-full bg-brand-600" style={{ width: `${seo.score}%` }} />
+      <div className="mb-4 h-2 overflow-hidden rounded-full bg-ube-100">
+        <div className="h-full rounded-full bg-ube-700" style={{ width: `${seo.score}%` }} />
       </div>
       {seo.content_gaps.length === 0 ? (
         <p className="text-sm text-stone-600">Nothing to fix. Your site passes all our search checks.</p>

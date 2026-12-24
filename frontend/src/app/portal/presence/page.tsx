@@ -41,7 +41,7 @@ function KitImage({ asset, version }: { asset: PresenceAsset; version: number })
       </div>
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="min-w-0"><span className="font-medium">{asset.label}</span> <span className="text-stone-500">{asset.width}×{asset.height}</span></span>
-        {src && <a href={src} download={`${asset.name}.png`} className="-mx-2 inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-brand-700 underline underline-offset-2">Download</a>}
+        {src && <a href={src} download={`${asset.name}.png`} className="-mx-2 inline-flex min-h-11 items-center rounded-lg px-2 font-medium text-ube-700 underline underline-offset-2">Download</a>}
       </figcaption>
     </figure>
   );
@@ -51,7 +51,7 @@ function Upgrade({ onUpgraded }: { onUpgraded: () => void }) {
   return (
     <Card>
       <div className="grid max-w-xl gap-3 py-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">Available on Professional</p>
+        <p className="text-sm font-semibold text-lamp-700">Available on Professional</p>
         <h2 className="text-lg font-semibold tracking-tight">A week of ready-made posts, your Google Business Profile listing, and a local SEO plan.</h2>
         <UpgradeButton plan="professional" label="Professional" onUpgraded={onUpgraded} />
       </div>
@@ -86,7 +86,7 @@ function Google({ g, checklist, onToggle }: { g: GooglePack; checklist: Record<s
     <Card title="Google Business Profile" actions={<Badge tone={done === g.checklist.length ? "green" : "gray"}>{done}/{g.checklist.length} steps</Badge>}>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="grid min-w-0 grid-cols-1 gap-4 text-sm">
-          <p className="text-stone-600">Copy these into <a className="font-medium text-brand-700 underline underline-offset-2" href="https://business.google.com" target="_blank" rel="noreferrer">business.google.com</a>. They follow Google&apos;s listing rules, so your profile isn&apos;t flagged.</p>
+          <p className="text-stone-600">Copy these into <a className="font-medium text-ube-700 underline underline-offset-2" href="https://business.google.com" target="_blank" rel="noreferrer">business.google.com</a>. They follow Google&apos;s listing rules, so your profile isn&apos;t flagged.</p>
           <Field label="Business name" value={g.name} warnings={g.name_issues} />
           <Field label="Primary category" value={g.primary_category ?? "Choose the category that best describes your business"} copy={!!g.primary_category} />
           {g.additional_categories.length > 0 && <Field label="Additional categories" value={g.additional_categories.join(", ")} />}
@@ -102,7 +102,7 @@ function Google({ g, checklist, onToggle }: { g: GooglePack; checklist: Record<s
           {g.checklist.map((c) => (
             <li key={c.key}>
               <label className="flex items-start gap-2">
-                <input type="checkbox" className="mt-0.5 accent-brand-600" checked={!!checklist[c.key]} onChange={(e) => onToggle(c.key, e.target.checked)} />
+                <input type="checkbox" className="mt-0.5 accent-ube-700" checked={!!checklist[c.key]} onChange={(e) => onToggle(c.key, e.target.checked)} />
                 <span className={cx(checklist[c.key] && "text-stone-500 line-through")}>{c.label}</span>
               </label>
             </li>
@@ -117,7 +117,7 @@ function Field({ label, value, warnings = [], multiline, copy = true }: { label:
   return (
     <div className="grid min-w-0 grid-cols-1 gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</span>
+        <span className="text-sm font-semibold text-stone-600">{label}</span>
         {copy && value && <CopyButton text={value} />}
       </div>
       <div className={cx("break-words rounded-md bg-stone-50 px-3 py-2", multiline && "whitespace-pre-line")}>{value}</div>
@@ -149,7 +149,7 @@ function Seo({ s }: { s: SeoProfile }) {
             {s.citations.map((c) => (
               <li key={c.key} className="flex items-start justify-between gap-3 rounded-md border border-line px-3 py-2">
                 <div>
-                  <a href={c.url} target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline underline-offset-2">{c.name}</a>
+                  <a href={c.url} target="_blank" rel="noreferrer" className="font-medium text-ube-700 underline underline-offset-2">{c.name}</a>
                   <div className="text-xs text-stone-500">{c.why}</div>
                 </div>
                 {c.status !== "unknown" && <Badge tone={c.status === "listed" ? "green" : "amber"}>{c.status}</Badge>}

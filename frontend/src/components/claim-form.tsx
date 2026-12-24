@@ -35,7 +35,7 @@ export interface ClaimBody {
 
 interface Saved { started: ClaimStarted; body: ClaimBody }
 
-const quiet = "gw-press inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium tabular-nums text-brand-700 underline underline-offset-2 hover:text-brand-900 aria-disabled:text-stone-500 aria-disabled:no-underline";
+const quiet = "gw-press inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium tabular-nums text-ube-700 underline underline-offset-2 hover:text-ube-900 aria-disabled:text-stone-500 aria-disabled:no-underline";
 const input = "h-12 w-full rounded-xl border border-stone-400 bg-white px-3.5 text-base text-ink placeholder:text-stone-500";
 const RESEND_WAIT = 30;
 
@@ -285,8 +285,8 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             <legend className="mb-2 text-sm font-medium">How should we confirm it&apos;s you?</legend>
             {methods.map((value) => (
               <label key={value} className={cx("flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors",
-                method === value ? "border-brand-600 bg-brand-50" : "border-stone-300 bg-white hover:border-stone-400")}>
-                <input type="radio" name="method" value={value} checked={method === value} onChange={() => { setMethod(value); setError(""); }} className="size-5 shrink-0 accent-brand-600" />
+                method === value ? "border-ube-700 bg-ube-50" : "border-stone-300 bg-white hover:border-stone-400")}>
+                <input type="radio" name="method" value={value} checked={method === value} onChange={() => { setMethod(value); setError(""); }} className="size-5 shrink-0 accent-ube-700" />
                 <span>
                   <span className="block font-medium">{methodLabel[value].title}</span>
                   <span className="block text-sm text-stone-600">{methodLabel[value].detail}</span>
@@ -361,7 +361,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
                 <div className="relative">
                   <input id={id} aria-describedby={describedBy} className={cx(input, "pr-20")} type={showPassword ? "text" : "password"} required minLength={10} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button type="button" onClick={() => setShowPassword(!showPassword)} aria-pressed={showPassword}
-                    className="gw-press absolute inset-y-0 right-1 my-0.5 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-brand-700 hover:bg-brand-50">
+                    className="gw-press absolute inset-y-0 right-1 my-0.5 inline-flex min-w-16 items-center justify-center rounded-lg px-3 text-sm font-medium text-ube-700 hover:bg-ube-50">
                     {showPassword ? "Hide" : "Show"}
                   </button>
                 </div>

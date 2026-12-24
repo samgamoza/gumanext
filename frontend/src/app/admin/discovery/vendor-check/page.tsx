@@ -122,7 +122,7 @@ export default function VendorCheckPage() {
     <>
       <PageHeader title="Check a data vendor"
         description="Compare a vendor's sample with Overture, which you already have for free, before you pay for anything."
-        actions={<Link href="/admin/discovery" className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-brand-700 underline underline-offset-2 max-sm:h-11">Back to Discovery</Link>} />
+        actions={<Link href="/admin/discovery" className="inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium text-ube-700 underline underline-offset-2 max-sm:h-11">Back to Discovery</Link>} />
       {error && <div className="mb-4"><Alert tone="red">{error}</Alert></div>}
 
       <Card title="The vendor's sample" className="mb-6">
@@ -186,7 +186,7 @@ export default function VendorCheckPage() {
             {summary.unchecked > 0 && <li>{count(summary.unchecked, "business wasn't checked and doesn't", "businesses weren't checked and don't")} count towards the score.</li>}
             {sample && sample.duplicates > 0 && <li>{count(sample.duplicates, "duplicate in the file was", "duplicates in the file were")} ignored.</li>}
             {sample?.truncated && <li>Only the first 500 businesses were read.</li>}
-            <li>Bought contacts don&apos;t come with consent: the same <Link href={`/admin/contact-rules?country=${country}`} className="font-medium text-brand-700 underline underline-offset-2">contact rules</Link> apply.</li>
+            <li>Bought contacts don&apos;t come with consent: the same <Link href={`/admin/contact-rules?country=${country}`} className="font-medium text-ube-700 underline underline-offset-2">contact rules</Link> apply.</li>
           </ul>
         </Card>
       )}
