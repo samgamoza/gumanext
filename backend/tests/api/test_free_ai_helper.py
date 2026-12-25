@@ -155,6 +155,7 @@ def test_a_visitor_leaving_details_is_emailed_to_a_free_owner_but_not_to_automat
     _chat(client, sub, "My name is Lito Cruz, call me at 0917 222 3333", session)
     mails = _mails("left their details")
     assert len(mails) == 1 and "Lito Cruz" in mails[0].text and "0917 222 3333" in mails[0].text
+    assert "under Customer Assistant" in mails[0].text and "customer list" not in mails[0].text  # not on this plan
     assert client.post("/api/v1/customer/subscription", headers=owner, json={"plan": "business"}).status_code == 200
     other = _chat(client, sub, "Hello")["session_token"]
     _chat(client, sub, "I'm Ana Reyes, ana@example.com", other)

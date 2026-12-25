@@ -90,7 +90,7 @@ class ChatNotifier:
         who = ", ".join(f"{k}: {v}" for k, v in details.items()) or "no details"
         self._send(business, f"A visitor left their details on your website ({business.name})",
                    f"Someone talking to your website assistant left their details.\n\n{who}\n"
-                   f"They wrote: {message}\n\nThey are saved in your customer list.")
+                   f"They wrote: {message}\n\nThe whole chat is under Customer Assistant.")
 
     def allowance_reached(self, business: Business, row: ChatbotSettings, limit: int,
                           now: datetime | None = None) -> None:
