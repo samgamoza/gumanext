@@ -259,5 +259,6 @@ class WebsiteGenerationWorkflow:
                      "local_keywords": seo.local_keywords, "schema_markup": seo.schema_markup, "pages": seo.pages},
                 business={"address": business.address, "email": business.email, "phone": business.phone},
             )
-        if website.status != WebsiteStatus.PUBLISHED:
+        # A live site stays live, and one staff took down stays down until staff publish it.
+        if website.status not in (WebsiteStatus.PUBLISHED, WebsiteStatus.UNPUBLISHED):
             website.status = WebsiteStatus.BLUEPRINT_READY if report.checks["layout_valid"] else WebsiteStatus.FAILED

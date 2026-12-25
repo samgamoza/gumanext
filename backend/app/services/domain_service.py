@@ -23,10 +23,9 @@ from app.domains.presence.domains import (
     website_records,
 )
 from app.domains.presence.enums import DomainStatus
-from app.domains.website_factory.enums import WebsiteStatus
 from app.models import Business, CustomDomain, Website
 from app.services.dns_resolver import DnsError
-from app.services.entitlements import plan_for_business, queue_republish, require_feature
+from app.services.entitlements import plan_for_business, publish_change, require_feature
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.support import Actor
@@ -119,7 +118,8 @@ class DomainService:
             providers.storage.unpublish_domain(row.domain)
             website.url = self.settings.site_url(website.subdomain)
         self.db.flush()
-        self._republish(website, actor)  # canonical URLs, sitemap and the domain copy follow the change
+        # Canonical URLs, sitemap and the domain copy follow the change.
+        publish_change(self.db, self.settings, website, actor)
         self.db.commit()
         return row
 
@@ -151,15 +151,9 @@ class DomainService:
         features, _ = plan_for_business(self.db, business_id)
         if has_feature(features, Feature.CUSTOM_DOMAIN):
             return 0
-        from app.services.publishing_service import PublishFailedError  # local import: avoids a cycle
-
         serving = [d for d in self.domains(business_id) if d.serve_website]
         for row in serving:
-            try:
-                self.set_serving(row, False, actor)
-            except PublishFailedError:  # the domain is off and that is saved; the rest of the plan change goes on
-                logger.warning("%s stopped serving, but its website is not rebuilt yet", row.domain)
-                queue_republish(self.db, self._website(business_id))
+            self.set_serving(row, False, actor)
         return len(serving)
 
     def recheck(self, actor: Actor, now: datetime | None = None) -> dict[str, int]:
@@ -200,12 +194,6 @@ class DomainService:
         if business is None or business.website_record is None:
             raise NotFoundError("This business has no website yet")
         return business.website_record
-
-    def _republish(self, website: Website, actor: Actor) -> None:
-        from app.services.publishing_service import PublishingService  # local import: avoids a cycle
-
-        if website.status == WebsiteStatus.PUBLISHED:  # `published_at` stays set on a site staff took down
-            PublishingService(self.db, self.settings).publish(website, actor, force=True)
 
     def _notify_failed(self, row: CustomDomain) -> None:
         business = self.db.get(Business, row.business_id)

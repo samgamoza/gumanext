@@ -90,6 +90,55 @@ def test_a_site_staff_took_down_does_not_return_as_a_draft_to_email(client, admi
     assert db.scalar(select(FactoryJob).where(FactoryJob.kind == "prepare_draft")) is None
 
 
+@pytest.fixture
+def taken_down(client, admin_headers, published_site, db, monkeypatch) -> Website:
+    """Staff took it down; earlier, a publish had failed; since then, its words were edited."""
+    url = f"/api/v1/websites/{published_site['website']['id']}"
+    edit = {"section_key": "hero", "updates": {"headline": "Pipes fixed today"}}
+    with monkeypatch.context() as broken:
+        broken.setattr(providers.storage, "publish", lambda *a, **k: (_ for _ in ()).throw(OSError("disk full")))
+        client.put(f"{url}/content", headers=admin_headers, json=edit)
+    assert client.post(f"{url}/unpublish", headers=admin_headers).status_code == 200
+    assert client.put(f"{url}/content", headers=admin_headers, json=edit).status_code == 200
+    db.expire_all()
+    return db.get(Website, uuid.UUID(published_site["website"]["id"]))
+
+
+@pytest.mark.parametrize("path", ["generate --publish", "batch", "enqueue --publish"])
+def test_no_bulk_publish_puts_back_a_site_staff_took_down(client, admin_headers, taken_down, worker, run_cli, db,
+                                                          sites_dir, path):
+    if path == "batch":
+        queued = client.post(BATCH, headers=admin_headers,
+                             json={"business_ids": [str(taken_down.business_id)], "publish": True})
+        assert queued.json()["enqueued"] == 1
+    else:
+        run_cli(*path.split())
+    worker.drain()
+    db.expire_all()
+    assert taken_down.status is WebsiteStatus.UNPUBLISHED and not (sites_dir / taken_down.subdomain).exists()
+
+    # Staff can still put it back on purpose.
+    assert client.post(f"/api/v1/websites/{taken_down.id}/publish", headers=admin_headers).status_code == 200
+    db.expire_all()
+    assert taken_down.status is WebsiteStatus.PUBLISHED and (sites_dir / taken_down.subdomain).exists()
+
+
+def test_staff_can_put_a_site_back_by_regenerating_it_with_publish(client, admin_headers, taken_down, db):
+    url = f"/api/v1/websites/{taken_down.id}/regenerate"
+    assert client.post(url, json={}, headers=admin_headers).json()["status"] == "unpublished"
+    assert client.post(url, json={"publish": True}, headers=admin_headers).json()["status"] == "published"
+
+
+def test_a_draft_staff_took_down_is_not_prepared_for_outreach_again(client, admin_headers, worker, db):
+    business_id = add_business(client, admin_headers)
+    client.post(BATCH, json={"limit": 10}, headers=admin_headers)
+    worker.drain()
+    url = f"/api/v1/websites/{site(db, business_id).id}"
+    assert client.post(f"{url}/unpublish", headers=admin_headers).status_code == 200
+    assert client.post(f"{url}/regenerate", json={}, headers=admin_headers).json()["status"] == "unpublished"
+    assert len(db.scalars(select(FactoryJob).where(FactoryJob.kind == "prepare_draft")).all()) == 1  # only the first
+
+
 def test_staff_asking_to_publish_a_failing_site_see_why(client, admin_headers, db, monkeypatch):
     from app.workflows.website_generation import WebsiteGenerationWorkflow
 

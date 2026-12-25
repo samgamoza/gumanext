@@ -160,12 +160,12 @@ def test_a_draft_that_cannot_go_live_at_claim_goes_live_later_unless_it_is_taken
         assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
         owner = {"Authorization": f"Bearer {verified.json()['tokens']['access_token']}"}
         saved = client.put("/api/v1/customer/profile", headers=owner, json={"address": "12 Mabini Street"})
-        assert saved.json()["website"]["status"] == "blueprint_ready"  # a save must not reopen the way to going live
+        assert saved.json()["website"]["status"] == "unpublished"  # a save must not reopen the way to going live
     worker = FactoryWorker(session_factory, engine_settings, worker_id="test")
     while worker.process_one():
         pass
     db.expire_all()
-    assert website.status is (WebsiteStatus.BLUEPRINT_READY if taken_down else WebsiteStatus.PUBLISHED)
+    assert website.status is (WebsiteStatus.UNPUBLISHED if taken_down else WebsiteStatus.PUBLISHED)
 
 
 @pytest.mark.parametrize("extra", [{}, {"claimant_phone": "0917 555 0199"}],

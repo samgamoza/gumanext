@@ -49,14 +49,6 @@ class JobQueue:
         return self.db.scalar(select(FactoryJob.id).where(
             FactoryJob.dedupe_key == dedupe_key, FactoryJob.status.in_(ACTIVE_JOB_STATUSES)).limit(1)) is not None
 
-    def withdraw(self, dedupe_key: str, reason: str) -> None:
-        """Nobody wants the waiting job with this key any more: end it without running it. The caller commits."""
-        self.db.execute(
-            update(FactoryJob)
-            .where(FactoryJob.dedupe_key == dedupe_key, FactoryJob.status == JobStatus.QUEUED)
-            .values(status=JobStatus.SUCCEEDED, result={"skipped": reason}, finished_at=_now())
-        )
-
     def claim(self, worker_id: str) -> FactoryJob | None:
         stmt = (
             select(FactoryJob)

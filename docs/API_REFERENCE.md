@@ -122,7 +122,7 @@ A failing query is recorded in `progress.warnings` and the sweep continues; a ru
 | GET | `/websites/{id}/seo` | reader | SEO metadata, schema.org markup, per-page `pages` meta and the latest `audit` (score, checks, content gaps) |
 | POST | `/websites/{id}/regenerate` | staff | `{template_slug?, reset_content?, publish?}`; keeps edited content unless reset; live sites are republished |
 | POST | `/websites/{id}/publish` | staff | `{force?}` (force is admin-only) → `Deployment` |
-| POST | `/websites/{id}/unpublish` | staff | Remove the live site, keep releases |
+| POST | `/websites/{id}/unpublish` | staff | Take the site down, at its own domains too, until staff publish it again; releases are kept |
 | GET | `/websites/{id}/deployments` | reader | Deployment history |
 
 ## Claims

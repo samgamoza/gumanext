@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
 import { OwnerOnly } from "@/components/portal-access";
+import { SiteWaiting } from "@/components/site-waiting";
 import { Alert, Badge, Button, Card, Empty, Field, Input, cx } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
-import type { CustomDomainRow, DnsRecordRow } from "@/lib/types";
+import type { CustomDomainRow, CustomerDashboard, DnsRecordRow } from "@/lib/types";
 
 const STATUS_TONE = { pending: "amber", verified: "green", failed: "red" } as const;
 
@@ -115,9 +116,13 @@ function Email({ d, run }: { d: CustomDomainRow; run: (fn: () => Promise<unknown
 
 function Domains() {
   const [domains, setDomains] = useState<CustomDomainRow[]>([]);
+  const [site, setSite] = useState<CustomerDashboard["website"]>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const load = useCallback(() => { api<CustomDomainRow[]>("/customer/domains").then(setDomains); }, []);
+  const load = useCallback(() => {
+    api<CustomDomainRow[]>("/customer/domains").then(setDomains);
+    api<CustomerDashboard>("/customer/dashboard").then((d) => setSite(d.website)).catch(() => setSite(null));
+  }, []);
   useEffect(load, [load]);
 
   async function run(fn: () => Promise<unknown>) {
@@ -134,6 +139,7 @@ function Domains() {
     <>
       <PageHeader title="Domain & email" description="Use your own domain for your website and email addresses like info@yourbusiness.ph." />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
+      <div className="mb-4 empty:hidden"><SiteWaiting site={site} /></div>
       <div className="grid gap-6">
         <Card title="Connect a domain">
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/customer/domains", { body: { domain: name } }); setName(""); }); }}>
@@ -159,7 +165,8 @@ function Domains() {
                     <input type="checkbox" className="accent-ube-700" checked={d.serve_website}
                       onChange={(e) => run(() => api(`/customer/domains/${d.id}/website`, { method: "PUT", body: { serve_website: e.target.checked } }))} />
                     Show my website at <span className="font-medium">{d.domain}</span>
-                    {d.serve_website && <a className="text-ube-700 underline underline-offset-2" href={`https://${d.domain}`} target="_blank" rel="noreferrer">Open</a>}
+                    {d.serve_website && site && site.status !== "published" && <span className="text-stone-500">It will show there once your website is online.</span>}
+                    {d.serve_website && site?.status === "published" && <a className="text-ube-700 underline underline-offset-2" href={`https://${d.domain}`} target="_blank" rel="noreferrer">Open</a>}
                   </label>
                 )}
                 {d.status === "verified" && <Records records={siteRecords.filter((r) => r.type !== "TXT")} title="Website DNS records" />}

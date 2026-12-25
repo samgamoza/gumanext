@@ -101,7 +101,9 @@ export default function WebsiteDetailPage() {
   const issues = site.quality_report?.issues ?? [];
   return (
     <>
-      <PageHeader title={site.subdomain} description={live ? "Live. Saving a section updates the public site." : "Not live. Changes stay private until the site is published or claimed."}
+      <PageHeader title={site.subdomain} description={live ? "Live. Saving a section updates the public site."
+        : site.status === "unpublished" ? "Taken down. It stays offline until staff publish it again."
+        : "Not live. Changes stay private until the site is published or claimed."}
         actions={<Link href="/admin/websites" className="text-sm text-ube-700 underline">All websites</Link>} />
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">

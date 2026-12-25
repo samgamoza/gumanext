@@ -147,6 +147,23 @@ def test_a_site_that_is_not_published_is_not_reported_live(client, owner, db, ad
     assert saved["site_live"] is False and saved["site_waiting"] is False
 
 
+@pytest.mark.parametrize("method,path,body", [
+    ("put", "content", {"section_key": "hero", "updates": {"headline": "Pipes fixed today"}}),
+    ("put", "profile", {"address": "12 Mabini Street"}),
+    ("put", "chatbot/settings", {"greeting": "Kumusta!"}),
+    ("post", "subscription", {"plan": "business"}),
+])
+def test_a_site_staff_took_down_stays_down_whatever_the_owner_saves(client, owner, db, admin_headers, session_factory,
+                                                                   settings, method, path, body):
+    website = db.scalar(select(Website))
+    assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
+    saved = getattr(client, method)(f"/api/v1/customer/{path}", headers=owner, json=body)
+    assert saved.status_code == 200, saved.text
+    _run(session_factory, settings)
+    db.expire_all()
+    assert website.status == "unpublished"
+
+
 # --- The owner's own words, details and photos ---------------------------------------------------------------
 CUSTOMER = "/api/v1/customer"
 

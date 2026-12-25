@@ -123,6 +123,44 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     await expect(page.getByRole("heading", { name: "Bookings" }).first()).toBeVisible();
   });
 
+  await test.step("a domain that was switched but isn't on the website yet is not reported as an error, or as online", async () => {
+    // Stood in for, as a real domain needs real DNS: one verified domain, for a site that couldn't be updated and
+    // is tried again, then for one that staff took down.
+    const domain = {
+      id: "d1", domain: "e2e-example.ph", status: "verified", serve_website: false, verified_at: null,
+      last_checked_at: null, last_error: null, records: [], email: null,
+    };
+    let site: Record<string, unknown> = {};
+    await page.route("**/customer/domains", (route) => route.fulfill({ json: [domain] }));
+    await page.route("**/customer/domains/d1/website", async (route) => {
+      domain.serve_website = route.request().postDataJSON().serve_website;
+      site = { site_waiting: true, site_retrying: true };
+      await route.fulfill({ json: domain });
+    });
+    await page.route("**/customer/dashboard", async (route) => {
+      const answer = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...answer, website: { ...answer.website, ...site } } });
+    });
+    const openDomains = async () => {
+      await portal.open("Settings");
+      await page.getByRole("link", { name: /Domain & email/ }).click();
+    };
+    await openDomains();
+    const show = page.getByRole("checkbox", { name: /^Show my website at/ });
+    await expect(show).not.toBeChecked();
+    await expect(page.getByText(/^Your website doesn't show/)).toHaveCount(0);
+    await show.click();
+    await expect(show).toBeChecked();
+    await expect(page.getByText(/^Your website doesn't show your latest change yet.*trying again automatically/)).toBeVisible();
+
+    site = { status: "unpublished" };
+    await openDomains();
+    await expect(page.getByText("It will show there once your website is online.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open", exact: true })).toHaveCount(0);
+    await page.unrouteAll({ behavior: "wait" });
+    await portal.open("Bookings");
+  });
+
   let manageLink = "";
   await test.step("the owner sets up bookings, and a visitor asks for a time in the website chat", async () => {
     await page.getByRole("button", { name: "Add service" }).click();

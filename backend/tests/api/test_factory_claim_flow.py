@@ -138,6 +138,22 @@ def test_high_risk_claim_goes_to_manual_review(client, admin_headers, published_
     assert rejected.json()["status"] == "rejected"
 
 
+def test_approving_a_claim_does_not_put_back_a_site_staff_took_down(client, admin_headers, published_site, sites_dir):
+    site = published_site["website"]
+    client.post("/api/v1/claims", json={"subdomain": site["subdomain"], "claimant_name": "Jose",
+                                        "claimant_email": "jose@gmail.com"})
+    client.post("/api/v1/claims/verify", json={"token": _verification_token(), "password": "OwnerPass!2026"})
+    claim = client.get("/api/v1/claims?status_filter=manual_review", headers=admin_headers).json()["items"][0]
+    url = f"/api/v1/websites/{site['id']}"
+    assert client.post(f"{url}/unpublish", headers=admin_headers).status_code == 200
+    assert client.put(f"{url}/content", headers=admin_headers, json={
+        "section_key": "hero", "updates": {"headline": "Pipes fixed today"}}).status_code == 200
+    approved = client.post(f"/api/v1/claims/{claim['id']}/approve", json={}, headers=admin_headers)
+    assert approved.status_code == 200, approved.text
+    assert client.get(url, headers=admin_headers).json()["status"] == "unpublished"
+    assert not (sites_dir / site["subdomain"]).exists()
+
+
 @pytest.mark.parametrize("extra", [{}, {"claimant_phone": "0917 555 0102"}],
                          ids=["own email only", "and typing the business's public number"])
 def test_a_stranger_cannot_take_over_a_published_site(client, admin_headers, published_site, extra):
