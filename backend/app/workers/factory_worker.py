@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings
 from app.core.exceptions import GumaNextError
+from app.domains.website_factory.enums import WebsiteStatus
 from app.domains.website_factory.jobs import HEARTBEAT_SECONDS, JobKind
 from app.models import Business, DomainEvent, FactoryJob, Website
 from app.schemas.website import RegenerateWebsiteRequest
@@ -63,6 +64,8 @@ def _publish(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[s
     website = db.get(Website, uuid.UUID(payload["website_id"]))
     if website is None:
         return {"skipped": "website deleted"}
+    if payload.get("only_if_live") and website.status != WebsiteStatus.PUBLISHED:
+        return {"skipped": "website is no longer live"}
     deployment = PublishingService(db, settings).publish(website, SYSTEM, force=payload.get("force", False))
     db.commit()
     return {"website_id": str(website.id), "version": deployment.version}

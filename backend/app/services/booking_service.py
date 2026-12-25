@@ -30,7 +30,7 @@ from app.models import Appointment, BookingSettings, Business, BusinessClassific
 from app.repositories.repositories import WebsiteRepository
 from app.services.business_events import contact_context, emit
 from app.services.crm_service import CrmService
-from app.services.entitlements import plan_for_business, refresh_site
+from app.services.entitlements import plan_for_business, refresh_site, site_waiting
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.support import Actor, EventType, record_event
@@ -99,7 +99,7 @@ class BookingService:
             raise ValidationFailedError("Service names must be unique")
         if row.enabled and not row.services:
             raise ValidationFailedError("Add at least one bookable service before enabling booking")
-        if (row.enabled, list(row.services)) != before:
+        if (row.enabled, list(row.services)) != before or site_waiting(self.db, business.id):
             refresh_site(self.db, self.settings, business.id, actor)
         self.db.flush()
         from app.services.chatbot_service import ChatbotService  # local import: avoid a cycle

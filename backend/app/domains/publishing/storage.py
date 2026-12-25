@@ -92,6 +92,27 @@ def _rename(source: Path, target: Path) -> None:
     source.rename(target)
 
 
+def _overwrite(source: Path, live: Path) -> None:
+    """Bring `live` up to date file by file, pages last so that what they need is already there."""
+    files = [p.relative_to(source) for p in source.rglob("*") if p.is_file()]
+    try:
+        for file in sorted(files, key=lambda p: p.suffix == ".html"):
+            (live / file).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source / file, live / file)
+        for old in [p for p in live.rglob("*") if p.is_file() and p.relative_to(live) not in files]:
+            old.unlink()
+    finally:
+        shutil.rmtree(source, ignore_errors=True)
+
+
+def _move_in(staging: Path, live: Path) -> None:
+    """The old site is already out of the way, so a folder that can't move must not leave the address empty."""
+    try:
+        _rename(staging, live)
+    except PermissionError:
+        _overwrite(staging, live)
+
+
 class LocalSiteStorage:
     name = "local"
 
@@ -121,11 +142,15 @@ class LocalSiteStorage:
         shutil.copytree(source, staging)
         if live.exists():
             retired = live.parent / f".{live.name}.retired-{tag}"
-            _rename(live, retired)
-            _rename(staging, live)
+            try:
+                _rename(live, retired)
+            except PermissionError:  # Windows, a file is still open: the folder can't move, but its files can change
+                _overwrite(staging, live)
+                return
+            _move_in(staging, live)
             shutil.rmtree(retired, ignore_errors=True)
         else:
-            _rename(staging, live)
+            _move_in(staging, live)
 
     def unpublish(self, subdomain: str) -> None:
         _check_subdomain(subdomain)

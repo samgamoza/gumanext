@@ -57,7 +57,7 @@ from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
 from app.services.crm_service import CrmService
 from app.services.customer_service import CustomerService
-from app.services.entitlements import plan_for_business, require_feature
+from app.services.entitlements import plan_for_business, require_feature, site_waiting
 from app.services.follow_up_service import FollowUpService
 from app.services.insights_service import InsightsService
 from app.services.message_preferences import MessagePreferences
@@ -179,12 +179,17 @@ def contact_messages(contact_id: uuid.UUID, body: MessagePreferenceUpdate, user:
 
 
 # --- Booking -----------------------------------------------------------------------------------
+def _with_site(db: DbSession, schema: type, row: Any) -> Any:
+    """An owner's settings, and whether their live website shows them yet."""
+    return schema.model_validate(row).model_copy(update={"site_waiting": site_waiting(db, row.business_id)})
+
+
 @router.get("/booking/settings", response_model=BookingSettingsRead)
 def booking_settings(user: CustomerUser, db: DbSession, settings: AppSettings):
     customer = _customer(user, db, settings, Feature.BOOKING, staff=True)
     row = BookingService(db, settings).settings_for(customer.business_id)
     db.commit()
-    return row
+    return _with_site(db, BookingSettingsRead, row)
 
 
 @router.put("/booking/settings", response_model=BookingSettingsRead,
@@ -195,7 +200,8 @@ def update_booking_settings(body: BookingSettingsUpdate, request: Request, user:
     changes = body.model_dump(exclude_unset=True)
     if "services" in changes:
         changes["services"] = [s.model_dump() for s in body.services or []]
-    return BookingService(db, settings).update_settings(customer.business, changes, actor_for(request, user))
+    row = BookingService(db, settings).update_settings(customer.business, changes, actor_for(request, user))
+    return _with_site(db, BookingSettingsRead, row)
 
 
 @router.get("/booking/appointments", response_model=list[AppointmentRead])
@@ -246,7 +252,7 @@ def chatbot_settings(user: CustomerUser, db: DbSession, settings: AppSettings):
     customer = _customer(user, db, settings, Feature.AI_CHATBOT, staff=True)
     row = ChatbotService(db, settings).settings_for(customer.business_id)
     db.commit()
-    return row
+    return _with_site(db, ChatbotSettingsRead, row)
 
 
 @router.put("/chatbot/settings", response_model=ChatbotSettingsRead,
@@ -254,8 +260,9 @@ def chatbot_settings(user: CustomerUser, db: DbSession, settings: AppSettings):
 def update_chatbot_settings(body: ChatbotSettingsUpdate, request: Request, user: CustomerUser, db: DbSession,
                             settings: AppSettings):
     customer = _customer(user, db, settings, Feature.AI_CHATBOT)
-    return ChatbotService(db, settings).update_settings(customer.business, body.model_dump(exclude_unset=True),
-                                                        actor_for(request, user))
+    row = ChatbotService(db, settings).update_settings(customer.business, body.model_dump(exclude_unset=True),
+                                                       actor_for(request, user))
+    return _with_site(db, ChatbotSettingsRead, row)
 
 
 @router.get("/chatbot/usage", response_model=ChatbotUsageRead, summary="Conversations used this month")
