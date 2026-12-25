@@ -72,6 +72,7 @@ function QuestionsCard({ onAnswered }: { onAnswered: () => void }) {
 }
 
 function SettingsCard() {
+  const { access } = usePortalAccess();
   const [s, setS] = useState<ChatbotSettings | null>(null);
   const [notice, setNotice] = useState<{ tone: "red" | "green"; text: string } | null>(null);
   useEffect(() => { api<ChatbotSettings>("/customer/chatbot/settings").then(setS); }, []);
@@ -101,7 +102,9 @@ function SettingsCard() {
         </Field>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="accent-ube-700" checked={s.collect_leads} onChange={(e) => setS({ ...s, collect_leads: e.target.checked })} />
-          Save visitors&apos; names, phones and emails to Customer Inquiries
+          {access.features.crm
+            ? "Save visitors' names, phones and emails to Customer Inquiries"
+            : "Save visitors' names, phones and emails with the chat, under Recent conversations"}
         </label>
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input type="checkbox" className="accent-ube-700" checked={s.notify_owner} onChange={(e) => setS({ ...s, notify_owner: e.target.checked })} />

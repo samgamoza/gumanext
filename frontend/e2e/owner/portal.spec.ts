@@ -73,6 +73,7 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     await expect(page.getByText("free conversations answered")).toBeVisible();
     await expect(page.getByRole("progressbar", { name: "Free conversations used this month" })).toBeVisible();
     await expect(page.getByLabel(/Email me when the assistant answers/)).toBeChecked();
+    await expect(page.getByLabel(/^Save visitors' names.*under Recent conversations$/)).toBeVisible(); // no customer list here
   });
 
   await test.step("a saved change that visitors can't see yet is not called live", async () => {
@@ -204,6 +205,7 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     await portal.open("Customer Assistant");
     await page.getByLabel(/^Assistant (on|off)$/).click();
     await expect(page.getByText("The assistant is live on your website.")).toBeVisible();
+    await expect(page.getByLabel("Save visitors' names, phones and emails to Customer Inquiries")).toBeVisible();
 
     await portal.open("Overview");
     const site = await page.locator("main a[target=_blank]").first().getAttribute("href");
