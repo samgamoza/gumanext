@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import struct
 import zlib
@@ -165,8 +166,17 @@ class FakeMailProvider:
 class FakeS3Client:
     """The few S3 calls S3SiteStorage makes, over a dict. Listings come in pages of two, as a real store pages them."""
 
+    class exceptions:  # noqa: N801 - boto3's name
+        class NoSuchKey(Exception):  # noqa: N818
+            pass
+
     def __init__(self) -> None:
         self.objects: dict[str, bytes] = {}
+
+    def get_object(self, *, Key: str, **_: Any) -> dict[str, Any]:  # noqa: N803
+        if Key not in self.objects:
+            raise self.exceptions.NoSuchKey(Key)
+        return {"Body": io.BytesIO(self.objects[Key])}
 
     def put_object(self, *, Key: str, Body: bytes, **_: Any) -> None:  # noqa: N803 - boto3's names
         self.objects[Key] = Body

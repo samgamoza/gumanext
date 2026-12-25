@@ -1,0 +1,33 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
+  "services": {
+    "portal": { "root": "frontend/", "framework": "nextjs" },
+    "api": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "backend/Dockerfile",
+      "command": ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8000", "-w", "1", "--timeout", "120", "--access-logfile", "-"]
+    }
+  },
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }] }
+  ],
+  "rewrites": [
+    {
+      "source": "/sites/(.*)",
+      "has": [{ "type": "host", "value": "gumanext-staging-sites.vercel.app" }],
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/api/(.*)",
+      "missing": [{ "type": "host", "value": "gumanext-staging-sites.vercel.app" }],
+      "destination": { "service": "api" }
+    },
+    {
+      "source": "/(.*)",
+      "missing": [{ "type": "host", "value": "gumanext-staging-sites.vercel.app" }],
+      "destination": { "service": "portal" }
+    }
+  ]
+}
