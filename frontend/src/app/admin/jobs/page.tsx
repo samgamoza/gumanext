@@ -67,7 +67,7 @@ export default function JobsPage() {
       </div>
       <Card>
         {jobs.length === 0 ? <Empty>No jobs.</Empty> : (
-          <Table head={["Job", "Status", "Attempts", "Worker", "Result / error", "Created", ""]}>
+          <Table stack head={["Job", "Status", "Attempts", "Worker", "Result / error", "Created", ""]}>
             {jobs.map((j) => (
               <tr key={j.id}>
                 <Td>

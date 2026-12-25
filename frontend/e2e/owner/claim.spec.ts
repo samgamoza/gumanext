@@ -119,6 +119,9 @@ test.describe("claims that are not handed over automatically", () => {
       const row = staff.getByRole("row").filter({ hasText: stranger.name });
       await expect(row).toContainText("manual review");
       await expect(row).toContainText(reviewDraft.business_name);   // which business the claim is for
+      await staff.setViewportSize({ width: 320, height: 700 });   // and can decide it from a phone
+      const approve = await row.getByRole("button", { name: "Approve" }).boundingBox();
+      expect(approve!.x + approve!.width).toBeLessThanOrEqual(300);
       await context.close();
     });
   });

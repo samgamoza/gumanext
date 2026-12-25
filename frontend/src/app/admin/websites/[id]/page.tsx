@@ -127,7 +127,7 @@ export default function WebsiteDetailPage() {
       </div>
       <Card title="Publishing history">
         {deployments.length === 0 ? <Empty>This site has never been published.</Empty> : (
-          <Table head={["Version", "Result", "Files", "Size", "Started", "Problem"]}>
+          <Table stack head={["Version", "Result", "Files", "Size", "Started", "Problem"]}>
             {deployments.map((d) => (
               <tr key={d.id}>
                 <Td className="tabular-nums">v{d.version}</Td>

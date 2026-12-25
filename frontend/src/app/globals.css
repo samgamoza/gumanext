@@ -1,54 +1,56 @@
 @import "tailwindcss";
 
-/* "Capiz": the pearly shell windows of old Filipino houses. Pearl to rest on, ube for the frame and for what
-   you press, and lamplight only where someone is waiting: a lit window means somebody is there. */
+/* The gateway: a hall of arches with light at the far end. The landing page opens in it at night and comes out into daylight.
+   Dark blue (the `ube` names) for words and surfaces, `glow` for the one main action, ice blue (the `lamp` names) for what waits. */
 @theme inline {
-  --font-display: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-unbounded), var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
 }
 
 @theme {
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-ink: #21122c;
-  --color-paper: #f0f1f6;
-  --color-line: #dad6e4;
+  --color-ink: #0c1830;
+  --color-paper: #eef2f7;
+  --color-line: #d0d9e6;
 
-  --color-ube-50: #f5f2fa;
-  --color-ube-100: #e6ddf1;
-  --color-ube-200: #cbb9df;
-  --color-ube-500: #7e4fab;
-  --color-ube-700: #55267f;
-  --color-ube-800: #431c66;
-  --color-ube-900: #2b1240;
-  --color-ube-950: #1b0a2a;
-  --color-lamp-50: #fff7e9;
-  --color-lamp-100: #ffebc8;
-  --color-lamp-200: #ffd490;
-  --color-lamp-600: #a85100;
-  --color-lamp-700: #844000;
+  --color-ube-50: #eef4fc;
+  --color-ube-100: #d3e2f6;
+  --color-ube-200: #a7c2e7;
+  --color-glow: #1f6be0; /* the main action, everywhere: the blue the gateway's light gives off */
+  --color-ube-500: #2361c6;
+  --color-ube-700: #0a398b;
+  --color-ube-800: #052c70;
+  --color-ube-900: #021b4b;
+  --color-ube-950: #021032;
+  --color-night: #04143c;
+  --color-lamp-50: #eef8ff;
+  --color-lamp-100: #d3ebff;
+  --color-lamp-200: #8fd0ff;
+  --color-lamp-600: #005f99;
+  --color-lamp-700: #004a7c;
 
   /* Tailwind's own scales, tinted to sit with the colours above. */
-  --color-amber-50: #fff7e9;
-  --color-amber-200: #ffd490;
-  --color-amber-400: #f0a33a;
-  --color-amber-500: #f0a33a;
-  --color-amber-700: #844000;
-  --color-amber-800: #844000;
-  --color-amber-900: #6b3400;
+  --color-amber-50: #e2f2ff;
+  --color-amber-200: #5fb0e8;
+  --color-amber-400: #2a86cc;
+  --color-amber-500: #2a86cc;
+  --color-amber-700: #00558c;
+  --color-amber-800: #00558c;
+  --color-amber-900: #003a63;
   --color-red-50: #fdeef0;
   --color-red-200: #dc9aa6;
   --color-red-700: #96163a;
   --color-red-800: #7a1030;
 
-  --color-stone-50: #f7f7fb;
-  --color-stone-100: #eeedf4;
-  --color-stone-200: #dad6e4;
-  --color-stone-300: #bcb5cb;
-  --color-stone-400: #857b99;
-  --color-stone-500: #655b78;
-  --color-stone-600: #544a66;
-  --color-stone-700: #3f364f;
+  --color-stone-50: #f6f8fa;
+  --color-stone-100: #eaeef4;
+  --color-stone-200: #d0d9e6;
+  --color-stone-300: #adb9cb;
+  --color-stone-400: #718198;
+  --color-stone-500: #516178;
+  --color-stone-600: #414f66;
+  --color-stone-700: #2d3b50;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -65,12 +67,12 @@
    fields, a border that can be seen, and a focus ring that survives `focus:outline-none` in the shared kit. */
 .theme-gn :is(input:not([type="radio"], [type="checkbox"]), select, textarea) {
   min-height: 3rem;
-  border-color: #857b99;
+  border-color: #718198;
   font-size: 1rem;
 }
 
 .theme-gn :is(input, select, textarea)::placeholder {
-  color: #655b78;
+  color: #516178;
 }
 
 .theme-gn :is(input, select, textarea, button, a, summary):focus-visible {
@@ -79,18 +81,18 @@
 }
 
 /*
- * The claim journey (/start, /claim, /claim/verify, /get-started), added beside .theme-gn: white cards on pearl,
- * dark type, and ube for the one main action.
+ * The claim journey (/start, /claim, /claim/verify, /get-started), added beside .theme-gn: white cards on daylight,
+ * dark type, and glow for the one main action.
  */
 .theme-claim {
-  --color-paper: #f0f1f6;
+  --color-paper: #eef2f7;
   /* Read outdoors on a phone: nothing here is smaller than 14px, the shared kit's captions included. */
   --text-xs: 0.875rem;
   --text-xs--line-height: calc(1.25 / 0.875);
   color: var(--color-ink);
 }
 
-/* Lamplight alone can't be seen on a light page, so the ring is ube with a lit band inside it. */
+/* Ice blue alone can't be seen on a light page, so the ring is dark blue with a lit band inside it. */
 .theme-claim :is(input, select, textarea, button, a, summary):focus-visible {
   outline: 2px solid var(--color-ube-900);
   outline-offset: 2px;
@@ -108,10 +110,6 @@
   outline: none;
 }
 
-/* The claim pages are centred columns, so the page behind them has to change colour as well. */
-html:has(.theme-claim) {
-  background: #f0f1f6;
-}
 
 html {
   color: var(--color-ink);
@@ -126,6 +124,9 @@ body {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
+
+/* Where a skip link lands: it takes the focus but isn't a control. */
+main[tabindex="-1"]:focus-visible { outline: none; }
 
 /* Reduced motion means gentler, not none: colour and opacity still ease, movement and resizing do not. */
 @media (prefers-reduced-motion: reduce) {
@@ -161,22 +162,103 @@ body {
   .gw-fade { opacity: 0; }
 }
 
-/* --- Capiz --------------------------------------------------------------------------- */
+/* --- Gateway --------------------------------------------------------------------------- */
 h1, h2, h3 { text-wrap: balance; }
-/* One family, two voices: headings use its wide cut. */
-.font-display { font-stretch: 118%; letter-spacing: -0.02em; }
+/* Headings have their own face. It is wide and heavy by nature: one weight, set close. */
+.font-display { font-weight: 500; letter-spacing: -0.045em; }
 /* This family's equal-width figures are typewriter ones: right in a table, wrong at headline size. */
 .tabular-nums:not(td, th) { font-variant-numeric: normal; }
 /* The artwork is black and yellow; here the same letters are in one colour. */
 .gw-logo { background: currentColor; mask: url(/brand/gumanext-logo.png) center / contain no-repeat; }
-.capiz { background: var(--color-ube-100) url(/brand/capiz.svg) 0 0 / 27rem; }
-.capiz-night { background: var(--color-ube-950) url(/brand/capiz-night.svg) 0 0 / 27rem; }
-.gw-home form input:focus-visible { outline: none; } /* the box around it draws the ring */
-/* Panes share their edges, so a card inside the frame gives up its own. */
-.lattice section, .lattice > div > section { border-radius: 0; border-width: 0; }
-.gw-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
-.sash { touch-action: pan-y; }
+/* Stills of components/scenes.tsx, and the same hall by day. */
+.gateway { background: var(--color-night) url(/brand/gateway.webp) center / cover; }
+@media (max-width: 1023px) and (orientation: portrait) { .gateway { background-image: url(/brand/gateway-tall.webp); } }
+.gateway-floor { background-position: center 82%; }
+/* A band across the top of a page is wide even on a phone, so it always uses the wide picture. */
+.gateway-band { background-image: url(/brand/gateway.webp); background-position: 60% 45%; }
+/* The picture under words: the same night laid over it. */
+.gw-scrim { background-image: linear-gradient(rgb(4 20 60 / 0.78), rgb(4 20 60 / 0.6)), url(/brand/gateway.webp); }
+.gateway-day { background: var(--color-ube-100) url(/brand/gateway-day.webp) top center / cover; }
+.gateway-day-wide { background-image: linear-gradient(180deg, var(--color-paper), rgb(238 242 247 / 0.2) 12rem calc(100% - 14rem), var(--color-paper)), url(/brand/gateway-day.webp); }
+/* The landing page's bar stays in view, so what a link or the keyboard goes to stops below it. */
+html:has(.gw-home) { scroll-padding-top: 5rem; }
+@media (max-width: 1023px) { html:has(#site-menu:not([hidden])) { overflow: hidden; } }
+/* The step arches fill with light as they come into view; where the browser can't, they are simply full. */
 @media (prefers-reduced-motion: no-preference) {
-  .sash-glide { transition: transform 1100ms cubic-bezier(0.22, 0.9, 0.3, 1); }
-  .pane-grow { transition: flex-grow 550ms var(--ease-out-expo); }
+  @supports (animation-timeline: view()) {
+    .gw-arch { view-timeline: --arch; }
+    .gw-fill { transform-box: fill-box; transform-origin: bottom; animation: gw-fill linear both; animation-timeline: --arch; animation-range: entry 40% cover 18%; }
+  }
+}
+@keyframes gw-fill { from { transform: scaleY(0); } }
+
+/* --- Movement --------------------------------------------------------------------------
+   Everything here is tied to the scroll or to something the person did, and is only for browsers that can and people
+   who don't mind. Without it each thing simply stands where it ends up. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.gw-home) { scroll-behavior: smooth; }
+  /* The first words arrive one after the other. */
+  .gw-arrive { animation: gw-arrive 900ms var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 110ms); }
+  /* A sample chosen by hand comes through an arch that opens over the last one. */
+  .gw-gate { animation: gw-gate 900ms var(--ease-out-expo) backwards; }
+  /* A sheet slides into the gateway; a day's column grows from the floor. */
+  .gw-sheet { animation: gw-arrive 700ms var(--ease-out-expo) backwards; }
+  .gw-grow { transform-box: fill-box; transform-origin: bottom; animation: gw-fill 700ms var(--ease-out-expo) backwards; animation-delay: calc(var(--i, 0) * 14ms); }
+  .gw-dot { animation: gw-dot 900ms ease-in-out infinite; animation-delay: calc(var(--i, 0) * 140ms); }
+  @supports (animation-timeline: view()) {
+    /* The sample site walks up out of the gate, then scrolls itself so there is more of it to see. */
+    .gateway-day { view-timeline: --stage; }
+    .gw-walk { transform-origin: bottom; animation: gw-walk linear both; animation-timeline: --stage; animation-range: cover 12% cover 44%; }
+    .gw-tour { animation: gw-tour linear both; animation-timeline: --stage; animation-range: cover 48% cover 86%; }
+    .gw-rise { animation: gw-rise linear both; animation-timeline: view(); animation-range: entry 0% cover calc(20% + var(--i, 0) * 5%); }
+    /* The light reaches the words from the left as they come up the page. */
+    .gw-lit { color: transparent; background: linear-gradient(100deg, #fff 45%, #86a4d6 58%) 100% 0 / 260% 100% text; animation: gw-lit linear both; animation-timeline: view(); animation-range: cover 18% cover 52%; }
+  }
+}
+@keyframes gw-arrive { from { opacity: 0; transform: translateY(1.5rem); } }
+@keyframes gw-gate { from { clip-path: inset(100% 34% 0 34% round 12rem 12rem 0 0); } to { clip-path: inset(0 0 0 0 round 0); } }
+@keyframes gw-walk { from { transform: translateY(5rem) scale(0.8); } }
+@keyframes gw-tour { to { transform: translateY(calc(100cqh - 100%)); } }
+@keyframes gw-rise { from { opacity: 0; transform: translateY(3.5rem); } }
+@keyframes gw-lit { to { background-position: 0 0; } }
+@keyframes gw-dot { 30% { transform: translateY(-0.3rem); } 60%, 100% { transform: none; } }
+/* Behind the owner's own pages: daylight at the top, plain paper by the time there is much to read. */
+.theme-gn:not(.theme-claim, .gateway), .gw-staff, html:has(.theme-claim) { background: var(--color-paper) linear-gradient(180deg, #d6e5f8, var(--color-paper) 30rem) no-repeat; }
+.gw-home form input:focus-visible { outline: none; } /* the box around it draws the ring */
+/* Cards inside the sheet share their edges, so each gives up its own. */
+.lattice section, .lattice > div > section { border-radius: 0; border-width: 0; }
+.gw-rail :is(a, button):focus-visible { outline-color: #fff; }
+:is(.theme-gn, .gw-staff) .gw-title { padding: 1.25rem 0.25rem 0; }
+.gw-tabs { padding-bottom: calc(env(safe-area-inset-bottom) + 0.75rem); }
+
+/* A table of records on a phone (<Table stack>): each row is a card. The first cell is its title, the others are
+   "heading, value" lines, and the buttons sit at the bottom where a thumb finds them. */
+@media (width < 48rem) {
+  .gw-stack > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gw-stack, .gw-stack > tbody, .gw-stack > tbody > tr, .gw-stack > tbody > tr > td { display: block; }
+  .gw-stack > tbody > tr { padding-block: 0.875rem; }
+  .gw-stack > tbody > tr:first-child { padding-top: 0; }
+  .gw-stack > tbody > tr > td {
+    position: relative; min-height: 1.75rem; max-width: none; padding: 0.25rem 0 0.25rem 7.5rem;
+    overflow: visible; white-space: normal; overflow-wrap: anywhere; text-align: left;
+  }
+  .gw-stack > tbody > tr > td:nth-child(2)::before { content: var(--h2); }
+  .gw-stack > tbody > tr > td:nth-child(3)::before { content: var(--h3); }
+  .gw-stack > tbody > tr > td:nth-child(4)::before { content: var(--h4); }
+  .gw-stack > tbody > tr > td:nth-child(5)::before { content: var(--h5); }
+  .gw-stack > tbody > tr > td:nth-child(6)::before { content: var(--h6); }
+  .gw-stack > tbody > tr > td:nth-child(7)::before { content: var(--h7); }
+  .gw-stack > tbody > tr > td:nth-child(8)::before { content: var(--h8); }
+  .gw-stack > tbody > tr > td::before {
+    position: absolute; left: 0; width: 7rem; font: 400 0.8125rem/1.25rem var(--font-sans);
+    color: var(--color-stone-600);
+  }
+  .gw-stack > tbody > tr > td:is(:first-child, [colspan]) { padding-left: 0; }
+  .gw-stack > tbody > tr > td:first-child { font-size: 1rem; }
+  .gw-stack > tbody > tr > td[colspan] { padding: 0.75rem; border-radius: 0.5rem; }
+  .gw-stack[data-actions] > tbody > tr > td:last-child:not(:first-child) { min-height: 0; padding: 0.625rem 0 0; }
+  .gw-stack[data-actions] > tbody > tr > td:last-child::before { content: none; }
+  .gw-stack[data-actions] > tbody > tr > td:last-child > div { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.5rem; }
+  .gw-stack > tbody > tr > td :is(select, input) { max-width: 100%; }
+  .gw-stack > tbody > tr > td:empty { display: none; }
 }

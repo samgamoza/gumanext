@@ -128,7 +128,7 @@ export default function SuppressionsPage() {
         }
       >
         {items && items.length === 0 ? <Empty>Nothing is blocked yet.</Empty> : (
-          <Table head={["Entry", "Type", "Reason", "Note", "Added", ""]}>
+          <Table stack head={["Entry", "Type", "Reason", "Note", "Added", ""]}>
             {items?.map((s) => (
               <tr key={s.id}>
                 <Td className="font-medium">{s.value}</Td>

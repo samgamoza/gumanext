@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { BrandLogo } from "@/components/logo";
+import { SignInShell } from "@/components/sign-in-shell";
 import { StepHeading } from "@/components/step-heading";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
@@ -32,12 +32,10 @@ export default function ForgotPasswordPage() {
 
   const byEmail = sentTo.includes("@");
   return (
-    <div className="theme-gn grid min-h-dvh place-items-center px-5 py-10">
-      <main className="w-full max-w-sm">
-        <BrandLogo />
+    <SignInShell>
         {sentTo ? (
           <div className="mt-8">
-            <StepHeading as="h1" focus title={byEmail ? "Check your email" : "Check your texts"} className="text-2xl tracking-tight">
+            <StepHeading as="h1" focus title={byEmail ? "Check your email" : "Check your texts"} className="text-xl tracking-tight">
               {byEmail ? "Check your email" : "Check your texts"}
             </StepHeading>
             {/* Never confirms that the account exists: this page is open to anyone. */}
@@ -53,7 +51,7 @@ export default function ForgotPasswordPage() {
           </div>
         ) : (
           <>
-            <StepHeading as="h1" focus={moved} className="mt-8 text-2xl tracking-tight">Forgot your password?</StepHeading>
+            <StepHeading as="h1" focus={moved} className="mt-8 text-xl tracking-tight">Forgot your password?</StepHeading>
             <p className="mt-1 text-sm leading-relaxed text-stone-600">We&apos;ll send you a link to choose a new one.</p>
             <form onSubmit={onSubmit} className="mt-6 grid gap-4">
               <Field label="Email or mobile number" hint="Use the one you claimed your website with.">
@@ -67,7 +65,6 @@ export default function ForgotPasswordPage() {
         <p className="mt-6 text-sm">
           <Link href="/login" className="inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2">Back to sign in</Link>
         </p>
-      </main>
-    </div>
+    </SignInShell>
   );
 }

@@ -40,7 +40,7 @@ function ContactsPanel({ business, canEnrich }: { business: Business; canEnrich:
       {!contacts ? <div className="text-sm text-stone-500">Loading…</div> : contacts.length === 0 ? (
         <div className="text-sm text-stone-500">No recorded contacts yet.</div>
       ) : (
-        <Table head={["Contact", "Source", "Kind of evidence", "Confidence", "Status"]}>
+        <Table stack head={["Contact", "Source", "Kind of evidence", "Confidence", "Status"]}>
           {contacts.map((c) => (
             <tr key={c.id}>
               <Td>
@@ -182,7 +182,7 @@ export default function BusinessesPage() {
         {data && data.items.length === 0 ? (
           <Empty>No businesses match. Add one or import a directory export.</Empty>
         ) : (
-          <Table head={["Business", "Industry", "Contact", "Score", "Status", ""]}>
+          <Table stack head={["Business", "Industry", "Contact", "Score", "Status", ""]}>
             {data?.items.map((b) => (
               <Fragment key={b.id}>
               <tr>

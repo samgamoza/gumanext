@@ -119,7 +119,7 @@ function History({ campaignId }: { campaignId: string }) {
   if (!runs) return <div className="text-sm text-stone-500">Loading…</div>;
   if (!runs.length) return <div className="text-sm text-stone-500">Never run.</div>;
   return (
-    <Table head={["Started", "Status", "Queries", "Found", "Imported", "Failed queries"]}>
+    <Table stack head={["Started", "Status", "Queries", "Found", "Imported", "Failed queries"]}>
       {runs.map((r) => (
         <tr key={r.id}>
           <Td className="whitespace-nowrap text-xs text-stone-600">{when(r.started_at)}</Td>
@@ -349,7 +349,7 @@ export default function DiscoveryPage() {
         {campaigns && campaigns.length === 0 ? (
           <Empty>No campaigns yet. Create one to sweep cities and categories for businesses.</Empty>
         ) : (
-          <Table head={["Campaign", "Sources", "Last run", ""]}>
+          <Table stack head={["Campaign", "Sources", "Last run", ""]}>
             {campaigns?.map((c) => (
               <Fragment key={c.id}>
                 <tr>

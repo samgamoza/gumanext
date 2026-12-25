@@ -6,16 +6,22 @@ import logging
 import uuid
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.domains.billing.entitlements import Feature, has_feature, require
+from app.domains.publishing.enums import DeploymentStatus
 from app.domains.website_factory.enums import WebsiteStatus
-from app.models import BookingSettings, ChatbotSettings, Customer, Plan
+from app.domains.website_factory.jobs import JobKind
+from app.models import BookingSettings, ChatbotSettings, Customer, Deployment, Plan, Website
 from app.repositories.repositories import CustomerRepository, WebsiteRepository
+from app.services.job_queue import JobQueue
 from app.services.support import Actor
 
 logger = logging.getLogger("gumanext.entitlements")
+
+REPUBLISH_ATTEMPTS = 10  # with the queue's growing waits, about three hours of trying
 
 
 def plan_for_business(db: Session, business_id: uuid.UUID) -> tuple[dict[str, Any], str]:
@@ -46,7 +52,8 @@ def site_features(db: Session, business_id: uuid.UUID) -> dict[str, Any]:
 
 
 def refresh_site(db: Session, settings: Settings, business_id: uuid.UUID, actor: Actor) -> None:
-    """Rebuild the blueprint (feature sections/widgets) and republish if the site is live."""
+    """Rebuild the blueprint (feature sections/widgets) and republish if the site is live. When that fails the change
+    is kept, a job tries again, and `site_waiting` says so until the site has caught up."""
     from app.services.publishing_service import PublishingService
     from app.workflows.website_generation import WebsiteGenerationWorkflow
 
@@ -57,5 +64,17 @@ def refresh_site(db: Session, settings: Settings, business_id: uuid.UUID, actor:
     if website.status == WebsiteStatus.PUBLISHED:
         try:
             PublishingService(db, settings).publish(website, actor, force=True)
-        except Exception:  # a storage hiccup must not undo the settings change; next publish catches up
+        except Exception:  # a storage hiccup must not undo the settings change
             logger.exception("republish after feature change failed for %s", website.subdomain)
+            JobQueue(db).enqueue(JobKind.PUBLISH_WEBSITE,
+                                 {"website_id": str(website.id), "force": True, "only_if_live": True},
+                                 dedupe_key=f"republish:{website.id}", max_attempts=REPUBLISH_ATTEMPTS)
+
+
+def site_waiting(db: Session, business_id: uuid.UUID) -> bool:
+    """The live site doesn't show the owner's latest change yet: the last try to publish it failed."""
+    last = db.scalar(select(Deployment.status).join(Website, Website.id == Deployment.website_id)
+                     .where(Website.business_id == business_id, Website.status == WebsiteStatus.PUBLISHED,
+                            Deployment.finished_at.is_not(None))
+                     .order_by(Deployment.finished_at.desc()).limit(1))
+    return last == DeploymentStatus.FAILED

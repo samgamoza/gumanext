@@ -245,7 +245,7 @@ function Feedback({ onReviewed }: { onReviewed: () => void }) {
   return (
     <Card title="Where people disagreed with the suggestion">
       <p className="mb-3 text-sm text-stone-600">Add the useful ones to the labeled examples (classification_examples.json) and, if a word was missing, to the category.</p>
-      <Table head={["When", "What they wrote", "We suggested", "They chose", "", ""]}>
+      <Table stack head={["When", "What they wrote", "We suggested", "They chose", "", ""]}>
         {rows.map((f) => (
           <tr key={f.id} className={cx(f.reviewed_at && "text-stone-500")}>
             <Td>{new Date(f.created_at).toLocaleDateString()}</Td>

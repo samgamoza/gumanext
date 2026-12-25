@@ -56,7 +56,7 @@ export default function ClaimsPage() {
         {data && data.items.length === 0 ? (
           <Empty>Nothing here.</Empty>
         ) : (
-          <Table head={["Business", "Claimant", "Method", "Risk", "Evidence", "Status", ""]}>
+          <Table stack head={["Business", "Claimant", "Method", "Risk", "Evidence", "Status", ""]}>
             {data?.items.map((c) => (
               <tr key={c.id}>
                 <Td>

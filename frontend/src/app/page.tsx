@@ -3,9 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useId, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } from "react";
+import { Icon, type IconName } from "@/components/icons";
 import { BrandLogo } from "@/components/logo";
-import { SlidingWindow, StillWindow } from "@/components/capiz-window";
+import { Gateway } from "@/components/scenes";
+import { StepScene } from "@/components/step-scenes";
 import { cx } from "@/components/ui";
 import { api } from "@/lib/api";
 import { BRAND, SITE_DOMAIN } from "@/lib/brand";
@@ -39,16 +41,19 @@ function questions(helper: boolean) {
   ];
 }
 
-/** What owners run into, what we can take over, and the plan that covers it (backend: domains/billing/plans.py).
+/** What owners run into and what we can take over, under the plan that covers it (backend: domains/billing/plans.py).
  *  List only what is built. While free sites have no assistant at claim, the owner has to turn it on. */
-function problems(helper: boolean) {
-  const free = helper ? "Free, up to a monthly allowance" : "Free, once you turn it on";
+function problems(helper: boolean): { plan: string; items: { icon: IconName; when: string; help: string }[] }[] {
   return [
-    { when: "\u201cOpen po ba kayo?\u201d Again and again.", help: "Your site's assistant answers from the details you confirmed.", plan: free },
-    { when: "An order comes in while your hands are full.", help: "The assistant takes their name and number for you.", plan: free },
-    { when: "Customers want to book after you close.", help: "Your website takes the booking.", plan: "Business" },
-    { when: "You forget who asked about what.", help: "Every customer is kept in one list.", plan: "Business" },
-    { when: "Someone asks, then goes quiet.", help: "A follow-up is sent for you.", plan: "Business" },
+    { plan: helper ? "Free, up to a monthly allowance" : "Free, once you turn it on", items: [
+      { icon: "chat", when: "\u201cOpen po ba kayo?\u201d Again and again.", help: "Your site's assistant answers from the details you confirmed." },
+      { icon: "note", when: "An order comes in while your hands are full.", help: "The assistant takes their name and number for you." },
+    ] },
+    { plan: "With the Business plan", items: [
+      { icon: "calendar", when: "Customers want to book after you close.", help: "Your website takes the booking." },
+      { icon: "people", when: "You forget who asked about what.", help: "Every customer is kept in one list." },
+      { icon: "repeat", when: "Someone asks, then goes quiet.", help: "A follow-up is sent for you." },
+    ] },
   ];
 }
 
@@ -60,31 +65,83 @@ function toSlug(value: string) {
     .normalize("NFKD").replace(/[^ -~]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 63).replace(/-+$/, "");
 }
 
-const action = "gw-press inline-flex min-h-13 items-center justify-center rounded-md bg-ube-700 px-6 text-base font-semibold text-white hover:bg-ube-800";
-const h2 = "font-display text-4xl font-semibold leading-[1.08] sm:text-5xl lg:text-[3.5rem]";
+const press = "gw-press inline-flex min-h-13 items-center justify-center rounded-md px-6 text-base font-semibold";
+const action = `${press} bg-glow text-white hover:bg-ube-500`;
+const h1 = "font-display text-[clamp(2rem,8.9vw,3.25rem)] leading-[1.08] lg:text-[clamp(2.9rem,min(4.5vw,8vh),4.25rem)] lg:leading-[1.04]";
+// Always a clear step below h1: the page has one headline.
+const h2 = "font-display text-[1.625rem] leading-[1.18] sm:text-4xl sm:leading-[1.14] lg:text-[clamp(2.1rem,3.1vw,3.25rem)] lg:leading-[1.12]";
+const lead = "max-w-2xl text-lg leading-relaxed lg:text-xl lg:leading-relaxed";
 
-/** The real primary action: look up a site by its address on the site domain. */
-function FindForm({ onAddress }: { onAddress?: (slug: string) => void }) {
+/** The place of a thing among its neighbours, for movement that goes along the row. */
+const nth = (i: number) => ({ "--i": i }) as CSSProperties;
+
+const LINKS = [["#samples", "Examples"], ["#how-it-works", "How It Works"], ["#ai-for-business", "AI for Business"], ["#plans", "Plans"], ["#questions", "Questions"]] as const;
+
+/** Clear over the gateway, solid once the page moves. It offers the main action when the form has scrolled away. */
+function SiteHeader() {
+  const [solid, setSolid] = useState(false);
+  const [past, setPast] = useState(false);
+  const [open, setOpen] = useState(false); // the menu on phones and tablets
+  const toggle = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    const form = new IntersectionObserver(([e]) => setPast(!e.isIntersecting && e.boundingClientRect.top < 0));
+    form.observe(document.querySelector("#find form")!);
+    return () => { window.removeEventListener("scroll", onScroll); form.disconnect(); };
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); toggle.current?.focus(); } };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [open]);
+  const item = "min-h-11 items-center rounded-md px-4 hover:bg-white/15";
+  return (
+    <header className={cx("sticky top-0 z-20 text-white transition-colors duration-200", (solid || open) && "bg-night")}>
+      <div className="mx-auto flex h-[4.5rem] max-w-[90rem] items-center justify-between gap-3 px-5 lg:h-20 lg:px-8">
+        <BrandLogo on="dark" />
+        <nav aria-label="Main" className="flex items-center font-medium">
+          {LINKS.map(([href, label]) => <a key={href} href={href} className={cx("hidden lg:inline-flex", item)}>{label}</a>)}
+          <Link href="/login" className={cx("inline-flex font-semibold max-[359px]:hidden", item)}>Sign In</Link>
+          {past && <a href="#find" className="gw-press gw-fade ml-3 hidden min-h-11 items-center rounded-md bg-glow px-5 font-semibold hover:bg-ube-500 sm:inline-flex">Find My Website</a>}
+          <button ref={toggle} type="button" aria-expanded={open} aria-controls="site-menu" aria-label="Menu" onClick={() => setOpen(!open)}
+            className="-mr-2 ml-1 inline-flex size-11 items-center justify-center rounded-md hover:bg-white/15 lg:hidden"><Icon name={open ? "close" : "menu"} className="size-6" /></button>
+        </nav>
+      </div>
+      <div id="site-menu" hidden={!open} className="gw-enter absolute inset-x-0 top-full h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-white/15 bg-night px-5 pb-6 pt-2 lg:hidden" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); }}>
+        <ul className="divide-y divide-white/15">
+          {[...LINKS, ["/login", "Sign In"] as const].map(([href, label]) => <li key={href}><a href={href} className="flex min-h-13 items-center text-lg font-medium">{label}</a></li>)}
+        </ul>
+        <a href="#find" className={cx(action, "mt-4 w-full")}>Find My Website</a>
+      </div>
+    </header>
+  );
+}
+
+/** The real primary action: look up a site by its address on the site domain. `onAddress` hears it as it is typed. */
+function FindForm({ onAddress }: { onAddress: (slug: string) => void }) {
   const router = useRouter();
   const id = useId();
   const [value, setValue] = useState("");
   const [hint, setHint] = useState("");
   return (
-    <form className="w-full max-w-lg text-ink" onSubmit={(e) => {
+    <form className="w-full max-w-lg" onSubmit={(e) => {
       e.preventDefault();
       const slug = toSlug(value);
       if (!slug) { setHint("Type your business name as it appears in the address we sent you."); return; }
       router.push(`/claim/${encodeURIComponent(slug)}`);
     }}>
       <label htmlFor={id} className="mb-2 block font-semibold">Your website address</label>
-      <div className="flex h-14 items-center rounded-md border-2 border-ube-900 bg-white px-4 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-ube-500">
+      <div className="flex h-14 items-center rounded-md border border-ube-900 bg-white px-4 text-ink focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-lamp-200">
         <input id={id} value={value} placeholder="your-business" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          onChange={(e) => { setValue(e.target.value); onAddress?.(toSlug(e.target.value)); setHint(""); }}
+          onChange={(e) => { setValue(e.target.value); onAddress(toSlug(e.target.value)); setHint(""); }}
           aria-describedby={hint ? `${id}-hint` : undefined}
           className="h-full min-w-0 flex-1 bg-transparent text-lg placeholder:text-stone-500 focus:outline-none" />
         <span className="shrink-0 text-stone-600">.{SITE_DOMAIN}</span>
       </div>
-      {hint && <p id={`${id}-hint`} role="alert" className="mt-2 font-semibold text-red-700">{hint}</p>}
+      {hint && <p id={`${id}-hint`} role="alert" className="mt-2 font-semibold text-lamp-200">{hint}</p>}
       <button type="submit" className={cx(action, "mt-3 w-full sm:w-auto")}>Find My Website</button>
     </form>
   );
@@ -96,25 +153,35 @@ const SAMPLES = [
   { slug: "sunrise-dental-care", name: "Sunrise Dental Care", what: "A dental clinic" },
 ];
 
-/** A row of three windows. Opening one slides the others shut. */
+/** One sample at a time, large: the phone page on a phone, the wide one elsewhere. The names under it change it. */
 function Samples() {
-  const [at, setAt] = useState(0);
+  const [{ at, last, turns }, setShown] = useState({ at: 0, last: -1, turns: 0 });
+  // The first sample scrolls itself. One chosen by hand starts at the top of its page and stays there.
+  const tours = (i: number) => turns === 0 || (turns === 1 && i === last);
   return (
-    <div className="flex h-[34rem] gap-2 rounded-xl bg-ube-900 p-2 max-md:h-[40rem] max-md:flex-col lg:h-[38rem]">
-      {SAMPLES.map((s, i) => {
-        const on = i === at;
-        return (
-          <button key={s.slug} type="button" aria-expanded={on} onClick={() => setAt(i)} style={{ flexGrow: on ? 9 : 1 }}
-            className="pane-grow group relative min-h-0 min-w-0 basis-0 overflow-hidden rounded-[3px] text-left focus-visible:outline-lamp-200">
-            <Image src={`/examples/${s.slug}-desktop.png`} width={1440} height={900} sizes="(min-width: 1024px) 60rem, 100vw"
-              alt={on ? `The homepage ${BRAND} made for ${s.name}, a sample listing` : ""} className="absolute inset-0 size-full object-cover object-top" />
-            <span className={cx("capiz absolute inset-0 transition-opacity duration-500", on && "opacity-0")} />
-            <span className={cx("absolute rounded-md font-semibold", on ? "bottom-4 left-4 bg-ube-900 px-4 py-3 text-white" : "bg-white text-ube-900 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-4 md:py-5 md:[writing-mode:vertical-rl]")}>
-              <span className="block whitespace-nowrap">{s.name}</span>{on && <span className="block text-sm font-normal text-ube-100">{s.what}</span>}
-            </span>
+    <div>
+      {/* Each site comes out of the gateway, by daylight. */}
+      <div className="gateway-day overflow-hidden rounded-2xl px-10 pt-24 sm:px-12 sm:pt-28 lg:rounded-[2rem] lg:pt-56">
+        <div className="gw-walk relative mx-auto aspect-[3/4] max-w-5xl overflow-hidden rounded-t-2xl bg-white shadow-[0_0_5rem_-0.5rem_rgb(2_27_75/0.4)] [container-type:size] sm:aspect-[16/10] lg:rounded-t-xl">
+          {SAMPLES.map((s, i) => (
+            <div key={s.slug} aria-hidden={i !== at} className={cx("absolute inset-0", i === at ? "z-10" : i !== last && "invisible", i === at && last >= 0 && "gw-gate")}>
+              {([["phone", 390, 1500, "80vw", "sm:hidden"], ["home", 1440, 1860, "(min-width: 1100px) 64rem, 92vw", "max-sm:hidden"]] as const).map(([cut, width, height, sizes, only]) => (
+                <Image key={cut} src={`/examples/${s.slug}-${cut}.webp`} width={width} height={height} sizes={sizes}
+                  alt={i === at ? `The homepage ${BRAND} made for ${s.name}, a sample listing` : ""} className={cx("h-auto w-full", tours(i) && "gw-tour", only)} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div role="group" aria-label="Choose a sample" className="mt-6 grid gap-x-4 sm:grid-cols-3 lg:mt-8 lg:gap-x-8">
+        {SAMPLES.map((s, i) => (
+          <button key={s.slug} type="button" aria-pressed={i === at} onClick={() => { if (i !== at) setShown({ at: i, last: at, turns: turns + 1 }); }}
+            className={cx("min-h-16 cursor-pointer border-t-[3px] py-4 text-left transition-colors duration-200", i === at ? "border-glow text-ube-900" : "border-ube-100 text-stone-600 hover:border-ube-200 hover:text-ube-900")}>
+            <span className="block font-display text-base lg:text-lg">{s.name}</span>
+            <span className="mt-1 block">{s.what}</span>
           </button>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }
@@ -125,6 +192,13 @@ const ASKS = ["Are you open on Sunday?", "What do you serve?", "Can I order 20 p
 function ChatPane({ helper }: { helper: boolean }) {
   const [sunday, setSunday] = useState(true);
   const [asked, setAsked] = useState(0);
+  const [typing, setTyping] = useState(false); // a moment's thought, so the new answer is seen to be new
+  const change = (what: () => void) => { what(); setTyping(!window.matchMedia("(prefers-reduced-motion: reduce)").matches); };
+  useEffect(() => {
+    if (!typing) return;
+    const done = setTimeout(() => setTyping(false), 700);
+    return () => clearTimeout(done);
+  }, [typing, asked, sunday]);
   const answer = [
     sunday ? "Yes, we're open every day, Sunday too, from 6am to 8pm." : "We're closed on Sunday. We're open Monday to Saturday, 6am to 8pm.",
     "Home-cooked food for dine-in and takeout, and we cater too.",
@@ -134,19 +208,21 @@ function ChatPane({ helper }: { helper: boolean }) {
     <div className="flex h-full flex-col">
       <label className="flex min-h-12 cursor-pointer items-center justify-between gap-4">
         <span className="font-semibold">Open on Sunday <span className="block text-sm font-normal text-stone-700">You change this on your phone</span></span>
-        <input type="checkbox" role="switch" checked={sunday} onChange={(e) => setSunday(e.target.checked)} className="peer sr-only" />
+        <input type="checkbox" role="switch" checked={sunday} onChange={(e) => { const on = e.target.checked; change(() => setSunday(on)); }} className="peer sr-only" />
         <span aria-hidden="true" className={cx("flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ube-700", sunday ? "bg-ube-700" : "bg-stone-400")}>
           <span className={cx("size-6 rounded-full bg-white transition-transform", sunday && "translate-x-6")} />
         </span>
       </label>
       <div role="log" aria-label="Sample chat" className="grid min-h-52 flex-1 content-center gap-3 py-6 text-lg leading-snug">
-        <p key={`q${asked}`} className="gw-enter max-w-[85%] justify-self-end rounded-xl rounded-br-none bg-white px-4 py-3">{ASKS[asked]}</p>
-        <p key={`a${asked}${sunday}`} className="gw-enter max-w-[85%] justify-self-start rounded-xl rounded-bl-none bg-ube-900 px-4 py-3 text-white">{answer}</p>
+        <p key={`q${asked}`} className="gw-enter max-w-[85%] justify-self-end rounded-xl rounded-br-none bg-ube-100 px-4 py-3">{ASKS[asked]}</p>
+        {typing
+          ? <p aria-hidden="true" className="flex h-12 items-center gap-1.5 justify-self-start rounded-xl rounded-bl-none bg-ube-900 px-4">{[0, 1, 2].map((i) => <span key={i} style={nth(i)} className="gw-dot size-2 rounded-full bg-lamp-200" />)}</p>
+          : <p key={`a${asked}${sunday}`} className="gw-enter max-w-[85%] justify-self-start rounded-xl rounded-bl-none bg-ube-900 px-4 py-3 text-white">{answer}</p>}
       </div>
       <div role="group" aria-label="Ask the assistant" className="flex flex-wrap gap-2">
         {ASKS.map((ask, i) => (
-          <button key={ask} type="button" aria-pressed={i === asked} onClick={() => setAsked(i)}
-            className={cx("gw-press min-h-11 rounded-md px-3.5 py-1.5 text-left text-[0.9375rem] font-semibold", i === asked ? "bg-ube-900 text-white" : "bg-white/70 hover:bg-white")}>{ask}</button>
+          <button key={ask} type="button" aria-pressed={i === asked} onClick={() => change(() => setAsked(i))}
+            className={cx("gw-press min-h-11 cursor-pointer rounded-md px-3.5 py-1.5 text-left text-[0.9375rem] font-semibold", i === asked ? "bg-ube-900 text-white" : "bg-ube-50 text-ube-900 hover:bg-ube-100")}>{ask}</button>
         ))}
       </div>
       <p className="mt-3 text-sm text-stone-700">{helper ? "A sample chat. Try the switch, then ask again." : "A sample chat. You can turn the assistant on from your account once you've claimed your website."}</p>
@@ -155,7 +231,7 @@ function ChatPane({ helper }: { helper: boolean }) {
 }
 
 function money(cents: number, currency: string) {
-  return cents === 0 ? "Free" : new Intl.NumberFormat("en-PH", { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);
+  return new Intl.NumberFormat("en-PH", { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);
 }
 
 export default function Home() {
@@ -171,116 +247,125 @@ export default function Home() {
 
   return (
     <div id="top" className="gw-home min-h-dvh overflow-x-clip bg-paper text-ink selection:bg-lamp-200">
-      <header className="mx-auto flex max-w-[90rem] items-center justify-between gap-3 px-5 py-2.5 lg:px-8 lg:py-4">
-        <BrandLogo />
-        <nav aria-label="Main" className="flex items-center font-medium">
-          {[["#samples", "Examples"], ["#how-it-works", "How It Works"], ["#ai-for-business", "AI for Business"], ["#plans", "Plans"], ["#questions", "Questions"]].map(([href, label]) => (
-            <a key={href} href={href} className="hidden min-h-11 items-center rounded-md px-4 hover:bg-white lg:inline-flex">{label}</a>
-          ))}
-          <Link href="/login" className="inline-flex min-h-11 items-center rounded-md px-4 font-semibold text-ube-700 hover:bg-white">Sign In</Link>
-        </nav>
-      </header>
+      <a href="#samples" className="sr-only z-30 rounded-md bg-white px-4 py-3 font-semibold text-ube-900 focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip the menu</a>
+      <SiteHeader />
 
       <main>
-        {/* The whole opening is one window: the words on its fixed side, the owner's website behind the side that slides. */}
-        <section className="mx-auto max-w-[90rem] px-3 lg:px-8">
-          <div className="grid grid-cols-1 gap-2.5 rounded-xl bg-ube-900 p-2.5 lg:min-h-[min(46rem,calc(100svh-7rem))] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
-            <div id="find" className="flex scroll-mt-4 flex-col justify-center rounded-[3px] bg-white px-5 py-10 sm:px-10 lg:px-14">
-              <h1 className="font-display text-[clamp(2.25rem,9.6vw,3.25rem)] font-semibold leading-[1.04] text-ube-900 lg:text-[clamp(2.75rem,4.1vw,4rem)]">
-                Your business website is already built. Claim it free.
-              </h1>
-              <p className="mb-8 mt-5 max-w-lg text-lg leading-relaxed text-stone-700">
-                {helper ? "Get your business online for free with a website that answers customer questions." : "Get your business online for free."}{" "}
-                When you&apos;re ready, {BRAND} can help with bookings, follow-ups, and everyday tasks using AI.
-              </p>
-              <FindForm onAddress={setAddress} />
-              <p className="mt-5 max-w-lg text-stone-700">Got a text or an email from us? The address is in it. No message?{" "}
-                <Link href="/get-started" className="font-semibold text-ube-700 underline underline-offset-4">Get a Free Website</Link></p>
-            </div>
-            <div className="flex min-h-[26rem] flex-col gap-2.5">
-              <p className="truncate rounded-[3px] bg-lamp-100 px-5 py-2.5 font-semibold text-ube-900" aria-live="off">{address || "your-business"}.{SITE_DOMAIN}</p>
-              <SlidingWindow label="Slide the window open" className="flex-1 rounded-[3px]">
-                <Image src="/examples/kusina-ni-aling-rosa-desktop.png" width={1440} height={900} priority sizes="(min-width: 1024px) 50rem, 100vw"
-                  alt={`Behind the window: the homepage ${BRAND} made for Kusina ni Aling Rosa, a sample listing`} className="absolute inset-0 size-full object-cover object-[22%_0]" />
-              </SlidingWindow>
-            </div>
+        {/* The gateway: agents going through it, and one thing to do. */}
+        <section className="gateway relative isolate -mt-[4.5rem] flex min-h-[max(100svh,44rem)] flex-col overflow-hidden text-white lg:-mt-20">
+          <Gateway />
+          {/* The words need a calm, dark place to stand. */}
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_20_60/0.62)_0_3.5rem,rgb(4_20_60/0.2)_8rem,rgb(4_20_60/0.56)_26svh,rgb(4_20_60/0.86)_42svh)] lg:bg-[linear-gradient(180deg,rgb(4_20_60/0.62)_0_3.75rem,transparent_11rem),linear-gradient(90deg,rgb(4_20_60/0.84)_0_28%,rgb(4_20_60/0.7)_51%,transparent_65%)]" />
+          <div id="find" className="relative mx-auto flex w-full max-w-[90rem] flex-1 scroll-mt-20 flex-col justify-end px-5 pb-12 pt-[26svh] lg:justify-center lg:px-8 lg:pb-16 lg:pt-32">
+            <h1 className={cx(h1, "gw-arrive max-w-[13ch]")}>
+              Your business website is already built. Claim it free.
+            </h1>
+            <p style={nth(1)} className="gw-arrive mb-9 mt-7 max-w-[34rem] text-lg leading-relaxed text-ube-100 lg:mb-10 lg:mt-8 lg:text-xl lg:leading-relaxed">
+              {helper ? "Get your business online for free with a website that answers customer questions." : "Get your business online for free."}{" "}
+              When you&apos;re ready, {BRAND} can help with bookings, follow-ups, and everyday tasks using AI.
+            </p>
+            <div style={nth(2)} className="gw-arrive"><FindForm onAddress={setAddress} /></div>
+            <p className="mt-5 min-h-14 max-w-lg text-ube-100">{address
+              ? <span className="font-semibold text-white [overflow-wrap:anywhere]">{address}.{SITE_DOMAIN}</span>
+              : <>Got a text or an email from us? The address is in it. No message?{" "}
+                <Link href="/get-started" className="whitespace-nowrap font-semibold text-white underline underline-offset-4">Get a Free Website</Link></>}</p>
           </div>
-          <p className="px-2 pt-3 text-stone-600">Slide the window. Behind it is a real website we made from a sample listing.</p>
         </section>
 
-        <section id="samples" className="mx-auto max-w-[90rem] scroll-mt-8 px-5 py-20 lg:px-8 lg:py-32">
-          <div className="mb-10 grid gap-4 lg:grid-cols-2 lg:items-end">
-            <h2 className={cx(h2, "text-ube-900")}>What a site looks like</h2>
-            <p className="max-w-xl text-lg leading-relaxed text-stone-700">We look for businesses with no website, build each one a site from its own name, services and town, and tell the owner. We&apos;re starting in the Philippines. These three are samples.</p>
-          </div>
+        <section id="samples" className="mx-auto max-w-[90rem] px-5 py-20 lg:px-8 lg:py-32">
+          <h2 className={cx(h2, "max-w-4xl text-ube-900")}>A website that looks like your business</h2>
+          <p className={cx(lead, "mb-10 mt-5 text-stone-700 lg:mb-14 lg:mt-6")}>We look for businesses with no website, build each one a site from its own name, services and town, and tell the owner. We&apos;re starting in the Philippines. These three are samples.</p>
           <Samples />
         </section>
 
-        <section id="how-it-works" className="scroll-mt-8 bg-white py-20 lg:py-32">
+        {/* The way in, step by step: each arch lets in more light, and the last is open. */}
+        <section id="how-it-works" className="bg-night bg-[radial-gradient(60%_24rem_at_50%_100%,rgb(31_107_224/0.4),transparent)] py-20 text-white lg:py-32">
           <div className="mx-auto max-w-[90rem] px-5 lg:px-8">
-            <h2 className={cx(h2, "max-w-3xl text-ube-900")}>It opens only when you say so</h2>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-stone-700">There are two ways in. We found your business in a public listing with no website, so we built one and sent you a private link. Or you ask us, and we email you the link.</p>
-            <ol className="mt-14 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <h2 className={cx(h2, "max-w-4xl")}>Nothing goes live until you say so</h2>
+            <p className={cx(lead, "mt-5 text-ube-100 lg:mt-6")}>There are two ways in. We found your business in a public listing with no website, so we built one and sent you a private link. Or you ask us, and we email you the link.</p>
+            <ol className="mt-12 grid gap-10 lg:mt-20 lg:grid-cols-4 lg:gap-x-8">
               {STOPS.map((s, i) => (
-                <li key={s.key}>
-                  <StillWindow open={[0, 22, 60, 101][i]} className="aspect-[4/3]">
-                    <Image src="/examples/sunrise-dental-care-desktop.png" alt="" width={1440} height={900} sizes="20rem" className="absolute inset-0 size-full object-cover object-top" />
-                  </StillWindow>
-                  <h3 className="mt-5 font-display text-2xl font-semibold text-ube-900">{s.title}</h3>
-                  <p className="mt-2 leading-relaxed text-stone-700">{s.key === "live" && helper ? LIVE_BODY_WITH_HELPER : s.body}</p>
+                <li key={s.key} className="grid grid-cols-[7.5rem_1fr] items-center gap-x-5 lg:block">
+                  <StepScene step={s.key} lit={(i + 1) / STOPS.length} />
+                  <div>
+                    <h3 className="font-display text-lg lg:mt-7 lg:text-xl">{s.title}</h3>
+                    <p className="mt-2 max-w-sm leading-relaxed text-ube-100 lg:text-lg lg:leading-relaxed">{s.key === "live" && helper ? LIVE_BODY_WITH_HELPER : s.body}</p>
+                  </div>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        {/* Night: a lit pane is what the free website already does. The others are there when they're wanted. */}
-        <section id="ai-for-business" className="capiz-night scroll-mt-8 px-3 py-16 text-white lg:px-8 lg:py-28">
-          <div className="mx-auto grid max-w-[82rem] grid-cols-1 gap-2.5 rounded-xl bg-ube-950 p-2.5 lg:grid-cols-4">
-            <div className="rounded-[3px] bg-ube-900 p-6 sm:p-10 lg:col-span-2">
-              <h2 className="font-display text-3xl font-semibold leading-[1.12] sm:text-[2.75rem]">Let {BRAND} handle repetitive customer questions while you focus on your business.</h2>
-              <p className="mt-5 text-lg leading-relaxed text-ube-100">{helper ? "The lit windows come with your free website. Add the others only when you need them." : "Start with the free website. Add more only when you need it."}</p>
+        <section id="ai-for-business" className="border-t border-white/10 bg-night py-20 text-white lg:py-32">
+          <div className="mx-auto max-w-[90rem] px-5 lg:px-8">
+            <div className="grid gap-12 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-24">
+              <div>
+                <h2 className={cx(h2, "gw-lit lg:text-[clamp(1.9rem,2.6vw,2.75rem)] lg:leading-[1.2]")}>Let {BRAND} handle repetitive customer questions while you focus on your business.</h2>
+                <p className={cx(lead, "mt-5 text-ube-100 lg:mt-6")}>{helper ? "The first two below come with your free website. Add the others only when you need them." : "Start with the free website. Add more only when you need it."}</p>
+              </div>
+              <div className="rounded-2xl bg-white p-5 text-ink sm:p-8"><ChatPane helper={helper} /></div>
             </div>
-            <div className="rounded-[3px] bg-lamp-100 p-5 text-ink sm:p-7 lg:col-span-2 lg:row-span-2"><ChatPane helper={helper} /></div>
-            {problems(helper).map((p, i) => (
-              <article key={p.when} className={cx("flex flex-col rounded-[3px] p-6 text-ink", i < 2 ? "bg-lamp-100" : "bg-white", i > 2 && "lg:col-span-1", i === 2 && "lg:col-span-2")}>
-                <h3 className="font-display text-xl font-semibold leading-snug">{p.when}</h3>
-                <p className="mb-5 mt-2 leading-relaxed text-stone-700">{p.help}</p>
-                <p className={cx("mt-auto font-semibold", i < 2 ? "text-lamp-700" : "text-ube-700")}>{i < 2 ? p.plan : `${p.plan} plan`}</p>
-              </article>
-            ))}
+            <div className="mt-14 grid gap-12 lg:mt-24 lg:grid-cols-2 lg:gap-16">
+              {problems(helper).map((group, g) => (
+                <section key={g} aria-labelledby={`plan-${g}`}>
+                  <h3 id={`plan-${g}`} className={cx("text-lg font-semibold", g === 0 ? "text-lamp-200" : "text-white")}>{group.plan}</h3>
+                  <ul className="mt-4 divide-y divide-white/15 border-t border-white/15">
+                    {group.items.map((p, i) => (
+                      <li key={p.when} style={nth(i)} className="gw-rise grid grid-cols-[2.75rem_1fr] gap-x-4 py-5 lg:py-6">
+                        <span className="grid size-11 place-items-center rounded-md bg-white/10 text-lamp-200"><Icon name={p.icon} className="size-5.5" /></span>
+                        <div>
+                          <h4 className="text-lg font-semibold leading-snug lg:text-xl">{p.when}</h4>
+                          <p className="mt-1 leading-relaxed text-ube-100 lg:text-lg lg:leading-relaxed">{p.help}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           </div>
         </section>
 
-        <section id="plans" className="mx-auto max-w-[90rem] scroll-mt-8 px-5 py-20 lg:px-8 lg:py-32">
-          <h2 className={cx(h2, "text-ube-900")}>Free to start, and free to stay</h2>
+        <section id="plans" className="gateway-day gateway-day-wide py-20 lg:py-32">
+          <div className="mx-auto max-w-[90rem] px-5 lg:px-8">
+          <h2 className={cx(h2, "max-w-4xl text-ube-900")}>Free to start, and free to stay</h2>
           {plansFailed ? (
             <div role="alert" className="mt-8 flex flex-wrap items-center gap-4 text-lg">
               <span>We couldn&apos;t load our plans just now. Claiming your website is free.</span>
               <button type="button" onClick={loadPlans} className={action}>Try again</button>
             </div>
           ) : (
-            <ul className="mt-10 divide-y divide-ube-200 border-y border-ube-200">
-              {plans.map((p) => (
-                <li key={p.code} className="grid gap-x-10 gap-y-2 py-8 md:grid-cols-[14rem_16rem_minmax(0,1fr)] md:items-baseline">
-                  <h3 className="font-display text-2xl font-semibold text-ube-900">{p.name}</h3>
-                  <p className="font-display text-4xl font-semibold tabular-nums text-ube-700">{money(p.price_monthly_cents, p.currency)}{p.price_monthly_cents > 0 && <span className="ml-2 text-base font-normal tracking-normal text-stone-600">a month</span>}</p>
-                  <p className="max-w-xl text-lg leading-relaxed text-stone-700">{p.description}</p>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul aria-busy={!plans.length} className="mt-10 grid gap-4 lg:mt-14 lg:auto-cols-fr lg:grid-flow-col lg:gap-6">
+                {!plans.length && [0, 1, 2].map((i) => <li key={i} aria-hidden="true" className="min-h-72 rounded-2xl bg-white/70 motion-safe:animate-pulse" />)}
+                {plans.map((p, i) => {
+                  const free = p.price_monthly_cents === 0;
+                  return (
+                    <li key={p.code} style={nth(i * 1.5)} className={cx("gw-rise flex flex-col rounded-2xl p-6 lg:p-9", free ? "gateway gateway-floor gw-scrim text-white shadow-[0_0_4rem_-0.5rem_rgb(31_107_224/0.7)]" : "bg-white shadow-[0_1.5rem_3rem_-1.5rem_rgb(2_27_75/0.35)]")}>
+                      <h3 className={cx("font-display text-lg font-semibold lg:text-xl", !free && "text-ube-900")}>{p.name}</h3>
+                      <p className={cx("mt-4 font-display text-4xl font-semibold tabular-nums", !free && "text-ube-900")}>{money(p.price_monthly_cents, p.currency)}<span className={cx("ml-2 text-base font-normal tracking-normal", free ? "text-ube-100" : "text-stone-600")}>a month</span></p>
+                      <p className={cx("mt-5 leading-relaxed lg:text-lg lg:leading-relaxed", free ? "text-ube-100" : "text-stone-700")}>{p.description}</p>
+                      {free && <div className="mt-auto pt-8"><Link href="/get-started" className={cx(action, "w-full")}>Get a Free Website</Link></div>}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-6 max-w-2xl leading-relaxed text-stone-700 lg:text-lg lg:leading-relaxed">Everyone starts on Free. Once you&apos;ve claimed your website, you can move to a paid plan from your account.</p>
+            </>
           )}
+          </div>
         </section>
 
-        <section id="questions" className="scroll-mt-8 bg-white py-20 lg:py-32">
+        <section id="questions" className="bg-[linear-gradient(180deg,var(--color-paper),#d6e5f8)] py-20 lg:py-32">
           <div className="mx-auto grid max-w-[90rem] gap-10 px-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:px-8">
-            <h2 className={cx(h2, "text-ube-900")}>Got a message from us?</h2>
-            <div className="divide-y divide-line border-y border-line">
+            <h2 className={cx(h2, "self-start text-ube-900 lg:sticky lg:top-28")}>Got a message from us?</h2>
+            <div className="grid gap-3">
               {questions(helper).map((item) => (
-                <details key={item.q} className="group">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold sm:text-xl [&::-webkit-details-marker]:hidden">
+                <details key={item.q} className="group rounded-2xl border border-white bg-white/60 px-5 transition-[background-color,box-shadow] duration-300 hover:bg-white open:bg-white open:shadow-[0_1.5rem_3rem_-1.5rem_rgb(2_27_75/0.35)] lg:px-7">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-semibold hover:text-ube-500 [&::-webkit-details-marker]:hidden">
                     {item.q}
-                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-5 shrink-0 text-ube-700 transition-transform duration-300 group-open:rotate-45"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.750" strokeLinecap="round" /></svg>
+                    <svg viewBox="0 0 16 16" aria-hidden="true" className="size-9 shrink-0 rounded-full bg-ube-100 p-2 text-ube-900 transition duration-300 group-open:rotate-45 group-open:bg-glow group-open:text-white"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" strokeWidth="1.750" strokeLinecap="round" /></svg>
                   </summary>
                   <p className="max-w-2xl pb-6 text-lg leading-relaxed text-stone-700">{item.a}</p>
                 </details>
@@ -289,19 +374,23 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="capiz px-3 py-16 lg:px-8 lg:py-28">
-          <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 rounded-xl border-[10px] border-ube-900 bg-white p-6 sm:p-10 lg:grid-cols-2 lg:items-center lg:gap-14 lg:p-14">
-            <h2 className="font-display text-3xl font-semibold leading-tight text-ube-900 [overflow-wrap:anywhere] sm:text-[2.75rem]">Is {address.slice(0, 32) || "your business"} already on {BRAND}?</h2>
-            <div><FindForm onAddress={setAddress} /><p className="mt-4">Not yet? <Link href="/get-started" className="font-semibold text-ube-700 underline underline-offset-4">Get a free website</Link></p></div>
+        {/* The gateway again, to close the page. */}
+        <section className="gateway relative isolate overflow-hidden text-white">
+          <Gateway />
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_20_60/0.62)_0_60%,var(--color-night))] lg:bg-[linear-gradient(180deg,transparent_60%,var(--color-night)),linear-gradient(90deg,rgb(4_20_60/0.84)_0_30%,rgb(4_20_60/0.68)_57%,transparent_76%)]" />
+          <div className="relative mx-auto max-w-[90rem] px-5 py-24 lg:px-8 lg:py-40">
+            <h2 className={cx(h1, "max-w-[15ch] [overflow-wrap:anywhere]")}>Is {address.slice(0, 32) || "your business"} already on {BRAND}?</h2>
+            <div className="mt-10 lg:mt-14"><FindForm onAddress={setAddress} /></div>
+            <p className="mt-5 text-ube-100">Not yet? <Link href="/get-started" className="font-semibold text-white underline underline-offset-4">Get a free website</Link></p>
           </div>
         </section>
       </main>
 
-      <footer className="bg-ube-950 text-ube-100">
+      <footer className="bg-night text-ube-100">
         <div className="mx-auto grid max-w-[90rem] gap-10 px-5 py-14 md:grid-cols-[1.3fr_1fr_1.2fr] lg:px-8">
           <div>
             <BrandLogo on="dark" size="lg" />
-            <p className="mt-4 font-display text-xl font-bold text-white">The Next Step for Every Business.</p>
+            <p className="mt-4 font-display text-lg font-bold text-white">The Next Step for Every Business.</p>
             <p className="mt-2 max-w-xs leading-relaxed">Helping small businesses get online and grow through practical AI automation.</p>
           </div>
           <nav aria-labelledby="footer-owners">

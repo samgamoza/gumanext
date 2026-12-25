@@ -160,6 +160,23 @@ def test_local_storage_swaps_and_prunes(tmp_path: Path):
     assert not (tmp_path / "demo").exists()
 
 
+def test_a_live_folder_that_cannot_move_is_updated_file_by_file(tmp_path: Path, monkeypatch):
+    """Windows refuses to move a folder while something has a file in it open."""
+    storage = LocalSiteStorage(tmp_path)
+    storage.publish("demo", 1, {"index.html": b"v1", "old/index.html": b"gone in v2"})
+
+    def refuse(*_):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr("app.domains.publishing.storage._rename", refuse)
+    storage.publish("demo", 2, {"index.html": b"v2", "assets/site.css": b"css"})
+    live = tmp_path / "demo"
+    names = sorted(p.relative_to(live).as_posix() for p in live.rglob("*") if p.is_file())
+    assert names == ["assets/site.css", "index.html"]
+    assert (live / "index.html").read_bytes() == b"v2"
+    assert [p.name for p in tmp_path.iterdir() if ".staging-" in p.name] == []
+
+
 def test_content_policy():
     assert validate_section_update("hero", {"headline": "  Hi  "}) == {"headline": "Hi"}
     with pytest.raises(ValidationFailedError):

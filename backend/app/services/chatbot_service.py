@@ -28,7 +28,7 @@ from app.repositories.repositories import WebsiteRepository
 from app.services.chat_booking import ChatBooking
 from app.services.chat_notifications import ANSWER_STRATEGIES, ChatNotifier
 from app.services.crm_service import CrmService
-from app.services.entitlements import plan_for_business, refresh_site
+from app.services.entitlements import plan_for_business, refresh_site, site_waiting
 from app.services.question_service import QuestionService
 from app.services.support import Actor, EventType, record_event
 from app.services.usage_service import UsageService
@@ -87,7 +87,7 @@ class ChatbotService:
             setattr(row, name, value)
         if row.enabled and not self._has_website_knowledge(business.id):
             self.rebuild_knowledge(business)
-        if (row.enabled, row.greeting) != before:
+        if (row.enabled, row.greeting) != before or site_waiting(self.db, business.id):
             refresh_site(self.db, self.settings, business.id, actor)
         self.db.commit()
         return row

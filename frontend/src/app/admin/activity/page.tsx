@@ -49,7 +49,7 @@ export default function ActivityPage() {
           : data === null ? <Empty>Loading…</Empty>
           : data.items.length === 0 ? <Empty>Nothing matches.</Empty> : (
             <>
-              <Table head={["When", "Who", "Action", "About", "Details"]}>
+              <Table stack head={["When", "Who", "Action", "About", "Details"]}>
                 {data.items.map((entry) => (
                   <tr key={entry.id}>
                     <Td className="whitespace-nowrap text-xs tabular-nums text-stone-500">{new Date(entry.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" })}</Td>

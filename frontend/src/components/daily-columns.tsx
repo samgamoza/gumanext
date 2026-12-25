@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { cx } from "@/components/ui";
 
 /**
- * Single-series daily column chart. Black columns (yellow can't be seen on white), no legend
- * (the caller's title names the series), <=24px columns with a 4px rounded data-end, hairline grid,
+ * Single-series daily column chart. Blue columns, no legend (the caller's title names the series), <=24px columns with a 4px rounded data-end, hairline grid,
  * whole-band hover targets with a tooltip, and a table view so values are never chart-only.
  */
 export function DailyColumns({ data, label, total: showTotal = true }: { data: { day: string; value: number }[]; label: string; total?: boolean }) {
@@ -25,7 +25,7 @@ export function DailyColumns({ data, label, total: showTotal = true }: { data: {
     <div>
       <div className="mb-2 flex items-baseline justify-between gap-4">
         <div className="text-sm text-stone-600">
-          {showTotal ? <><span className="text-2xl font-semibold tabular-nums text-ink">{total}</span> {label.toLowerCase()} in {data.length} days</> : `${label} per day`}
+          {showTotal ? <><span className="font-display text-2xl tabular-nums text-ube-900">{total}</span> {label.toLowerCase()} in {data.length} days</> : `${label} per day`}
         </div>
         <button onClick={() => setAsTable((v) => !v)} className="-mr-2 inline-flex min-h-8 items-center rounded-md px-2 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-ink max-sm:min-h-11">
           {asTable ? "View as chart" : "View as table"}
@@ -45,7 +45,7 @@ export function DailyColumns({ data, label, total: showTotal = true }: { data: {
           <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`${label} per day`} onMouseLeave={() => setHover(null)}>
             {ticks.map((t) => (
               <g key={t}>
-                <line x1={left} x2={W} y1={y(t)} y2={y(t)} stroke="#dad6e4" strokeWidth={1} />
+                <line x1={left} x2={W} y1={y(t)} y2={y(t)} stroke="#d0d9e6" strokeWidth={1} />
                 <text x={left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-stone-500 text-[10px]">{t}</text>
               </g>
             ))}
@@ -59,7 +59,7 @@ export function DailyColumns({ data, label, total: showTotal = true }: { data: {
                   {d.value > 0 && (
                     <path
                       d={`M${x},${y(0)} v${-(h - r)} q0,${-r} ${r},${-r} h${colW - 2 * r} q${r},0 ${r},${r} v${h - r} z`}
-                      className={hover === null || hover === i ? "fill-ube-700" : "fill-ube-700/40"}
+                      className={cx("gw-grow transition-colors duration-150", hover === null || hover === i ? "fill-glow" : "fill-glow/35")} style={{ "--i": i } as CSSProperties}
                     />
                   )}
                   {/* weekly ticks + both ends; drop a weekly tick that would crowd the end label */}

@@ -19,6 +19,6 @@ export function BrandLogo({ href = "/", size = "md", on = "light" }: {
 }
 
 /** The staff console's logo: the same wordmark, at sidebar size. */
-export function Logo({ href = "/" }: { href?: string }) {
-  return <BrandLogo href={href} size="sm" />;
+export function Logo({ href = "/", on }: { href?: string; on?: "light" | "dark" }) {
+  return <BrandLogo href={href} size="sm" on={on} />;
 }

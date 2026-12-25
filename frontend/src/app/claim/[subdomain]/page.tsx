@@ -7,7 +7,7 @@ import { preload } from "react-dom";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { WhyThisSite } from "@/components/claim-trust";
 import { PrivateLink } from "@/components/private-link";
-import { BrandLogo } from "@/components/logo";
+import { ClaimShell, claimTitle } from "@/components/claim-shell";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { Alert, cx } from "@/components/ui";
 import { API_URL, ApiError, api, problemMessage } from "@/lib/api";
@@ -34,11 +34,19 @@ function ClaimFlow() {
   }, [subdomain, attempt]);
 
   return (
-    <div className="theme-gn theme-claim mx-auto max-w-xl px-5 py-10">
-      <BrandLogo />
-      <main>
+    <ClaimShell width="max-w-2xl" title={site && (
+      <>
+        <h1 className={claimTitle}>Claim {site.business_name}</h1>
+        <p className="mt-2 text-ube-100">
+          {[site.city, site.province].filter(Boolean).join(", ")}
+          {site.url && (
+            <> · <a className="inline-flex min-h-11 items-center font-medium text-white underline underline-offset-2" href={site.url} target="_blank" rel="noopener">See the website</a></>
+          )}
+        </p>
+      </>
+    )}>
       {loadError && (
-        <div className="mt-10">
+        <div>
           <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.retry ? () => setAttempt((n) => n + 1) : undefined} />
           {!loadError.retry && (
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium">
@@ -50,34 +58,21 @@ function ClaimFlow() {
       )}
       {!site && !loadError && (
         <Loading label="Loading the website details…">
-          <div className="mt-10 grid gap-3">
-            <Bone className="h-9 w-3/4" />
-            <Bone className="h-5 w-48" />
-            <Bone className="mt-3 h-12 w-full rounded-xl" />
-            <Bone className="mt-3 h-80 w-full rounded-xl" />
-          </div>
+          <Bone className="h-96 w-full rounded-xl bg-stone-200!" />
         </Loading>
       )}
       {site && (
         <>
-          <h1 className="mt-10 text-balance font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">Claim {site.business_name}</h1>
-          <p className="mt-2 text-stone-600">
-            {[site.city, site.province].filter(Boolean).join(", ")}
-            {site.url && (
-              <> · <a className="inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2" href={site.url} target="_blank" rel="noopener">See the website</a></>
-            )}
-          </p>
-
           {site.is_private ? (
-            <div className="mt-8"><PrivateLink site={site} /></div>
+            <PrivateLink site={site} />
           ) : site.is_claimed ? (
-            <div className="mt-8 grid gap-3">
+            <div className="grid gap-3 rounded-xl bg-white p-5 sm:p-6">
               <Alert tone="amber">This website has already been claimed by its owner.</Alert>
               <p className="text-base text-stone-700">Is it yours? <Link href="/login" className="py-3 font-medium text-ube-700 underline underline-offset-2">Sign in to manage it</Link>.</p>
             </div>
           ) : (
             <>
-              <div className="mt-6"><WhyThisSite published subdomain={subdomain} /></div>
+              <div><WhyThisSite published subdomain={subdomain} /></div>
               <div className="mt-6">
                 <ClaimForm
                   storageKey={`gw-claim:${subdomain}`}
@@ -94,8 +89,7 @@ function ClaimFlow() {
           )}
         </>
       )}
-      </main>
-    </div>
+    </ClaimShell>
   );
 }
 

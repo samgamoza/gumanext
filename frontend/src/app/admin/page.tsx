@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { DailyColumns } from "@/components/daily-columns";
-import { PageHeader } from "@/components/page-header";
 import { Alert, Badge, Card, Stat, Table, Td, cx } from "@/components/ui";
 import { api, money } from "@/lib/api";
 import type { AiUsage, DayPoint, IndustryBreakdown, Overview, TemplatePerformance } from "@/lib/types";
@@ -53,12 +52,22 @@ export default function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Overview" description="Factory output and claim-first acquisition at a glance." />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Businesses" value={k.businesses} hint={`${k.generate_candidates} generate candidates`} />
-        <Stat label="Sites generated" value={k.generated_sites} hint={`${k.published_sites} published`} />
-        <Stat label="Sites claimed" value={k.claimed_sites} hint={`claim rate ${pct(k.claim_rate)}`} />
-        <Stat label="Pending reviews" value={k.pending_claims} />
+      <div className="gateway gateway-band relative overflow-hidden rounded-2xl text-white">
+        <div className="bg-[linear-gradient(90deg,rgb(4_20_60/0.8),rgb(4_20_60/0.3))] px-5 pb-5 pt-10 sm:px-8 sm:pb-7 sm:pt-14">
+          <h1 className="font-display text-[1.625rem] leading-[1.05] sm:text-4xl">Overview</h1>
+          <p className="mt-2 text-lg text-ube-100">Factory output and claim-first acquisition at a glance.</p>
+          <dl className="mt-7 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+            {[["Businesses", k.businesses, `${k.generate_candidates} generate candidates`], ["Sites generated", k.generated_sites, `${k.published_sites} published`],
+              ["Sites claimed", k.claimed_sites, `claim rate ${pct(k.claim_rate)}`], ["Pending reviews", k.pending_claims, "claims to check"]].map(([label, value, hint]) => (
+              <div key={label} className="flex flex-col-reverse justify-end rounded-xl border border-white/20 bg-night/70 px-4 py-3 backdrop-blur-sm sm:px-5 sm:py-4">
+                <dt className="mt-1">{label}<span className="block text-sm text-ube-200">{hint}</span></dt>
+                <dd className="font-display text-2xl tabular-nums sm:text-3xl">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Paying customers" value={k.paid_sites} hint={`conversion ${pct(k.paid_conversion_rate)}`} />
         <Stat label="MRR" value={money(k.monthly_recurring_revenue_cents, k.currency)} />
         <Stat label="ARPB" value={money(k.average_revenue_per_business_cents, k.currency)} hint="per paying business" />
@@ -69,7 +78,7 @@ export default function OverviewPage() {
         <div role="tablist" className="flex flex-wrap gap-1">
           {METRICS.map((m) => (
             <button key={m[0]} role="tab" aria-selected={metric[0] === m[0]} onClick={() => setMetric(m)}
-              className={cx("rounded-md px-2 py-1 text-xs font-medium",
+              className={cx("rounded-md px-2 py-1 text-xs font-medium max-md:min-h-11 max-md:px-3 max-md:text-sm",
                 metric[0] === m[0] ? "bg-ube-50 text-ube-900" : "text-stone-500 hover:text-ink")}>
               {m[1]}
             </button>
@@ -88,7 +97,7 @@ export default function OverviewPage() {
                 <div key={key} className="grid grid-cols-[140px_1fr_56px] items-center gap-3 text-sm">
                   <span className="text-stone-600">{label}</span>
                   <div className="h-2.5 overflow-hidden rounded-full bg-stone-100">
-                    <div className="h-full rounded-full bg-ube-700" style={{ width: `${(value / funnelMax) * 100}%` }} />
+                    <div className="h-full rounded-full bg-glow" style={{ width: `${(value / funnelMax) * 100}%` }} />
                   </div>
                   <span className="text-right tabular-nums">{value}</span>
                 </div>

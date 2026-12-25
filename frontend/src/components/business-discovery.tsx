@@ -117,7 +117,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
           <p id={`${describeId}-hint`} className="text-sm text-stone-600">In your own words, English or Filipino. We&apos;ll find the right type.</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button type="button" onClick={analyze} aria-disabled={busy || undefined} aria-busy={busy || undefined}
-              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-ube-900 px-5 text-base font-semibold text-white hover:bg-ube-700 aria-disabled:cursor-progress aria-disabled:opacity-80">
+              className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-glow px-5 text-base font-semibold text-white hover:bg-ube-500 aria-disabled:cursor-progress aria-disabled:opacity-80">
               {busy && <Spinner />}{busy ? "Looking…" : result ? "Check again" : "Find my type of business"}
             </button>
             <button type="button" className={quiet} onClick={() => setMode("browse")}>Or choose from a list</button>
@@ -208,7 +208,7 @@ function Clarify({ question, busy, onAnswer }: {
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (reply.trim()) onAnswer(question.key, reply.trim()); } }}
             className={cx(input, "h-12")} />
           <button type="button" disabled={busy || !reply.trim()} onClick={() => onAnswer(question.key, reply.trim())}
-            className="gw-press h-12 shrink-0 rounded-xl border border-transparent bg-ube-900 px-4 text-base font-semibold text-white hover:bg-ube-700 disabled:opacity-60">
+            className="gw-press h-12 shrink-0 rounded-xl border border-transparent bg-glow px-4 text-base font-semibold text-white hover:bg-ube-500 disabled:opacity-60">
             Continue
           </button>
         </div>

@@ -8,7 +8,7 @@ test.describe("landing page", () => {
 
     // Free sites come without the assistant by default, so nothing here may promise one.
     await expect(page.getByText(/^Get your business online for free\. When/)).toBeVisible();
-    await expect(page.getByText("Free, once you turn it on")).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: "Free, once you turn it on" })).toHaveCount(1);
     await expect(page.getByText("up to a monthly allowance")).toHaveCount(0);
 
     const find = page.locator("#find");
@@ -79,34 +79,19 @@ test.describe("landing page", () => {
     await page.route(`${API_URL}/api/v1/public/features`, (route) => route.fulfill({ json: { free_ai_helper: true } }));
     await page.goto("/");
 
-    await test.step("the window opens by itself, then moves with the arrow keys and by dragging", async () => {
-      const sash = page.getByLabel("Slide the window open");
-      await expect(sash).toHaveValue("74");
-      await sash.press("ArrowLeft");
-      await expect(sash).toHaveValue("73");
-      const handle = page.locator(".sash");
-      await handle.scrollIntoViewIfNeeded();
-      const from = (await handle.boundingBox())!, y = from.y + 60;
-      await page.mouse.move(from.x + 24, y);
-      await page.mouse.down();
-      await page.mouse.move(from.x - 100, y, { steps: 5 });
-      await page.mouse.up();
-      expect(Number(await sash.inputValue())).toBeLessThan(65);
-    });
-
-    await test.step("typing an address puts it over the window, and in the closing question", async () => {
+    await test.step("typing an address shows it in full, and in the closing question", async () => {
       await page.locator("#find").getByLabel("Your website address").fill("Aling Nena's Panaderia");
       await expect(page.getByText("aling-nena-s-panaderia.gumanext.dev", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Is aling-nena-s-panaderia already on GumaNext?" })).toBeAttached();
     });
 
-    await test.step("opening one sample closes the one before", async () => {
+    await test.step("choosing a sample shows it instead of the one before", async () => {
       const kusina = page.getByRole("button", { name: "Kusina ni Aling Rosa" });
       const dental = page.getByRole("button", { name: "Sunrise Dental Care" });
-      await expect(kusina).toHaveAttribute("aria-expanded", "true");
+      await expect(kusina).toHaveAttribute("aria-pressed", "true");
       await dental.click();
-      await expect(dental).toHaveAttribute("aria-expanded", "true");
-      await expect(kusina).toHaveAttribute("aria-expanded", "false");
+      await expect(dental).toHaveAttribute("aria-pressed", "true");
+      await expect(kusina).toHaveAttribute("aria-pressed", "false");
     });
 
     await test.step("the assistant's answer follows the Sunday switch", async () => {
@@ -119,10 +104,31 @@ test.describe("landing page", () => {
     });
 
     await test.step("each problem says which plan covers it", async () => {
-      const problems = page.locator("#ai-for-business").getByRole("article");
-      await expect(problems.filter({ hasText: "Open po ba kayo?" })).toContainText("Free, up to a monthly allowance");
-      await expect(problems.filter({ hasText: "book after you close" })).toContainText("Business");
+      const under = (plan: RegExp) => page.locator("#ai-for-business").getByRole("region", { name: plan });
+      await expect(under(/^Free, up to a monthly allowance/)).toContainText("Open po ba kayo?");
+      await expect(under(/Business plan/)).toContainText("book after you close");
+      await expect(under(/^Free/)).not.toContainText("book after you close");
     });
+  });
+
+  test("the way around the page is always in reach", async ({ page }) => {
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    const menu = page.getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) {
+      await menu.click();
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
+      await expect(menu).toBeFocused();
+      await menu.click();
+      await page.locator("#site-menu").getByRole("link", { name: "Plans" }).click();
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
+    } else {
+      await nav.getByRole("link", { name: "Plans" }).click();
+      await expect(nav.getByRole("link", { name: "Find My Website" })).toBeVisible();
+    }
+    await expect(page.getByRole("heading", { name: "Free to start, and free to stay" })).toBeInViewport();
+    await expect(page.getByRole("banner")).toBeInViewport();
   });
 
   test("the page does not scroll sideways", async ({ page }) => {

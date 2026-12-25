@@ -37,7 +37,7 @@ export function TasksTab({ onChange }: { onChange: () => void }) {
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       {tasks === null ? <Empty>Loading…</Empty>
         : tasks.length === 0 ? <Empty>No open tasks. Calls to make and callbacks owners asked for appear here.</Empty> : (
-          <Table head={["Task", "Business", "Phone", "Due", ""]}>
+          <Table stack head={["Task", "Business", "Phone", "Due", ""]}>
             {tasks.map((t) => {
               const overdue = new Date(t.due_at).getTime() < now;
               return (

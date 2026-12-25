@@ -397,6 +397,8 @@ export interface BookingSettings {
   enabled: boolean; timezone: string; slot_minutes: number; buffer_minutes: number; lead_time_hours: number;
   max_days_ahead: number; auto_confirm: boolean; weekly_hours: Record<string, string[][]>;
   services: { name: string; duration_minutes: number }[];
+  /** Saved, but the live website doesn't show the latest change yet. */
+  site_waiting: boolean;
 }
 
 export interface Appointment {
@@ -450,7 +452,7 @@ export interface PlatformMetrics {
   days: number; currency: string; ai_cost_currency: string; sections: { key: string; title: string; metrics: PlatformMetric[] }[];
 }
 
-export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean; notify_owner: boolean }
+export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean; notify_owner: boolean; site_waiting: boolean }
 
 export interface ChatbotUsage { month: string; answered: number; missed: number; limit: number | null; remaining: number | null }
 

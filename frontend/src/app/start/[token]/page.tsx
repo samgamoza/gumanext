@@ -7,7 +7,7 @@ import { preload } from "react-dom";
 import { ClaimAssistant } from "@/components/claim-assistant";
 import { ClaimForm, type ClaimStarted } from "@/components/claim-form";
 import { WhyThisSite } from "@/components/claim-trust";
-import { BrandLogo } from "@/components/logo";
+import { ClaimShell, claimTitle } from "@/components/claim-shell";
 import { MainLink } from "@/components/main-action";
 import { ExpiredLink } from "@/components/private-link";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
@@ -136,9 +136,7 @@ export default function StartPage() {
 
   if (loadError) {
     return (
-      <div className="theme-gn theme-claim mx-auto max-w-xl px-5 py-10">
-        <BrandLogo />
-        <main className="mt-10">
+      <ClaimShell width="max-w-xl">
           {loadError.kind === "expired" ? <ExpiredLink token={token} /> : (
             <LoadProblem title={loadError.title} message={loadError.message} onRetry={loadError.kind === "other" ? () => setAttempt((n) => n + 1) : undefined} />
           )}
@@ -148,26 +146,19 @@ export default function StartPage() {
               <Link prefetch={false} href="/get-started" className="inline-flex min-h-11 items-center justify-center text-ube-700 underline underline-offset-2">Or tell us about your business</Link>
             </div>
           )}
-        </main>
-      </div>
+      </ClaimShell>
     );
   }
   if (!info || !details || !saved) {
     return (
-      <div className="theme-gn theme-claim mx-auto max-w-7xl px-5 pt-6">
-        <BrandLogo />
+      <ClaimShell width="max-w-7xl" title={<div aria-hidden="true" className="grid gap-4"><span className="h-9 w-4/5 max-w-xl rounded-lg bg-white/15" /><span className="h-9 w-3/5 max-w-sm rounded-lg bg-white/15" /><span className="h-5 w-40 rounded-lg bg-white/15" /></div>}>
         <Loading label="Opening your website…">
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
-            <div className="grid content-start gap-5">
-              <Bone className="h-10 w-4/5 max-w-xl" />
-              <Bone className="h-5 w-40" />
-              <Bone className="h-12 w-full" />
-              <Bone className={cx(PREVIEW_HEIGHT, "w-full rounded-xl")} />
-            </div>
-            <Bone className="hidden h-96 rounded-xl lg:block" />
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
+            <Bone className={cx(PREVIEW_HEIGHT, "w-full rounded-xl bg-stone-200!")} />
+            <Bone className="hidden h-96 rounded-xl bg-stone-200! lg:block" />
           </div>
         </Loading>
-      </div>
+      </ClaimShell>
     );
   }
 
@@ -180,34 +171,32 @@ export default function StartPage() {
   const showClaimBar = !claimed && !underReview && !claimInView;
 
   return (
-    <div className="theme-gn theme-claim mx-auto max-w-7xl px-5 pb-28 pt-6 lg:pb-10">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <BrandLogo />
-        {!claimed && <span className="inline-flex items-center gap-1.5 text-xs text-stone-600">
-          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
+    <ClaimShell width="max-w-7xl"
+      aside={!claimed && <span className="inline-flex min-h-9 items-center gap-1.5 text-right text-xs text-ube-100">
+          <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 shrink-0">
             <path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2M3.5 7h9v6.5h-9z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
-          Private. Only people with this link can see it.
+          <span>Private<span className="max-sm:sr-only">. Only people with this link can see it.</span></span>
         </span>}
-      </header>
-
-      <main className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
-        <div className="grid content-start gap-5">
-          <div>
-            <h1 className="text-balance font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">
+      title={
+          <div className="max-w-3xl">
+            <h1 className={claimTitle}>
               {claimed ? `${info.business_name} is claimed` : `Your website is ready, ${info.business_name}`}
             </h1>
-            {place && <p className="mt-1.5 text-stone-600">{place}</p>}
+            {place && <p className="mt-2 text-ube-100">{place}</p>}
             {!claimed && (
-              <p className="mt-3 max-w-2xl text-pretty text-lg leading-relaxed text-stone-700">
+              <p className="mt-3 max-w-2xl text-pretty text-lg leading-relaxed text-ube-100">
                 {underReview
                   ? "We made this for you. Look it over while we check the claim."
                   : "We made this for you. Look it over, and claim it if you like it."}
               </p>
             )}
           </div>
-
-          <div id="preview" className="scroll-mt-4 overflow-hidden rounded-xl border border-line bg-white">
+      }>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pb-20 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:pb-0">
+        <div className="grid content-start gap-5">
+          {/* Their own website, standing in the light of the gateway. */}
+          <div id="preview" className="scroll-mt-4 overflow-hidden rounded-xl bg-white shadow-[0_0_4rem_-0.5rem_rgb(31_107_224/0.55),0_1.5rem_3rem_-1.5rem_rgb(2_27_75/0.5)]">
             <div className="flex items-center justify-between gap-3 border-b border-line px-4 text-sm text-stone-600">
               <span className="truncate">Preview of your website</span>
               <a href={info.preview_url} target="_blank" rel="noopener noreferrer"
@@ -243,7 +232,7 @@ export default function StartPage() {
         <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-5 lg:sticky lg:top-6">
           {claimed ? (
             <Card>
-              <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">It&apos;s online</h2>
+              <h2 className="font-display text-xl font-bold tracking-[-0.015em]">It&apos;s online</h2>
               <p className="mt-3 text-base leading-relaxed text-stone-700">This website has been claimed. Is it yours? Sign in to change it.</p>
               <MainLink href="/login" className="mt-5 w-full">Sign in</MainLink>
             </Card>
@@ -300,7 +289,7 @@ export default function StartPage() {
             </>
           )}
         </div>
-      </main>
+      </div>
 
       {/* Always mounted, so it slides away when the claim form comes into view and back when it leaves,
           instead of blinking. It leaves faster than it arrives. */}
@@ -311,6 +300,6 @@ export default function StartPage() {
           <MainLink href="#claim" className="w-full">Claim my website, free</MainLink>
         </div>
       )}
-    </div>
+    </ClaimShell>
   );
 }

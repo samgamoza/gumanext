@@ -1,62 +1,59 @@
 ---
 name: GumaNext
-description: Pearl shell windows in an ube frame. One slides open on the owner's own website; a lit one means someone is waiting.
+description: A hall of glowing arches at night, with AI agents passing through as lights. It leads out to the owner's own website in daylight.
 colors:
-  ink: "#21122c"
-  paper: "#f0f1f6"
-  line: "#dad6e4"
-  ube-50: "#f5f2fa"
-  ube-100: "#e6ddf1"
-  ube-200: "#cbb9df"
-  ube-500: "#7e4fab"
-  ube-700: "#55267f"
-  ube-800: "#431c66"
-  ube-900: "#2b1240"
-  ube-950: "#1b0a2a"
-  lamp-50: "#fff7e9"
-  lamp-100: "#ffebc8"
-  lamp-200: "#ffd490"
-  lamp-700: "#844000"
+  ink: "#0c1830"
+  paper: "#eef2f7"
+  line: "#d0d9e6"
+  night: "#04143c"
+  glow: "#1f6be0"
+  ube-50: "#eef4fc"
+  ube-100: "#d3e2f6"
+  ube-200: "#a7c2e7"
+  ube-500: "#2361c6"
+  ube-700: "#0a398b"
+  ube-800: "#052c70"
+  ube-900: "#021b4b"
+  ube-950: "#021032"
+  lamp-50: "#eef8ff"
+  lamp-100: "#d3ebff"
+  lamp-200: "#8fd0ff"
+  lamp-700: "#004a7c"
 typography:
   display:
-    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "4rem"
-    fontWeight: 600
+    fontFamily: "Unbounded, Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "4.25rem"
+    fontWeight: 500
     lineHeight: 1.04
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.045em"
   headline:
-    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "3.5rem"
-    fontWeight: 600
-    lineHeight: 1.08
-    letterSpacing: "-0.02em"
-  title:
-    fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 600
+    fontFamily: "Unbounded, Mona Sans, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "3.25rem"
+    fontWeight: 500
+    letterSpacing: "-0.045em"
   body:
     fontFamily: "Mona Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.625
 rounded:
-  pane: "3px"
   control: "6px"
   card: "8px"
-  frame: "12px"
+  panel: "16px"
+  sheet: "28px"
 components:
   button-primary:
-    backgroundColor: "{colors.ube-700}"
+    backgroundColor: "{colors.glow}"
     textColor: "#ffffff"
     rounded: "{rounded.control}"
   button-primary-hover:
-    backgroundColor: "{colors.ube-800}"
-  pane-lit:
+    backgroundColor: "{colors.ube-500}"
+  card-waiting:
     backgroundColor: "{colors.lamp-100}"
     textColor: "{colors.ink}"
-  frame:
-    backgroundColor: "{colors.ube-900}"
-    rounded: "{rounded.frame}"
+  rail:
+    backgroundColor: "{colors.night}"
+    textColor: "{colors.ube-100}"
 ---
 
 # Design System: GumaNext
@@ -65,60 +62,80 @@ components:
 tokens and the few special classes are in `frontend/src/app/globals.css`; the shared parts are in
 `frontend/src/components/ui.tsx`. Customers' own websites and brand kits have their own colours.
 
-## The idea: "Capiz"
+## The idea: "Gateway"
 
-Capiz is the pearly shell set in the sliding windows of old Filipino houses. A window like that keeps a house private
-until someone slides it open, which is exactly the offer: the website is already built, and nobody sees it until the
-owner says so. At night, a lit window means somebody is there.
+GumaNext is the way in to AI for a small business. You stand in a hall of glowing arches at night. The lights going
+through it are AI agents: some carry a question in, some carry an answer out. At the far end is daylight, and in it the
+owner's own website.
 
-- **Pearl** is what everything rests on.
-- **Ube** is the frame, and whatever you press.
-- **Lamplight** is only for where someone is waiting, or for what is already on.
+- **Night** (dark blue) is the hall: openings, rails and bars.
+- **Glow** (the blue the light gives off) is the one main action.
+- **Daylight** (paper and white) is where people read, fill in and work.
+- **Ice blue** marks what waits for someone.
+
+The names `ube-*` and `lamp-*` in the code come from the look before this one. They now hold blues.
 
 ## Rules
 
-1. **Lamplight is never decoration.** In the portal a `lamp-100` pane (`<Card waiting>`) holds something the owner has
-   to act on. If nothing waits, nothing on the page is lit. On the landing page the lit panes are what comes with the
-   free website, and the owner's address over the window. Warnings share the same warm scale, and always say what is wrong in words.
-2. **Ube-700 is the action colour.** Filled buttons, links (always underlined in text), progress and chart columns.
-3. **The shell pattern is a surface, never a background for words.** `.capiz` (day) and `.capiz-night` (night) sit
-   beside text or around a solid panel. The words are always on a solid colour.
-4. **Panes share edges.** Inside a frame, parts meet at one hairline (`.lattice`) instead of floating as separate cards.
-5. **One family, two voices.** Mona Sans throughout. Headings use its wide cut (`font-display`, 118% width, weight 600);
-   everything else is the normal width.
-6. **Equal-width figures only in tables.** In this family they are typewriter figures, wrong at headline size.
-7. **The logo is one colour**: ube-900 on light, white on dark (`BrandLogo`, a mask over the supplied artwork, which is
-   unchanged in `public/brand/`).
-8. Colour never carries the meaning alone: every state says it in words.
+1. **The opening picture is approved as it is.** `Gateway` in `components/scenes.tsx` is drawn live. Don't change it
+   without asking the owner of the product. `public/brand/gateway*.webp` are stills of it, for reduced motion and for
+   browsers that can't draw it: if the picture ever changes, they must too.
+2. **Glow is for the main action**, with white text. Links in text are `ube-700` and always underlined.
+3. **Ice blue is never decoration in the portal.** `<Card waiting>` holds something the owner has to act on. If nothing
+   waits, nothing is lit. Warnings use the same scale and say what is wrong in words.
+4. **No yellow, and no second accent.** Red is only for errors.
+5. **Words on the moving picture need their own dark ground**, as the claim pages and "Private" have. Measure against
+   the bright end of what passes behind them, not the average.
+6. **Two faces.** Unbounded for headings, prices and big numbers, in one weight (500), set close. Mona Sans for
+   everything else. `.font-display` sets weight and spacing, and beats Tailwind's classes for both.
+7. **Equal-width figures only in tables.** In Mona Sans they are typewriter figures, wrong at headline size.
+8. **The logo is one colour**: ube-900 on light, white on dark (`BrandLogo`, a mask over the supplied artwork).
+9. Colour never carries the meaning alone: every state says it in words.
 
 ## Landing page
 
-- **The window** (`components/capiz-window.tsx`) is the opening. Words sit in its fixed side; the other side slides open
-  once, to 74%, over a real generated site. It can be dragged, or moved with the arrow keys. The typed address appears
-  over it.
-- **Samples** are three windows in one frame. Opening one closes the others.
-- **How it works** is the same window four times, a little further open at each step: Built, Shown to you, Claimed, Live.
-- **AI for Business** is the night: a chat whose answer changes with the Sunday switch, and each problem with the plan
-  that covers it. What is promised depends on `useFreeHelper`.
-- **Plans** is a ruled list with prices from the API. **Questions** are ruled rows that open to their own height.
+- **The gateway** is the opening: the headline, one sentence and the address lookup, on the left of the light.
+- **Samples** come up out of the gate into daylight. Only the first scrolls itself; one picked by hand starts at its top.
+- **How it works** is four arches (`components/step-scenes.tsx`), each with more light in it: Built, Shown to you,
+  Claimed, Live.
+- **AI for Business** is a chat whose answer changes with the Sunday switch, and each problem with the plan that covers
+  it. What is promised depends on `useFreeHelper`.
+- **Plans** stand in the daylight hall, Free with the night inside its card. Prices come from the API.
+- **Questions** are panels that open to their own height.
 
-## Portal
+## Claim journey and sign-in
 
-- Wide screens: a rail of sections on pearl, and the overview as one frame of panes. Who is waiting comes first.
-- Phones: a dark bar at the bottom with Overview, Inquiries, Assistant and Bookings; the rest and "Sign out" are under
-  "More". The panes become one list: waiting, numbers, first steps, visits, needs, messages.
-- The staff console uses the same rail, colours and controls, and stays denser.
+- `ClaimShell`: a band of the gateway across the top, and what the owner came for standing in its light. On the private
+  link that is their own website, high enough to be seen on a phone's first screen. A page without a title has the light
+  over its card.
+- `SignInShell`: the whole gateway with a white sheet beside it; on a phone the sheet rises into it.
+
+## Portal and staff console
+
+- Wide screens: a night rail with rounded corners, and daylight behind the pages. In the portal, who is waiting comes first.
+- Portal on phones: a dark bar at the bottom with Overview, Inquiries, Assistant and Bookings; the rest and "Sign out"
+  are under "More".
+- The staff console has the same rail, in five groups in the order the work happens, and stays denser. On phones the rail
+  is a menu button that names the current section, and lists of records are cards (`<Table stack>`): the first cell is
+  the title and the buttons are always in view. Tables of figures to compare still slide sideways.
+- When the live website doesn't show a saved change yet, the page says so (`SiteWaiting`). Never say "live" before it is.
+
+## Movement
+
+- Everything that moves is the live gateway, or is tied to the scroll or to something the person did.
+- Only with `prefers-reduced-motion: no-preference`, and scroll effects only where the browser has them. Without either,
+  each thing stands where it ends up.
 
 ## Reading and access
 
-- Contrast, measured: body text 7.3:1 on pearl, muted text 5.4:1 at its lowest, white on ube-700 10.7:1, field edges 4:1.
+- Contrast, measured: body text 10.1:1 on paper, muted text 5.6:1 at its lowest, white on glow 5.0:1, field edges 4:1,
+  rail text 13.7:1.
 - Owner pages have 16px text in fields 48px high. In the claim journey nothing to tap is under 44px, and no text under 14px.
-- Focus is a 2px ube ring; on the claim pages it has a lit band inside it, and on dark surfaces it is lamp-200.
-- Movement only with `prefers-reduced-motion: no-preference`. Without it the window is simply open.
+- Focus is a 2px dark ring; on the claim pages it has a lit band around it, and on the rails it is white.
 
 ## Don't
 
-- Don't light a pane to draw attention to something nobody is waiting for.
-- Don't put text straight on the shell pattern.
-- Don't add a second accent, a gradient or a shadow to a panel. The phone bar is the only thing that floats.
+- Don't put text straight on the picture without a dark ground.
+- Don't light a card for something nobody is waiting for.
+- Don't use Unbounded for sentences.
 - Don't set small labels in capitals.
