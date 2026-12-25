@@ -20,7 +20,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH" \
     TEMPLATES_DIR=/srv/templates \
     GENERATED_SITES_DIR=/srv/generated-sites \
-    LOG_JSON=true
+    LOG_JSON=true \
+    WEB_CONCURRENCY=4
 RUN groupadd --system --gid 10001 gumanext && useradd --system --uid 10001 --gid gumanext --home /app gumanext \
     && mkdir -p /srv/generated-sites && chown gumanext:gumanext /srv/generated-sites
 COPY --from=builder /opt/venv /opt/venv
@@ -36,4 +37,4 @@ COPY --chown=gumanext:gumanext templates/ /srv/templates/
 USER gumanext
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/healthz').status == 200 else 1)"
-CMD ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8000", "-w", "4", "--access-logfile", "-", "--graceful-timeout", "30"]
+CMD ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8000", "--access-logfile", "-", "--graceful-timeout", "30"]

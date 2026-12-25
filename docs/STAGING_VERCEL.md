@@ -5,7 +5,7 @@ search engines to stay away. It is not production. (The alternative on your own 
 
 | What | Where |
 | --- | --- |
-| Website, owner portal, staff console, API (`/api/...`) | https://gumanext-staging.vercel.app |
+| Website, owner portal, staff console, API (`/api/...`) | https://gumanext.com (https://gumanext-staging.vercel.app also opens, but the website preview on a private claim link stays blank there) |
 | Published owner sites | https://gumanext-staging-sites.vercel.app/sites/`<name>`/ |
 | Vercel project | `gumanext-staging`, team `sgfintechllc-4947s-projects` |
 | Database and file storage | Neon project `gumanext-staging` (Singapore), bucket `gumanext-sites` |
@@ -36,5 +36,6 @@ New database migrations are not run by a deploy. Run them first, from `backend/`
 - **Emails and texts are only written to the log.** Open them (claim links, password resets) in Vercel: project
   `gumanext-staging`, Logs, search for `EMAIL to=` or `SMS to=`.
 - **Rate limits count per running copy**, because there is no Redis.
-- **The first request after a quiet spell is slow**, up to about 20 seconds, while the API starts.
+- **The first request after a quiet spell is slow**, about 7 seconds, while the API starts. It starts one worker (`WEB_CONCURRENCY=1`);
+  the image's default of four took about 16 seconds, longer than the claim page waits.
 - Vercel's Hobby plan is for personal, non-commercial use. Move to a paid plan before real customers use it.
