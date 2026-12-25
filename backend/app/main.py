@@ -7,6 +7,7 @@ import re
 import time
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
@@ -14,10 +15,12 @@ from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 
 from app.api.router import api_router
+from app.api.stored_sites import router as stored_sites_router
 from app.core.config import Settings, get_settings
 from app.core.exceptions import GumaNextError
 from app.core.logging import configure_logging
 from app.core.validation_messages import plain_errors
+from app.workers.request_jobs import run_due_jobs
 
 logger = logging.getLogger("gumanext.api")
 
@@ -47,6 +50,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    if settings.run_jobs_in_requests:
+        @app.middleware("http")
+        async def due_jobs(request: Request, call_next):
+            """Before answering, because such a host may pause this process as soon as the answer is sent."""
+            response: Response = await call_next(request)
+            if request.method not in ("GET", "HEAD", "OPTIONS") and response.status_code < 400:
+                await run_in_threadpool(run_due_jobs, settings)
+            return response
 
     @app.middleware("http")
     async def metrics_and_security_headers(request: Request, call_next):
@@ -81,7 +93,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def metrics() -> Response:
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
-    if settings.environment in ("development", "test"):
+    if settings.serve_stored_sites:
+        app.include_router(stored_sites_router)
+    elif settings.environment in ("development", "test"):
         # Convenience preview of published sites without the nginx static server.
         settings.generated_sites_dir.mkdir(parents=True, exist_ok=True)
         app.mount("/sites", StaticFiles(directory=settings.generated_sites_dir, html=True), name="sites")

@@ -97,6 +97,11 @@ class Settings(BaseSettings):
     s3_secret_key: str | None = None
     s3_region: str = "us-east-1"
 
+    # --- Hosts without a web server for sites or an always-on worker (docs/STAGING_VERCEL.md) ---
+    serve_stored_sites: bool = False  # serve published sites from storage at /sites/<subdomain>/ (else nginx does)
+    run_jobs_in_requests: bool = False  # run due jobs before answering a request that changed something
+    request_jobs_seconds: float = Field(default=20.0, gt=0)  # start no further job in that request after this long
+
     # --- Notifications -----------------------------------------------------
     email_backend: Literal["console", "smtp"] = "console"
     smtp_host: str = "localhost"

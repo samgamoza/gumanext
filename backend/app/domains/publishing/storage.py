@@ -36,6 +36,14 @@ def _safe_key(key: str) -> str:
     return path.as_posix()
 
 
+def content_type(key: str) -> str:
+    return {
+        ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript",
+        ".xml": "application/xml", ".txt": "text/plain", ".json": "application/json",
+        ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
+    }.get(PurePosixPath(key).suffix, "application/octet-stream")
+
+
 def _check_subdomain(subdomain: str) -> None:
     if not SUBDOMAIN_RE.match(subdomain):
         raise ValueError(f"invalid subdomain: {subdomain!r}")
@@ -66,6 +74,8 @@ class SiteStorage(Protocol):
     def publish(self, subdomain: str, version: int, files: dict[str, bytes]) -> PublishResult: ...
 
     def unpublish(self, subdomain: str) -> None: ...
+
+    def read_live(self, subdomain: str, path: str) -> bytes | None: ...  # one file of a live site; None: not there
 
     # Custom domains: a live copy of the site under _d/<domain>/ (nginx maps the Host header to it)
     def publish_domain(self, domain: str, files: dict[str, bytes]) -> None: ...
@@ -156,6 +166,11 @@ class LocalSiteStorage:
         _check_subdomain(subdomain)
         shutil.rmtree(self.root / subdomain, ignore_errors=True)
 
+    def read_live(self, subdomain: str, path: str) -> bytes | None:
+        _check_subdomain(subdomain)
+        file = self.root / subdomain / _safe_key(path)
+        return file.read_bytes() if file.is_file() else None
+
     def publish_domain(self, domain: str, files: dict[str, bytes]) -> None:
         _check_domain(domain)
         build = self.root / DOMAIN_PREFIX / f".build-{domain}-{uuid.uuid4().hex[:8]}"
@@ -208,14 +223,6 @@ class S3SiteStorage:
             aws_secret_access_key=secret_key, region_name=region,
         )
 
-    @staticmethod
-    def _content_type(key: str) -> str:
-        return {
-            ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript",
-            ".xml": "application/xml", ".txt": "text/plain", ".json": "application/json",
-            ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
-        }.get(PurePosixPath(key).suffix, "application/octet-stream")
-
     def publish(self, subdomain: str, version: int, files: dict[str, bytes]) -> PublishResult:
         _check_subdomain(subdomain)
         prefix = f"_releases/{subdomain}/v{version}/"
@@ -224,7 +231,7 @@ class S3SiteStorage:
             safe = _safe_key(key)
             for full_key in (prefix + safe, f"{subdomain}/{safe}"):
                 self.client.put_object(
-                    Bucket=self.bucket, Key=full_key, Body=data, ContentType=self._content_type(safe)
+                    Bucket=self.bucket, Key=full_key, Body=data, ContentType=content_type(safe)
                 )
             size += len(data)
         live_keys = {f"{subdomain}/{_safe_key(k)}" for k in files}
@@ -236,6 +243,14 @@ class S3SiteStorage:
         _check_subdomain(subdomain)
         self._delete(self._list(f"{subdomain}/"))
 
+    def read_live(self, subdomain: str, path: str) -> bytes | None:
+        _check_subdomain(subdomain)
+        try:
+            found = self.client.get_object(Bucket=self.bucket, Key=f"{subdomain}/{_safe_key(path)}")
+        except self.client.exceptions.NoSuchKey:
+            return None
+        return found["Body"].read()
+
     def publish_domain(self, domain: str, files: dict[str, bytes]) -> None:
         _check_domain(domain)
         prefix = f"{DOMAIN_PREFIX}/{domain}/"
@@ -244,7 +259,7 @@ class S3SiteStorage:
             safe = _safe_key(key)
             live_keys.add(prefix + safe)
             self.client.put_object(Bucket=self.bucket, Key=prefix + safe, Body=data,
-                                   ContentType=self._content_type(safe))
+                                   ContentType=content_type(safe))
         self._delete([k for k in self._list(prefix) if k not in live_keys])
 
     def unpublish_domain(self, domain: str) -> None:

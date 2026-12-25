@@ -1,0 +1,16 @@
+# What a Vercel upload leaves out. It needs frontend/, backend/ and templates/ only (docs/STAGING_VERCEL.md).
+/*
+!/frontend
+!/backend
+!/templates
+!/vercel.json
+!/.dockerignore
+.env
+.env.*
+node_modules
+.venv
+.next
+.next-e2e
+__pycache__
+/backend/tests
+.ruff_cache

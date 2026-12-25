@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   devIndicators: false, // it sits on the phone tab bar and on Sign out
+  // Staging on Vercel (docs/STAGING_VERCEL.md): a project with several services has no /_next/image there.
+  images: { unoptimized: Boolean(process.env.VERCEL) },
   reactStrictMode: true,
   async headers() {
     return [
