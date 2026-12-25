@@ -66,7 +66,7 @@ export default function OutreachPage() {
         {campaigns.length === 0 ? (
           <Empty>No campaigns yet.</Empty>
         ) : (
-          <Table head={["Campaign", "Status", "Sent", "Opened", "Clicked", "Claims", "Converted", ""]}>
+          <Table stack head={["Campaign", "Status", "Sent", "Opened", "Clicked", "Claims", "Converted", ""]}>
             {campaigns.map((c) => {
               const s = stats[c.id];
               return (

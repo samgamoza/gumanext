@@ -1,6 +1,7 @@
 "use client";
 
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { useId, useState } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 export function cx(...classes: (string | false | null | undefined)[]) {
   return classes.filter(Boolean).join(" ");
@@ -9,7 +10,7 @@ export function cx(...classes: (string | false | null | undefined)[]) {
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "border border-transparent bg-ube-700 text-white hover:bg-ube-800 disabled:opacity-50",
+  primary: "border border-transparent bg-glow text-white hover:bg-ube-500 disabled:opacity-50",
   secondary: "bg-white text-ube-800 border border-ube-200 hover:bg-ube-50 disabled:opacity-50",
   ghost: "text-ink hover:bg-stone-100 disabled:opacity-50",
   danger: "bg-white text-red-700 border border-red-200 hover:bg-red-50 disabled:opacity-50",
@@ -49,7 +50,7 @@ export function Card({ title, actions, children, className, waiting }: {
     <section className={cx("min-w-0 break-words rounded-lg border", waiting ? "border-lamp-200 bg-lamp-100" : "border-line bg-white", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-5 sm:px-6">
-          <h2 className="font-display text-lg font-semibold">{title}</h2>
+          <h2 className="font-display text-base font-semibold">{title}</h2>
           <div className="flex min-w-0 items-center gap-2">{actions}</div>
         </header>
       )}
@@ -63,7 +64,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     <label className="grid gap-1.5 text-sm">
       <span className="font-medium">{label}</span>
       {children}
-      {hint && <span className="text-xs text-stone-500">{hint}</span>}
+      {hint && <span className="text-[0.8125rem] text-stone-600">{hint}</span>}
     </label>
   );
 }
@@ -74,6 +75,22 @@ const inputClass =
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   const base = props.className?.match(/\bw-/) ? inputClass.replace("w-full ", "") : inputClass;
   return <input {...props} className={cx(base, "h-10", props.className)} />;
+}
+
+/** A password with a way to check what was typed. */
+export function PasswordField({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="grid gap-1.5 text-sm">
+      <label htmlFor={id} className="font-medium">{label}</label>
+      <div className="relative">
+        <Input {...props} id={id} type={shown ? "text" : "password"} className="pr-20" />
+        <button type="button" aria-pressed={shown} aria-controls={id} onClick={() => setShown(!shown)}
+          className="absolute inset-y-0 right-0 min-h-11 min-w-16 rounded-md px-3 font-semibold text-ube-700 hover:text-ube-900">{shown ? "Hide" : "Show"}</button>
+      </div>
+    </div>
+  );
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -88,7 +105,7 @@ export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 const TONES: Record<string, string> = {
   green: "bg-ube-100 text-ube-900 ring-ube-200",
-  amber: "bg-lamp-100 text-lamp-700 ring-lamp-200",
+  amber: "bg-lamp-200 text-ube-900 ring-lamp-200",
   red: "bg-red-50 text-red-700 ring-red-200",
   blue: "bg-white text-ink ring-stone-400",
   gray: "bg-stone-100 text-stone-700 ring-stone-200",
@@ -116,7 +133,7 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
   return (
     <div className="rounded-lg border border-line bg-white p-4">
       <div className="text-sm font-medium text-stone-600">{label}</div>
-      <div className="mt-1.5 text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="mt-1.5 font-display text-xl tabular-nums text-ube-900">{value}</div>
       {hint && <div className="mt-0.5 text-xs text-stone-500">{hint}</div>}
     </div>
   );
@@ -132,10 +149,15 @@ export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-dashed border-line px-4 py-10 text-center text-sm text-stone-500">{children}</div>;
 }
 
-export function Table({ head, children }: { head: string[]; children: ReactNode }) {
+/** `stack`: on phones each row becomes a card, titled by its first cell, with its buttons in view. For lists of
+ * records; leave it off where people compare figures down a column. */
+export function Table({ head, children, stack }: { head: string[]; children: ReactNode; stack?: boolean }) {
+  // The headings go to the stylesheet (.gw-stack), which prints each one beside its value.
+  const labels = stack ? Object.fromEntries(head.map((h, i) => [`--h${i + 1}`, JSON.stringify(h)])) : undefined;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <table className={cx("w-full text-left text-sm", stack && "gw-stack")} style={labels as CSSProperties}
+        data-actions={stack && head.at(-1) === "" ? "" : undefined}>
         <thead>
           <tr className="border-b border-line text-sm text-stone-600">
             {head.map((h) => (

@@ -88,7 +88,7 @@ export default function UsersPage() {
         </label>
       }>
         {shown === null ? <Empty>Loading…</Empty> : shown.length === 0 ? <Empty>No accounts.</Empty> : (
-          <Table head={["User", "Role", "Status", "Last sign-in", ""]}>
+          <Table stack head={["User", "Role", "Status", "Last sign-in", ""]}>
             {shown.map((u) => {
               const self = u.id === me.id;
               return (

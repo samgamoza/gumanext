@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { BrandLogo } from "@/components/logo";
+import { SignInShell } from "@/components/sign-in-shell";
 import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { StepHeading } from "@/components/step-heading";
 import { Alert, Button, Field, Input } from "@/components/ui";
@@ -50,7 +50,7 @@ function JoinForm() {
   if (!invitation) return <div className="mt-8"><Loading label="Opening your invitation…"><Bone className="h-56 w-full rounded-xl" /></Loading></div>;
   return (
     <>
-      <StepHeading as="h1" className="mt-8 text-2xl tracking-tight">Help {invitation.business_name} answer customers</StepHeading>
+      <StepHeading as="h1" className="mt-8 text-xl tracking-tight">Help {invitation.business_name} answer customers</StepHeading>
       <p className="mt-2 text-base leading-relaxed text-stone-700">
         Hi {invitation.name}. {invitation.has_account ? "You already have an account for this email. Enter its password to join." : "Choose a password to set up your login."}
       </p>
@@ -72,11 +72,8 @@ function JoinForm() {
 
 export default function JoinPage() {
   return (
-    <div className="theme-gn grid min-h-dvh place-items-center px-5 py-10">
-      <main className="w-full max-w-sm">
-        <BrandLogo />
+    <SignInShell>
         <Suspense><JoinForm /></Suspense>
-      </main>
-    </div>
+    </SignInShell>
   );
 }

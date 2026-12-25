@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/components/business-discovery";
-import { BrandLogo } from "@/components/logo";
+import { ClaimShell, claimTitle } from "@/components/claim-shell";
 import { LegalLinks } from "@/components/legal-links";
 import { MainButton, MainLink } from "@/components/main-action";
 import { StepHeading } from "@/components/step-heading";
@@ -87,35 +87,32 @@ export default function GetStartedPage() {
   }
 
   return (
-    <div className="theme-gn theme-claim min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
-        <BrandLogo />
-        <Link prefetch={false} href="/login" className="-mr-3 inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-stone-700 hover:bg-stone-100 hover:text-ink">
-          Sign in
-        </Link>
-      </header>
-
-      <main className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-10 px-5 pb-20 pt-6 md:pt-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
-        <div className="lg:pt-6">
-          <StepHeading key={sentTo ? "sent" : "form"} as="h1" focus={moved} title={sentTo ? "Check your email" : undefined}
-            className="text-[2.5rem] font-extrabold leading-[1] tracking-[-0.03em] sm:text-6xl">
+    <ClaimShell width="max-w-6xl" overlap={sentTo ? "always" : "lg"}
+      aside={<Link prefetch={false} href="/login" className="-mx-3 inline-flex min-h-11 items-center rounded-full px-3 font-medium hover:bg-white/15">Sign in</Link>}
+      title={
+        <div className="max-w-xl lg:max-w-[42%]">
+          <StepHeading key={sentTo ? "sent" : "form"} as="h1" focus={moved} title={sentTo ? "Check your email" : undefined} className={claimTitle}>
             {sentTo ? "Check your email" : "Get your free website"}
           </StepHeading>
           {!sentTo && (
-            <>
-              <p className="mt-5 max-w-md text-lg leading-relaxed text-stone-700">
-                {helper && <><strong className="font-semibold">A free website that answers your customers for you.</strong>{" "}</>}
-                Didn&apos;t hear from us? Tell us about your business and we&apos;ll make its website, then email you a
-                private link to it.
-              </p>
-              <ol className="mt-9 grid max-w-md gap-5">
+            <p className="mt-4 text-lg leading-relaxed text-ube-100">
+              {helper && <><strong className="font-semibold text-white">A free website that answers your customers for you.</strong>{" "}</>}
+              Didn&apos;t hear from us? Tell us about your business and we&apos;ll make its website, then email you a
+              private link to it.
+            </p>
+          )}
+        </div>
+      }>
+      <div className={cx("grid grid-cols-[minmax(0,1fr)] gap-10 pb-10 lg:gap-16", sentTo ? "max-w-3xl" : "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]")}>
+        {!sentTo && (
+              <ol className="grid max-w-md content-start gap-5 lg:pt-40">
                 {[
                   ["Tell us about your business", "Its name, what you do and where you are."],
                   ["We build your website", "With your services, your town and a call button."],
                   ["You get a private link", "Look it over, fix anything, and claim it for free. Nothing goes live until you do."],
                 ].map(([title, body], i) => (
                   <li key={title} className="grid grid-cols-[2.25rem_1fr] gap-3">
-                    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-ube-900 font-display text-base font-bold text-white">
+                    <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-ube-900 font-display text-[0.9375rem] font-bold text-white">
                       {i + 1}
                     </span>
                     <span>
@@ -125,12 +122,10 @@ export default function GetStartedPage() {
                   </li>
                 ))}
               </ol>
-            </>
-          )}
-        </div>
+        )}
 
         {sentTo ? (
-          <div role="status" className="self-start rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
+          <div role="status" className="self-start rounded-2xl bg-white p-6 shadow-[0_1.5rem_4rem_-2rem_rgb(2_27_75/0.5)] ring-1 ring-line sm:p-8">
             <p className="text-lg leading-relaxed">
               We&apos;re building your website now and will send a private link to{" "}
               <strong className="font-semibold [overflow-wrap:anywhere]">{sentTo}</strong> within a few minutes.
@@ -152,9 +147,9 @@ export default function GetStartedPage() {
             </div>
           </div>
         ) : (
-          <form onSubmit={submit} className="grid gap-6 self-start rounded-2xl bg-white p-6 ring-1 ring-line sm:p-8">
+          <form onSubmit={submit} className="grid gap-6 self-start rounded-2xl bg-white p-6 shadow-[0_1.5rem_4rem_-2rem_rgb(2_27_75/0.5)] ring-1 ring-line sm:p-8 lg:-mt-52">
             <fieldset className="grid gap-4 border-0 p-0">
-              <legend className="mb-1 font-display text-xl font-bold tracking-[-0.01em]">Your business</legend>
+              <legend className="mb-1 font-display text-lg font-bold tracking-[-0.01em]">Your business</legend>
               <div>
                 <Label htmlFor="business_name">Business name</Label>
                 <input id="business_name" required minLength={2} maxLength={255} autoComplete="organization"
@@ -180,7 +175,7 @@ export default function GetStartedPage() {
             <hr className="border-line" />
 
             <fieldset className="grid gap-4 border-0 p-0">
-              <legend className="mb-1 font-display text-xl font-bold tracking-[-0.01em]">You</legend>
+              <legend className="mb-1 font-display text-lg font-bold tracking-[-0.01em]">You</legend>
               <div>
                 <Label htmlFor="owner_name">Your name</Label>
                 <input id="owner_name" required minLength={2} maxLength={200} autoComplete="name"
@@ -222,7 +217,7 @@ export default function GetStartedPage() {
             </div>
           </form>
         )}
-      </main>
-    </div>
+      </div>
+    </ClaimShell>
   );
 }

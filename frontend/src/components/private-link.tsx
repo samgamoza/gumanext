@@ -43,7 +43,7 @@ export function PrivateLink({ site }: { site: PublicSiteInfo }) {
   if (!site.link_channel) {
     return (
       <Card className="gw-enter">
-        <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">We can&apos;t send you this website&apos;s link</h2>
+        <h2 className="font-display text-xl font-bold tracking-[-0.015em]">We can&apos;t send you this website&apos;s link</h2>
         <p className="mt-3 text-base leading-relaxed text-stone-700">
           This website is private, and we open it only from a link sent to the business&apos;s own number or email.
           We have none on record that we may use.
@@ -61,7 +61,7 @@ export function PrivateLink({ site }: { site: PublicSiteInfo }) {
 
   return (
     <Card className="gw-enter">
-      <h2 className="font-display text-2xl font-bold tracking-[-0.015em]">Your website is ready, and still private</h2>
+      <h2 className="font-display text-xl font-bold tracking-[-0.015em]">Your website is ready, and still private</h2>
       <p className="mt-3 text-base leading-relaxed text-stone-700">
         Nobody can see it yet. To keep it that way, we open it only from a private link, which we&apos;ll send
         to {bySms ? where : <strong className="font-semibold [overflow-wrap:anywhere]">{where}</strong>}.

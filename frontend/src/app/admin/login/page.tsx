@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BrandLogo } from "@/components/logo";
-import { Alert, Button, Field, Input } from "@/components/ui";
+import { Alert, Button, Field, Input, PasswordField } from "@/components/ui";
 import { api, login, problemMessage, tokens } from "@/lib/api";
 import { BRAND } from "@/lib/brand";
 import type { User } from "@/lib/types";
@@ -53,20 +53,18 @@ function StaffSignIn() {
   }
 
   return (
-    <div className="theme-gn grid min-h-dvh bg-ube-950 place-items-center px-5 py-10">
-      <div className="w-full max-w-sm">
-        <BrandLogo href="/" on="dark" />
-        <div className="mt-8 rounded-lg bg-white p-6">
-          <h1 className="font-display text-2xl font-semibold text-ube-900">Staff sign-in</h1>
+    <div className="theme-gn gateway grid min-h-dvh place-items-center px-5 py-10">
+      <main className="w-full max-w-sm">
+        <div className="rounded-2xl bg-white p-6 sm:p-8">
+          <BrandLogo href="/" />
+          <h1 className="mt-6 font-display text-xl font-semibold text-ube-900">Staff sign-in</h1>
           <p className="mt-1 text-sm text-stone-600">For the {BRAND} team. Your activity here is recorded in the activity log.</p>
           <form onSubmit={onSubmit} className="mt-6 grid gap-4">
             <Field label="Work email">
               <Input type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus
                 value={email} onChange={(e) => setEmail(e.target.value)} />
             </Field>
-            <Field label="Password">
-              <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </Field>
+            <PasswordField label="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             <Alert>{error}</Alert>
             {ownerAccount && (
               <div role="alert" className="rounded-lg border border-line bg-stone-50 px-3.5 py-3 text-sm text-stone-700">
@@ -76,12 +74,12 @@ function StaffSignIn() {
             )}
             <Button type="submit" busy={busy}>Sign in to the console</Button>
           </form>
+          <p className="mt-6 text-sm text-stone-600">
+            Own a business on {BRAND}?{" "}
+            <Link href="/login" className="font-medium text-ube-700 underline underline-offset-2">Sign in here</Link>
+          </p>
         </div>
-        <p className="mt-6 text-sm text-ube-100">
-          Own a business on {BRAND}?{" "}
-          <Link href="/login" className="font-medium text-white underline underline-offset-2 focus-visible:outline-lamp-200!">Sign in here</Link>
-        </p>
-      </div>
+      </main>
     </div>
   );
 }

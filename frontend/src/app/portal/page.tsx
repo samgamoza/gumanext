@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FollowUps } from "@/components/follow-ups";
 import { Needs } from "@/components/needs";
 import { usePortalAccess } from "@/components/portal-access";
-import { FirstSteps, Numbers, ShopHeader, Visits } from "@/components/portal-overview";
+import { FirstSteps, ShopHeader, Visits } from "@/components/portal-overview";
 import { Alert, Card, Empty } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
 import type { CustomerDashboard, Insights, Media } from "@/lib/types";
@@ -32,7 +32,7 @@ export default function PortalOverview() {
   if (error) return <Alert tone="amber">{error}</Alert>;
   if (!dashboard) return null;
   return (
-    <div className="overflow-hidden rounded-xl border-[6px] border-ube-900 bg-white">
+    <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1.5rem_4rem_-2rem_rgb(2_27_75/0.35)]">
       <ShopHeader dashboard={dashboard} />
       {/* Two columns of panes on a wide screen. On a phone they are one list, in the order an owner needs them. */}
       <div className="lattice flex flex-col lg:grid lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
@@ -61,7 +61,6 @@ export default function PortalOverview() {
           </div>
         </div>
         <div className="max-lg:contents [&>*]:border-b [&>*]:border-line [&>*:empty]:hidden">
-          <div className="order-2"><Numbers dashboard={dashboard} /></div>
           <div className="order-3">{owner && <FirstSteps dashboard={dashboard} media={media} />}</div>
           {/* unanswered questions are already in the list of who is waiting */}
           <div className="order-5">{owner && insights && <Needs needs={insights.needs.filter((n) => n.key !== "questions")} />}</div>

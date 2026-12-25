@@ -99,7 +99,7 @@ export function ProspectsTab() {
       {failed ? <Empty>The prospects could not be loaded. Reload the page to try again.</Empty>
         : rows === null ? <Empty>Loading…</Empty>
         : rows.length === 0 ? <Empty>No prospects match. A business becomes a prospect when its draft site passes the quality gate.</Empty> : (
-          <Table head={["Business", "Stage", "Priority", "Can reach by", "Last reaction", ""]}>
+          <Table stack head={["Business", "Stage", "Priority", "Can reach by", "Last reaction", ""]}>
             {rows.map((p) => (
               <ProspectRows key={p.business_id} p={p} open={open === p.business_id}
                 toggle={() => setOpen(open === p.business_id ? null : p.business_id)} />

@@ -47,7 +47,7 @@ export function DraftsTab() {
       }>
         {drafts === null ? <Empty>Loading…</Empty>
           : drafts.length === 0 ? <Empty>{heldOnly ? "No drafts are held. Every reviewed draft is ready for outreach." : "No drafts have been reviewed yet."}</Empty> : (
-            <Table head={["Business", "Outreach", "What the review found", "Reviewed", ""]}>
+            <Table stack head={["Business", "Outreach", "What the review found", "Reviewed", ""]}>
               {drafts.map((d) => (
                 <tr key={d.website_id}>
                   <Td>

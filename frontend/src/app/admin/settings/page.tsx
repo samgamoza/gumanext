@@ -134,7 +134,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card title="Plan prices per month" className="mt-6">
-          <Table head={["Plan", ...settings.currencies.map((c) => `${c.code}${form.enabled.includes(c.code) ? "" : " (off)"}`)]}>
+          <Table stack head={["Plan", ...settings.currencies.map((c) => `${c.code}${form.enabled.includes(c.code) ? "" : " (off)"}`)]}>
             {settings.plans.map((p) => (
               <tr key={p.code}>
                 <Td className="font-medium">{p.name}</Td>
@@ -174,7 +174,7 @@ export default function SettingsPage() {
         </p>
         {alertAt("campaigns")}
         {!campaigns?.length ? <Empty>No campaigns yet. Create one in Discovery.</Empty> : (
-          <Table head={["Campaign", "Country", "Currency"]}>
+          <Table stack head={["Campaign", "Country", "Currency"]}>
             {campaigns.map((c) => {
               const off = c.currency !== null && !settings.currencies.find((x) => x.code === c.currency)?.enabled;
               return (

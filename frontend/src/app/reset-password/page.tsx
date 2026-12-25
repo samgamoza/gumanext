@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { BrandLogo } from "@/components/logo";
+import { SignInShell } from "@/components/sign-in-shell";
 import { StepHeading } from "@/components/step-heading";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { ApiError, api, problemMessage, tokens } from "@/lib/api";
@@ -37,7 +37,7 @@ function ResetForm() {
   if (!token || expired) {
     return (
       <div className="mt-8">
-        <StepHeading as="h1" focus={expired} title="This link doesn't work any more" className="text-2xl tracking-tight">This link doesn&apos;t work any more</StepHeading>
+        <StepHeading as="h1" focus={expired} title="This link doesn't work any more" className="text-xl tracking-tight">This link doesn&apos;t work any more</StepHeading>
         <p className="mt-3 text-base leading-relaxed text-stone-700">Each link works once, for one hour. Ask for a new one and use the newest message.</p>
         <Link href="/forgot-password" className="mt-3 inline-flex min-h-11 items-center font-medium text-ube-700 underline underline-offset-2">Send me a new link</Link>
       </div>
@@ -45,7 +45,7 @@ function ResetForm() {
   }
   return (
     <>
-      <StepHeading as="h1" className="mt-8 text-2xl tracking-tight">Choose a new password</StepHeading>
+      <StepHeading as="h1" className="mt-8 text-xl tracking-tight">Choose a new password</StepHeading>
       <p className="mt-1 text-sm leading-relaxed text-stone-600">Any other device signed in to your account will be signed out.</p>
       <form onSubmit={onSubmit} className="mt-6 grid gap-4">
         <Field label="New password" hint="At least 10 characters.">
@@ -63,11 +63,8 @@ function ResetForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <div className="theme-gn grid min-h-dvh place-items-center px-5 py-10">
-      <main className="w-full max-w-sm">
-        <BrandLogo />
+    <SignInShell>
         <Suspense><ResetForm /></Suspense>
-      </main>
-    </div>
+    </SignInShell>
   );
 }

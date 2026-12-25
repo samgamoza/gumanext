@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ClaimInReview } from "@/components/claim-review";
 import { MainButton } from "@/components/main-action";
 import { StepHeading } from "@/components/step-heading";
-import { BrandLogo } from "@/components/logo";
+import { ClaimShell } from "@/components/claim-shell";
 import { Bone, Loading } from "@/components/public-states";
 import { Alert, Card, cx } from "@/components/ui";
 import { ApiError, api, problemMessage, tokens } from "@/lib/api";
@@ -114,7 +114,7 @@ function VerifyForm() {
   if (!info) {
     return (
       <Loading label="Checking your link…">
-        <div className="grid gap-3"><Bone className="h-9 w-4/5" /><Bone className="h-5 w-2/3" /><Bone className="mt-3 h-40 w-full rounded-xl" /></div>
+        <Bone className="h-72 w-full rounded-xl bg-stone-200!" />
       </Loading>
     );
   }
@@ -124,7 +124,7 @@ function VerifyForm() {
     <Card className="gw-enter">
       <form onSubmit={onSubmit} className="grid gap-5">
         <div>
-          <h1 className="font-display text-3xl font-bold leading-tight tracking-[-0.02em] text-balance">
+          <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.02em] text-balance">
             {info.will_publish && !info.needs_review ? `Ready to put ${info.business_name} online?` : `Confirm your claim for ${info.business_name}`}
           </h1>
           <p className="mt-3 text-base leading-relaxed text-stone-700">
@@ -162,13 +162,10 @@ function VerifyForm() {
 
 export default function VerifyPage() {
   return (
-    <div className="theme-gn theme-claim mx-auto max-w-md px-5 py-10">
-      <BrandLogo />
-      <main className="mt-10">
-        <Suspense>
-          <VerifyForm />
-        </Suspense>
-      </main>
-    </div>
+    <ClaimShell width="max-w-lg">
+      <Suspense>
+        <VerifyForm />
+      </Suspense>
+    </ClaimShell>
   );
 }

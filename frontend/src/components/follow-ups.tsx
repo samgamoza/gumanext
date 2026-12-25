@@ -15,7 +15,7 @@ const KINDS: Record<FollowUp["kind"], { label: string; href?: string; action?: s
   check_in: { label: "It's been quiet for a few days" },
 };
 const SHOWN = 6;
-const link = "gw-press inline-flex h-11 items-center rounded-md bg-ube-700 px-5 text-[0.9375rem] font-semibold text-white hover:bg-ube-800";
+const link = "gw-press inline-flex h-11 items-center rounded-md bg-glow px-5 text-[0.9375rem] font-semibold text-white hover:bg-ube-500";
 
 function ago(iso: string | null) {
   if (!iso) return "";

@@ -52,7 +52,7 @@ export default function WebsitesPage() {
         {data && data.items.length === 0 ? (
           <Empty>No websites yet. Generate one from the Businesses page.</Empty>
         ) : (
-          <Table head={["Website", "Template", "Quality", "Version", "Status", ""]}>
+          <Table stack head={["Website", "Template", "Quality", "Version", "Status", ""]}>
             {data?.items.map((w) => (
               <tr key={w.id}>
                 <Td>
