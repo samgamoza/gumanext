@@ -6,8 +6,7 @@
     "api": {
       "root": ".",
       "runtime": "container",
-      "entrypoint": "backend/Dockerfile",
-      "command": ["gunicorn", "app.main:app", "-k", "uvicorn.workers.UvicornWorker", "-b", "0.0.0.0:8000", "-w", "1", "--timeout", "120", "--access-logfile", "-"]
+      "entrypoint": "backend/Dockerfile"
     }
   },
   "headers": [
