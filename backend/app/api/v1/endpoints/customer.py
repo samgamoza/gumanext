@@ -9,8 +9,9 @@ from sqlalchemy import select
 
 from app.api.deps import AppSettings, CustomerUser, DbSession, actor_for, human_only
 from app.core.exceptions import NotFoundError, ServiceUnavailableError
+from app.domains.billing.entitlements import Feature
 from app.domains.billing.enums import PaymentStatus
-from app.models import Lead, MediaAsset, Payment, Subscription
+from app.models import MediaAsset, Payment, Subscription
 from app.schemas.customer import (
     BillingRead,
     ChangePlanRequest,
@@ -25,6 +26,8 @@ from app.schemas.customer import (
 from app.schemas.website import ContentBlockRead, ContentUpdate
 from app.services.asset_service import AssetService
 from app.services.customer_service import BillingService, CustomerService
+from app.services.entitlements import require_feature
+from app.services.message_service import MessageService
 from app.services.payment_gateways import PaymentGatewayError
 from app.services.pricing_service import PricingService
 from app.services.providers import providers
@@ -64,10 +67,19 @@ def update_profile(body: CustomerProfileUpdate, request: Request, user: Customer
     return service.dashboard(customer)
 
 
-@router.get("/leads", response_model=list[LeadRead])
-def leads(user: CustomerUser, db: DbSession, settings: AppSettings) -> list[Lead]:
-    service = CustomerService(db, settings)
-    return service.leads(service.for_user(user))
+@router.get("/leads", response_model=list[LeadRead], summary="Messages from the website's contact form (every plan)")
+def leads(user: CustomerUser, db: DbSession, settings: AppSettings) -> list[LeadRead]:
+    customer = CustomerService(db, settings).for_member(user)
+    require_feature(db, customer.business_id, Feature.CONTACT_FORM)
+    return MessageService(db, settings).recent(customer.business_id)
+
+
+@router.post("/leads/{lead_id}/done", status_code=status.HTTP_204_NO_CONTENT,
+             summary="This message has been dealt with: stop listing it as waiting")
+def lead_done(lead_id: uuid.UUID, user: CustomerUser, db: DbSession, settings: AppSettings) -> None:
+    customer = CustomerService(db, settings).for_member(user)
+    require_feature(db, customer.business_id, Feature.CONTACT_FORM)
+    MessageService(db, settings).done(customer.business_id, lead_id, user.id)
 
 
 @router.get("/plans", response_model=list[PlanRead], summary="Plans at the prices this customer pays")

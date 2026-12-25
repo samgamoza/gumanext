@@ -33,10 +33,10 @@ from app.schemas.customer import (
     CustomerProfileUpdate,
     DashboardStats,
     DashboardWebsite,
-    LeadRead,
     SeoSummary,
 )
 from app.services.entitlements import publish_change, refresh_site, site_retrying, site_waiting
+from app.services.message_service import MessageService
 from app.services.notifications import EmailMessage
 from app.services.payment_gateways import PaidCheckout
 from app.services.pricing_service import PricingService
@@ -98,7 +98,6 @@ class CustomerService:
         days = [first_day + timedelta(days=n) for n in range(30)]
         stats = DashboardStats(page_views_30d=0, leads_30d=0, phone_clicks_30d=0,
                                page_views_daily=[DailyCount(day=d, count=0) for d in days])
-        leads: list[Lead] = []
         if website:
             counts = dict(
                 self.db.execute(
@@ -122,9 +121,6 @@ class CustomerService:
                 phone_clicks_30d=counts.get(SiteEventType.PHONE_CLICK, 0),
                 page_views_daily=[DailyCount(day=d, count=per_day.get(d, 0)) for d in days],
             )
-            leads = list(self.db.scalars(
-                select(Lead).where(Lead.website_id == website.id).order_by(Lead.created_at.desc()).limit(5)
-            ))
         business = customer.business
         plan = self.plans.get_or_404(customer.plan)
         pricing = PricingService(self.db)
@@ -145,7 +141,7 @@ class CustomerService:
             ) if website else None,
             plan=pricing.read(plan, pricing.for_customer(customer)),
             stats=stats,
-            recent_leads=[LeadRead.model_validate(lead) for lead in leads],
+            recent_leads=MessageService(self.db, self.settings).recent(customer.business_id, 5),
             seo=SeoSummary(score=website.seo.audit["score"], content_gaps=website.seo.audit["content_gaps"])
             if website and website.seo and website.seo.audit else None,
         )
@@ -193,12 +189,6 @@ class CustomerService:
             WebsiteGenerationWorkflow(self.db, self.settings).validate(website)
             publish_change(self.db, self.settings, website, actor)
             self.db.commit()  # done, whatever happens to the file itself
-
-    def leads(self, customer: Customer, limit: int = 100) -> list[Lead]:
-        website = self.website(customer)
-        return list(self.db.scalars(
-            select(Lead).where(Lead.website_id == website.id).order_by(Lead.created_at.desc()).limit(limit)
-        ))
 
     @staticmethod
     def content_source() -> ContentSource:

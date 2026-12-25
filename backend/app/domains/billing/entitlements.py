@@ -9,6 +9,7 @@ from app.core.exceptions import GumaNextError
 
 
 class Feature(StrEnum):
+    CONTACT_FORM = "contact_form"  # read and be told about messages from the website (every plan)
     CRM = "crm"
     LEAD_MANAGEMENT = "lead_management"
     BOOKING = "booking"

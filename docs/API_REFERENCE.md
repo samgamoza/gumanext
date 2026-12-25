@@ -146,7 +146,8 @@ Status flow: `pending_verification → (approved | manual_review → approved | 
 | GET | `/customer/dashboard` | customer | Business, website, plan, 30-day stats, recent leads |
 | GET / PUT | `/customer/content` | customer | Edit allow-listed fields (`hero, about, services, faq, cta, contact, testimonials`); republishes |
 | PUT | `/customer/profile` | customer | Name, description, phone, email, address, Facebook; syncs the contact section and republishes |
-| GET | `/customer/leads` | customer | Contact-form submissions |
+| GET | `/customer/leads` | customer, staff | Contact-form messages, newest first, on every plan with `contact_form`; `waiting` until someone deals with it |
+| POST | `/customer/leads/{id}/done` | customer, staff | The message has been dealt with (safe to repeat) |
 | GET | `/customer/plans` | customer | Plans at this customer's prices; `charge` is the peso amount when the gateway doesn't take their currency |
 | GET / POST | `/customer/subscription` | customer | Current plan / `{plan}` to change (emits `customer_upgraded`) |
 | GET / POST | `/customer/media` | customer | List / upload images (multipart `file`, optional `alt_text`; JPEG/PNG/WebP ≤ 5 MB; SVG refused) |
@@ -167,7 +168,7 @@ Gated endpoints return `403 {"error": "plan_upgrade_required"}` when the plan la
 | GET / POST | `/customer/team` | any, seats by plan (owner) | Staff logins `{seats, members[]}` / invite `{name, email}` (again for the same email: a new link) |
 | DELETE | `/customer/team/{id}` | any (owner) | Remove; access ends at once |
 | GET | `/customer/insights?days=30` | any (topics and results Professional+) | Counts, a plain summary, and `needs`: suggestions with the evidence for each |
-| GET | `/customer/follow-ups` | any | Who is waiting: bookings to approve or close, questions, replies due, quiet inquiries, with an email draft |
+| GET | `/customer/follow-ups` | any | Who is waiting: contact-form messages, bookings to approve or close, questions, replies due, quiet inquiries, with an email draft |
 | POST | `/customer/crm/contacts/{id}/email` | Business+ | `{subject, body}`: one email a person wrote or checked (30 an hour per business; 409 when the contact stopped messages) |
 | PUT | `/customer/crm/contacts/{id}/messages` | Business+ | `{stopped}`; 409 `stopped_by_customer` when only the customer may turn them back on |
 | GET / POST | `/customer/crm/contacts` | Business+ | List (`q, stage, source`, paging) / create (409 `duplicate_contact`) |

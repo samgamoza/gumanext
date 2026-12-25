@@ -17,8 +17,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import Business, ChatbotSettings, ChatConversation, ChatMessage, Customer, User
+from app.models import Business, ChatbotSettings, ChatConversation, ChatMessage
 from app.services.entitlements import plan_for_business
+from app.services.message_service import owner_email
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 
@@ -38,16 +39,8 @@ class ChatNotifier:
         self.settings = settings
 
     # --- Sending -----------------------------------------------------------------------------
-    def _owner_email(self, business_id: uuid.UUID) -> str | None:
-        customer = self.db.scalar(select(Customer).where(Customer.business_id == business_id))
-        user = self.db.get(User, customer.user_id) if customer else None
-        if user and user.email:
-            return user.email
-        business = self.db.get(Business, business_id)
-        return business.email if business else None
-
     def _send(self, business: Business, subject: str, body: str) -> bool:
-        to = self._owner_email(business.id)
+        to = owner_email(self.db, business.id)
         if not to:
             return False
         link = f"{self.settings.frontend_url.rstrip('/')}/portal/assistant"

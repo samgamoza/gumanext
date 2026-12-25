@@ -27,12 +27,11 @@ from app.models import (
     Business,
     Contact,
     ContactActivity,
-    Customer,
-    User,
 )
 from app.services.business_events import contact_context
 from app.services.entitlements import plan_for_business
 from app.services.message_preferences import STOPPED_REASON, MessagePreferences
+from app.services.message_service import owner_email
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 from app.services.suppression_service import SuppressionService
@@ -140,14 +139,6 @@ class AutomationService:
                                                         "automation_run", run.id, source="automation")
         return True
 
-    def _owner_email(self, business_id: uuid.UUID) -> str | None:
-        customer = self.db.scalar(select(Customer).where(Customer.business_id == business_id))
-        user = self.db.get(User, customer.user_id) if customer else None
-        if user and user.email:
-            return user.email
-        business = self.db.get(Business, business_id)
-        return business.email if business else None
-
     def _action(self, rule: AutomationRule, action: dict[str, Any], v: dict[str, Any]) -> dict[str, Any]:
         kind = ActionType(action["type"])
         contact_data = v["contact"]
@@ -171,7 +162,7 @@ class AutomationService:
             providers.sms.send(contact.phone, render(action["body"], v)[:480])
             self._log(contact, ActivityType.NOTE, f"Automation '{rule.name}' sent an SMS")
         elif kind == ActionType.NOTIFY_OWNER:
-            to = self._owner_email(rule.business_id)
+            to = owner_email(self.db, rule.business_id)
             if not to:
                 return {"type": kind.value, "status": "skipped", "reason": "no owner email"}
             providers.email.send(EmailMessage(to=to, subject=render(action["subject"], v),

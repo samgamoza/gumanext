@@ -39,6 +39,7 @@ from app.models import (
 from app.repositories.repositories import WebsiteRepository
 from app.schemas.analytics import DailyCount, PlatformOverview, SiteEventIn, WebsiteAnalytics
 from app.services.crm_service import CrmService
+from app.services.message_service import MessageService
 from app.services.pricing_service import PricingService
 
 
@@ -79,10 +80,12 @@ class AnalyticsService:
             website.business_id, name=name, email=email, phone=phone, source=ContactSource.CONTACT_FORM,
             activity=ActivityType.FORM_SUBMISSION, body=message[:2000],
         )
-        self.db.add(Lead(website_id=website.id, contact_id=contact.id, name=name[:200], email=email, phone=phone,
-                         message=message[:2000], ip_hash=self._visitor_hash(ip, None)))
+        lead = Lead(website_id=website.id, contact_id=contact.id, name=name[:200], email=email, phone=phone,
+                    message=message[:2000], ip_hash=self._visitor_hash(ip, None), created_at=datetime.now(UTC))
+        self.db.add(lead)
         self.db.add(SiteEvent(website_id=website.id, event_type=SiteEventType.CONTACT_SUBMIT, path="/contact/"))
         self.db.commit()
+        MessageService(self.db, self.settings).tell_owner(website.business_id, lead)
         return website
 
     def overview(self) -> PlatformOverview:

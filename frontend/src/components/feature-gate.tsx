@@ -5,9 +5,9 @@ import { Card } from "@/components/ui";
 import { UpgradeButton } from "@/components/upgrade-button";
 import { BRAND } from "@/lib/brand";
 
-const UPSELL: Record<string, { plan: string; label: string; pitch: string }> = {
+const UPSELL: Record<string, { plan: string; label: string; pitch: string; note?: string }> = {
   custom_domain: { plan: "professional", label: "Professional", pitch: "Put your website on your own domain and get matching email addresses like info@yourbusiness.ph." },
-  crm: { plan: "business", label: "Business", pitch: "Every inquiry from your website, bookings and chat, in one simple list." },
+  crm: { plan: "business", label: "Business", pitch: "Everyone who writes, books or leaves their details in the chat, in one customer list, with your notes and where each one stands.", note: "Everyone who has been in touch is already saved, so the list is filled in as soon as you upgrade." },
   booking: { plan: "business", label: "Business", pitch: "Let customers ask for a time on your website, around the clock. You approve each one, or let it confirm by itself." },
   ai_chatbot: { plan: "business", label: "Business", pitch: "An assistant on your website that answers questions from your own information and collects inquiries." },
   automation: { plan: "business", label: "Business", pitch: "Thank new customers, remind them before appointments, and follow up automatically." },
@@ -28,7 +28,7 @@ export function FeatureGate({ feature, children }: { feature: string; children: 
         <p className="text-sm font-semibold text-lamp-700">Available on {upsell.label}</p>
         <h2 className="text-xl font-semibold tracking-tight">{upsell.pitch}</h2>
         <p className="text-sm text-stone-600">
-          You&apos;re on the {access.plan} plan. Inquiries are already being saved, so you&apos;ll see your history as soon as you upgrade.
+          You&apos;re on the {access.plan} plan.{upsell.note && ` ${upsell.note}`}
         </p>
         {owner ? <UpgradeButton plan={upsell.plan} label={upsell.label} onUpgraded={reload} />
           : <p className="text-sm text-stone-600">Only the owner can change the plan.</p>}

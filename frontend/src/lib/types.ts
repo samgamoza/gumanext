@@ -273,6 +273,8 @@ export interface Lead {
   phone: string | null;
   message: string;
   created_at: string;
+  /** Nobody has dealt with it yet. */
+  waiting: boolean;
 }
 
 export interface CustomerDashboard {
@@ -426,7 +428,7 @@ export interface UnansweredQuestion {
 export interface EmailDraft { subject: string; body: string }
 
 export interface FollowUp {
-  kind: "approve_booking" | "close_booking" | "answer_question" | "reply" | "check_in";
+  kind: "message" | "approve_booking" | "close_booking" | "answer_question" | "reply" | "check_in";
   title: string; detail: string | null; since: string | null; subject_id: string; times: number | null;
   contact: { id: string; name: string; phone: string | null; email: string | null; messages_stopped: boolean } | null;
   draft: EmailDraft | null;
