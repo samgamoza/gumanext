@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AssistantUsage } from "@/components/assistant-usage";
 import { PageHeader } from "@/components/page-header";
 import { OwnerOnly, usePortalAccess } from "@/components/portal-access";
+import { SiteWaiting } from "@/components/site-waiting";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { choosePlan } from "@/components/upgrade-button";
 import { ApiError, api, money, problemMessage } from "@/lib/api";
@@ -115,9 +116,10 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
 function BillingView() {
   const { access, reload } = usePortalAccess();
   const [current, setCurrent] = useState<string | null>(null);
+  const [siteWaiting, setSiteWaiting] = useState(false);
   const [error, setError] = useState("");
   const load = useCallback(() => {
-    api<CustomerDashboard>("/customer/dashboard").then((d) => setCurrent(d.customer.plan)).catch((e) => setError(problemMessage(e)));
+    api<CustomerDashboard>("/customer/dashboard").then((d) => { setCurrent(d.customer.plan); setSiteWaiting(d.website?.site_waiting ?? false); }).catch((e) => setError(problemMessage(e)));
   }, []);
   useEffect(load, [load]);
   const onChanged = useCallback(() => { load(); reload(); }, [load, reload]);
@@ -127,6 +129,7 @@ function BillingView() {
       {error && <div className="mb-4"><Alert tone="amber">{error}</Alert></div>}
       {current && (
         <div className="grid gap-6">
+          <SiteWaiting show={siteWaiting} />
           <Plans current={current} onChanged={onChanged} />
           {access.features.ai_chatbot && <AssistantUsage key={current} />}
         </div>

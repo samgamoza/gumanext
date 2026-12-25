@@ -43,6 +43,26 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     await expect(page.getByLabel(/Email me when the assistant answers/)).toBeChecked();
   });
 
+  await test.step("a saved change that visitors can't see yet is not called live", async () => {
+    // The API answers as it does for a site that couldn't be updated, then for one that isn't published.
+    // Nothing is really switched on.
+    for (const [state, says] of [
+      [{ site_waiting: true, site_live: true }, /^Your website doesn't show your latest change yet/],
+      [{ site_waiting: false, site_live: false }, "Saved. It will show once your website is online."],
+    ] as const) {
+      await page.route("**/customer/chatbot/settings", async (route) => {
+        const settings = route.request().method() === "PUT" ? route.request().postDataJSON() : await (await route.fetch()).json();
+        await route.fulfill({ json: { ...settings, ...state } });
+      });
+      await portal.open("Overview");
+      await portal.open("Customer Assistant");
+      await page.getByLabel(/^Assistant (on|off)$/).click();
+      await expect(page.getByText(says)).toBeVisible();
+      await expect(page.getByText("The assistant is live on your website.")).toHaveCount(0);
+      await page.unrouteAll({ behavior: "wait" });
+    }
+  });
+
   await test.step("with online payment on, a locked page's upgrade opens the payment page", async () => {
     // The payment provider is stood in for; the API answers the way it does with one configured.
     const asked: string[] = [];

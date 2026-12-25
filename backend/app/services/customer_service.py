@@ -36,7 +36,7 @@ from app.schemas.customer import (
     LeadRead,
     SeoSummary,
 )
-from app.services.entitlements import refresh_site
+from app.services.entitlements import refresh_site, site_waiting
 from app.services.notifications import EmailMessage
 from app.services.payment_gateways import PaidCheckout
 from app.services.pricing_service import PricingService
@@ -141,6 +141,7 @@ class CustomerService:
                 id=website.id, subdomain=website.subdomain, url=website.url, status=website.status.value,
                 version=website.version, quality_score=website.quality_score,
                 seo_score=website.seo.seo_score if website.seo else None, published_at=website.published_at,
+                site_waiting=site_waiting(self.db, customer.business_id),
             ) if website else None,
             plan=pricing.read(plan, pricing.for_customer(customer)),
             stats=stats,

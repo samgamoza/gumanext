@@ -6,11 +6,12 @@ import pytest
 from sqlalchemy import select
 
 from app.domains.website_factory.jobs import JobKind, JobStatus
-from app.models import FactoryJob, Website
+from app.models import AuditLog, CustomDomain, Customer, FactoryJob, Website
 from app.services.providers import providers
 from app.workers.factory_worker import FactoryWorker
 
 CHAT = "/api/v1/customer/chatbot/settings"
+PLAN = "/api/v1/customer/subscription"
 
 
 @pytest.fixture
@@ -88,3 +89,55 @@ def test_catching_up_never_puts_back_a_site_that_was_taken_down(client, owner, d
     db.expire_all()
     assert _job(db).status == JobStatus.SUCCEEDED and _job(db).result["skipped"] == "website is no longer live"
     assert website.status == "unpublished"
+
+
+def _dashboard_waiting(client, owner) -> bool:
+    return client.get("/api/v1/customer/dashboard", headers=owner).json()["website"]["site_waiting"]
+
+
+def test_a_plan_change_that_cannot_reach_the_site_shows_on_the_dashboard(
+        client, owner, db, broken, session_factory, settings):
+    assert _dashboard_waiting(client, owner) is False
+    assert client.post(PLAN, headers=owner, json={"plan": "business"}).status_code == 200
+    assert _dashboard_waiting(client, owner) is True and _job(db) is not None
+    broken.undo()
+    _run(session_factory, settings)
+    assert _dashboard_waiting(client, owner) is False
+
+
+@pytest.mark.parametrize("works_first", [0, 1])  # the first publish fails, or only the one that takes the domain off
+def test_a_downgrade_with_a_domain_is_completed_when_the_site_cannot_be_rebuilt(
+        client, owner, db, session_factory, settings, monkeypatch, works_first):
+    assert client.post(PLAN, headers=owner, json={"plan": "business"}).status_code == 200
+    website = db.scalar(select(Website))
+    db.add(CustomDomain(business_id=website.business_id, domain="santosplumbing.ph", verification_token="t" * 32,
+                        status="verified", serve_website=True))
+    db.commit()
+    publish, calls = providers.storage.publish, []
+
+    def flaky(*args, **kwargs):
+        calls.append(args)
+        if len(calls) > works_first:
+            raise PermissionError("in use")
+        return publish(*args, **kwargs)
+
+    monkeypatch.setattr(providers.storage, "publish", flaky)
+    response = client.post(PLAN, headers=owner, json={"plan": "free"})
+    assert response.status_code == 200, response.text
+    db.expire_all()
+    assert db.scalar(select(Customer.plan)) == "free" and db.scalar(select(CustomDomain.serve_website)) is False
+    recorded = db.scalars(select(AuditLog.data).where(AuditLog.action == "subscription.changed")).all()
+    assert {"from": "business", "to": "free"} in recorded
+    assert len(calls) == 2 and _dashboard_waiting(client, owner) is True
+
+    monkeypatch.setattr(providers.storage, "publish", publish)
+    _run(session_factory, settings)
+    assert _dashboard_waiting(client, owner) is False
+
+
+def test_a_site_that_is_not_published_is_not_reported_live(client, owner, db, admin_headers):
+    assert _turn_on(client, owner)["site_live"] is True
+    website = db.scalar(select(Website))
+    assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
+    saved = client.put(CHAT, headers=owner, json={"greeting": "Kumusta!"}).json()
+    assert saved["site_live"] is False and saved["site_waiting"] is False

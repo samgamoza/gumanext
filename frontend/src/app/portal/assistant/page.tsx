@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
-import { SiteWaiting } from "@/components/site-waiting";
+import { SiteWaiting, savedText } from "@/components/site-waiting";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Textarea } from "@/components/ui";
 import { AssistantUsage } from "@/components/assistant-usage";
 import { usePortalAccess } from "@/components/portal-access";
@@ -81,7 +81,7 @@ function SettingsCard() {
     try {
       const saved = await api<ChatbotSettings>("/customer/chatbot/settings", { method: "PUT", body: next });
       setS(saved);
-      setNotice({ tone: "green", text: saved.enabled && !saved.site_waiting ? "Saved. The assistant is live on your website." : "Saved." });
+      setNotice({ tone: "green", text: savedText(saved, "The assistant is live on your website.") });
     } catch (e) {
       setNotice({ tone: "red", text: e instanceof ApiError ? e.message : "Save failed" });
     }
@@ -108,7 +108,7 @@ function SettingsCard() {
           Email me when the assistant answers, gets a question it can&apos;t answer, or collects a contact, and a weekly summary
         </label>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-        <SiteWaiting show={s.site_waiting} />
+        <SiteWaiting show={s.site_waiting} canSave />
         <div><Button onClick={() => save(s)}>Save</Button></div>
       </div>
     </Card>

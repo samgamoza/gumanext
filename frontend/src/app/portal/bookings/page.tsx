@@ -5,7 +5,7 @@ import { FeatureGate } from "@/components/feature-gate";
 import { PageHeader } from "@/components/page-header";
 import { usePortalAccess } from "@/components/portal-access";
 import { TimePicker } from "@/components/time-picker";
-import { SiteWaiting } from "@/components/site-waiting";
+import { SiteWaiting, savedText } from "@/components/site-waiting";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Select } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
 import type { Appointment, BookingSettings, BookingStarter } from "@/lib/types";
@@ -31,7 +31,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
       const saved = await api<BookingSettings>("/customer/booking/settings", { method: "PUT", body: next });
       setS(saved);
       onSaved(saved);
-      setNotice({ tone: "green", text: saved.enabled && !saved.site_waiting ? "Saved. Customers can book on your contact page and in the chat." : "Saved." });
+      setNotice({ tone: "green", text: savedText(saved, "Customers can book on your contact page and in the chat.") });
     } catch (e) {
       setNotice({ tone: "red", text: e instanceof ApiError ? e.message : "Save failed" });
     } finally {
@@ -112,7 +112,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
           </Field>
         </div>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-        <SiteWaiting show={s.site_waiting} />
+        <SiteWaiting show={s.site_waiting} canSave />
         <div><Button busy={busy} onClick={() => save(s)}>Save settings</Button></div>
       </div>
     </Card>

@@ -103,6 +103,7 @@ class DashboardWebsite(BaseModel):
     quality_score: int | None
     seo_score: int | None
     published_at: datetime | None
+    site_waiting: bool  # the live website doesn't show the latest saved change yet
 
 
 class DashboardStats(BaseModel):

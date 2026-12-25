@@ -280,7 +280,7 @@ export interface CustomerDashboard {
   business: Record<string, string | null>;
   website: {
     id: string; subdomain: string; url: string | null; status: string; version: number;
-    quality_score: number | null; seo_score: number | null; published_at: string | null;
+    quality_score: number | null; seo_score: number | null; published_at: string | null; site_waiting: boolean;
   } | null;
   plan: Plan;
   stats: {
@@ -399,6 +399,8 @@ export interface BookingSettings {
   services: { name: string; duration_minutes: number }[];
   /** Saved, but the live website doesn't show the latest change yet. */
   site_waiting: boolean;
+  /** There is a published website for it to show on. */
+  site_live: boolean;
 }
 
 export interface Appointment {
@@ -452,7 +454,7 @@ export interface PlatformMetrics {
   days: number; currency: string; ai_cost_currency: string; sections: { key: string; title: string; metrics: PlatformMetric[] }[];
 }
 
-export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean; notify_owner: boolean; site_waiting: boolean }
+export interface ChatbotSettings { enabled: boolean; greeting: string; handoff_message: string; collect_leads: boolean; notify_owner: boolean; site_waiting: boolean; site_live: boolean }
 
 export interface ChatbotUsage { month: string; answered: number; missed: number; limit: number | null; remaining: number | null }
 
