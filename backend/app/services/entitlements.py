@@ -66,9 +66,14 @@ def refresh_site(db: Session, settings: Settings, business_id: uuid.UUID, actor:
             PublishingService(db, settings).publish(website, actor, force=True)
         except Exception:  # a storage hiccup must not undo the settings change
             logger.exception("republish after feature change failed for %s", website.subdomain)
-            JobQueue(db).enqueue(JobKind.PUBLISH_WEBSITE,
-                                 {"website_id": str(website.id), "force": True, "only_if_live": True},
-                                 dedupe_key=f"republish:{website.id}", max_attempts=REPUBLISH_ATTEMPTS)
+            queue_republish(db, website)
+
+
+def queue_republish(db: Session, website: Website) -> None:
+    """Publishing a saved change failed: the workers try again."""
+    JobQueue(db).enqueue(JobKind.PUBLISH_WEBSITE,
+                         {"website_id": str(website.id), "force": True, "only_if_live": True},
+                         dedupe_key=f"republish:{website.id}", max_attempts=REPUBLISH_ATTEMPTS)
 
 
 def site_waiting(db: Session, business_id: uuid.UUID) -> bool:
@@ -78,3 +83,9 @@ def site_waiting(db: Session, business_id: uuid.UUID) -> bool:
                             Deployment.finished_at.is_not(None))
                      .order_by(Deployment.finished_at.desc()).limit(1))
     return last == DeploymentStatus.FAILED
+
+
+def site_live(db: Session, business_id: uuid.UUID) -> bool:
+    """There is a published website for a saved change to show on."""
+    website = WebsiteRepository(db).by_business(business_id)
+    return website is not None and website.status == WebsiteStatus.PUBLISHED

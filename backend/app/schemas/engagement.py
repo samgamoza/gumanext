@@ -133,6 +133,7 @@ class BookingSettingsRead(ORMModel):
     weekly_hours: dict[str, list[list[str]]]
     services: list[BookableService]
     site_waiting: bool = False  # saved, but the live website doesn't show it yet
+    site_live: bool = False  # there is a published website for it to show on
 
 
 class BookingSettingsUpdate(BaseModel):
@@ -226,6 +227,7 @@ class ChatbotSettingsRead(ORMModel):
     collect_leads: bool
     notify_owner: bool
     site_waiting: bool = False  # saved, but the live website doesn't show it yet
+    site_live: bool = False  # there is a published website for it to show on
 
 
 class ChatbotSettingsUpdate(BaseModel):
