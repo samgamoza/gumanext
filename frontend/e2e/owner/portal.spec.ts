@@ -36,6 +36,38 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     });
   }
 
+  await test.step("on the free plan, a customer's message is emailed, waits on the overview, and can be read", async () => {
+    await portal.open("Overview");
+    await expect(page.getByText(/^Nothing right now\./)).toBeVisible();
+    const site = await page.locator("main a[target=_blank]").first().getAttribute("href");
+    const customer = await browser.newPage();
+    await customer.goto(new URL("contact/", site!).href);
+    const form = customer.locator("form").filter({ has: customer.getByRole("button", { name: /send/i }) }).first();
+    await form.getByLabel(/name/i).first().fill("Liza Reyes");
+    await form.getByLabel(/email/i).first().fill("liza.reyes@e2e.gumanext.dev");
+    await form.getByLabel(/message/i).first().fill("Are you open on Sunday?");
+    await form.getByRole("button", { name: /send/i }).click();
+    await expect(customer.getByText("Thank you! Your message has been sent.")).toBeVisible();
+    await customer.close();
+    // This owner signed in with a mobile number, so it goes to the business's own address.
+    expect(await emailLink(draft.email, "/portal/")).toMatch(/\/portal\/leads$/);
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Waiting for you (1)" })).toBeVisible();
+    await expect(page.getByText(/^Nothing right now\./)).toHaveCount(0);
+    await expect(page.getByText("Are you open on Sunday?").first()).toBeVisible();
+    await portal.open("Customer Inquiries");
+    await expect(page.getByRole("heading", { name: "Customer Inquiries" })).toBeVisible();
+    await expect(page.getByText("Are you open on Sunday?")).toBeVisible();
+    await expect(page.getByRole("link", { name: "liza.reyes@e2e.gumanext.dev" })).toBeVisible();
+    await expect(page.getByText("Available on Business")).toBeVisible();   // the customer list, not the messages
+    await page.getByRole("button", { name: "Mark as done" }).click();
+    await expect(page.getByText("Done", { exact: true })).toBeVisible();
+    await expect(page.getByText("Are you open on Sunday?")).toBeVisible();
+    await portal.open("Overview");
+    await expect(page.getByText(/^Nothing right now\./)).toBeVisible();
+  });
+
   await test.step("the free plan's assistant shows its monthly allowance", async () => {
     await portal.open("Customer Assistant");
     await expect(page.getByText("free conversations answered")).toBeVisible();

@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from app.agents import registry
-from app.models import Appointment, AutomationRun, Contact, KnowledgeEntry, UsageEvent
+from app.models import Appointment, AutomationRun, Contact, KnowledgeEntry, Lead, UsageEvent
 from app.services.message_preferences import MessagePreferences
 from app.services.outreach_service import OutreachService
 from app.services.providers import providers
@@ -246,6 +246,10 @@ def _lead(client, sub, name="Maria Santos", email="maria@example.ph"):
 
 def test_follow_up_is_suggested_then_sent_by_a_person(client, owner, sub, db):
     _lead(client, sub)
+    assert [f["kind"] for f in client.get(f"{API}/customer/follow-ups", headers=owner).json()] == ["message"]
+    # Someone who came in another way is suggested once a day has passed.
+    db.query(Lead).delete()
+    db.commit()
     assert client.get(f"{API}/customer/follow-ups", headers=owner).json() == []  # only just wrote
     contact = db.query(Contact).one()
     contact.last_activity_at = datetime.now(UTC) - timedelta(days=2)

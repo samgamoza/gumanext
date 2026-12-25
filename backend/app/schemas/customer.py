@@ -92,6 +92,7 @@ class LeadRead(ORMModel):
     phone: str | None
     message: str
     created_at: datetime
+    waiting: bool = False  # nobody has dealt with it yet
 
 
 class DashboardWebsite(BaseModel):

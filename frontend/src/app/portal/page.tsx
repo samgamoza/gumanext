@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FollowUps } from "@/components/follow-ups";
+import { Messages } from "@/components/messages";
 import { Needs } from "@/components/needs";
 import { usePortalAccess } from "@/components/portal-access";
 import { FirstSteps, ShopHeader, Visits } from "@/components/portal-overview";
 import { SiteWaiting } from "@/components/site-waiting";
-import { Alert, Card, Empty } from "@/components/ui";
+import { Alert, Card } from "@/components/ui";
 import { api, problemMessage } from "@/lib/api";
 import type { CustomerDashboard, Insights, Media } from "@/lib/types";
 
@@ -44,22 +45,7 @@ export default function PortalOverview() {
           <div className="order-4"><Visits dashboard={dashboard} /></div>
           <div className="order-6">
           <Card title="Latest messages from your website">
-            {dashboard.recent_leads.length === 0 ? (
-              <Empty>Messages from your website&apos;s contact form will appear here.</Empty>
-            ) : (
-              <ul className="divide-y divide-line">
-                {dashboard.recent_leads.map((l) => (
-                  <li key={l.id} className="py-4">
-                    <div className="flex justify-between gap-4">
-                      <span className="font-medium">{l.name}</span>
-                      <span className="text-stone-500">{new Date(l.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <div className="text-stone-600">{[l.email, l.phone].filter(Boolean).join(" · ")}</div>
-                    <p className="mt-1">{l.message}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Messages items={dashboard.recent_leads} />
           </Card>
           </div>
         </div>

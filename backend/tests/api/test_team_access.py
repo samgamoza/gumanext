@@ -54,7 +54,7 @@ def test_invitation_is_for_one_person_and_works_once(client, owner):
 
 def test_staff_help_customers_but_the_business_stays_with_its_owner(client, staff):
     for path in ("features", "dashboard", "crm/contacts", "crm/pipeline", "booking/appointments", "booking/settings",
-                 "chatbot/conversations", "chatbot/questions", "follow-ups", "insights"):
+                 "chatbot/conversations", "chatbot/questions", "follow-ups", "insights", "leads"):
         assert client.get(f"{API}/customer/{path}", headers=staff).status_code == 200, path
     assert client.get(f"{API}/customer/features", headers=staff).json()["role"] == "staff"
     for method, path, body in (
@@ -118,7 +118,10 @@ def test_one_business_never_reaches_another(client, owner, staff, admin_headers,
                 data={"name": "Mia", "email": "mia@example.ph", "message": "Hello"})
     contact = client.get(f"{API}/customer/crm/contacts", headers=theirs).json()["items"][0]["id"]
     member = client.get(f"{API}/customer/team", headers=owner).json()["members"][0]["id"]
+    message = client.get(f"{API}/customer/leads", headers=theirs).json()[0]["id"]
     for headers in (owner, staff):
+        assert client.get(f"{API}/customer/leads", headers=headers).json() == []
+        assert client.post(f"{API}/customer/leads/{message}/done", headers=headers).status_code == 404
         assert client.get(f"{API}/customer/crm/contacts", headers=headers).json()["total"] == 0
         assert client.get(f"{API}/customer/crm/contacts/{contact}", headers=headers).status_code == 404
         assert client.post(f"{API}/customer/crm/contacts/{contact}/email", headers=headers,

@@ -33,7 +33,7 @@ run creates is under `e2e/.tmp/` and is rebuilt each time.
 | `owner/landing.spec.ts` | Find a public website by its address; find a private draft and get its link by text; unknown address; the page survives a failed prices request; no sideways scroll |
 | `owner/claim.spec.ts` | Claim from a private link by text code and by email link; a claimant who is not on record goes to staff review; a bad mobile number; an invalid link |
 | `owner/sign-in.spec.ts` | Sign in with a mobile number, wrong password, and the redirects for visitors who are not signed in |
-| `owner/portal.spec.ts` | Every section of the owner portal opens for a new owner; upgrading; then the pilot journey: a visitor books in the website chat, the owner approves and answers a missed question, the customer moves the booking, an invited staff member works with limited access |
+| `owner/portal.spec.ts` | Every section of the owner portal opens for a new owner; a customer's message reaches a free owner; upgrading; then the pilot journey: a visitor books in the website chat, the owner approves and answers a missed question, the customer moves the booking, an invited staff member works with limited access |
 | `owner/get-started.spec.ts` | A business with no website asks for one |
 | `staff/console.spec.ts` | Every staff page opens; pipeline tabs; a website's editor; adding a staff user who can then sign in |
 

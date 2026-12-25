@@ -100,7 +100,7 @@ class FollowUpContact(BaseModel):
 
 
 class FollowUp(BaseModel):
-    kind: Literal["approve_booking", "close_booking", "answer_question", "reply", "check_in"]
+    kind: Literal["message", "approve_booking", "close_booking", "answer_question", "reply", "check_in"]
     title: str
     detail: str | None = None
     since: datetime | None

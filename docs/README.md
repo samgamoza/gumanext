@@ -49,6 +49,7 @@ owners, and converts claimed sites into recurring SaaS customers.
 
 | Capability | Status | Where |
 |---|---|---|
+| Contact-form messages: emailed to the owner, listed as waiting, readable | ✅ every plan | `services/message_service.py`, portal **Customer Inquiries** and overview |
 | Lead management + CRM (contacts, timeline, pipeline, CSV) | ✅ Business+ | `services/crm_service.py`, portal **Customer Inquiries** |
 | Online booking (hours, services, slots, confirmations, cancel links) | ✅ Business+ | `domains/booking`, portal **Bookings**, site widget |
 | AI chatbot (knowledge base, grounded answers, hand-off, lead capture) | ✅ AI | `agents/chat_agent.py`, portal **Customer Assistant**, site widget |

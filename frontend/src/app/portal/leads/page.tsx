@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { FeatureGate } from "@/components/feature-gate";
 import { EmailComposer } from "@/components/email-composer";
+import { Messages } from "@/components/messages";
 import { PageHeader } from "@/components/page-header";
 import { usePortalAccess } from "@/components/portal-access";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Select, Table, Td, Textarea, cx } from "@/components/ui";
 import { API_URL, ApiError, api, money, problemMessage, tokens } from "@/lib/api";
-import type { Contact, ContactDetail, Page, PipelineStage, Stage } from "@/lib/types";
+import type { Contact, ContactDetail, Lead, Page, PipelineStage, Stage } from "@/lib/types";
 
 const STAGES: Stage[] = ["new", "contacted", "qualified", "won", "lost"];
 const TEMP_TONE: Record<string, "red" | "amber" | "gray" | "green"> = { hot: "red", warm: "amber", cold: "gray", customer: "green", closed: "gray" };
@@ -218,6 +219,28 @@ function Leads() {
   );
 }
 
+/** Plans without the customer list: every message from the contact form, and what the list would add. */
+function Inbox() {
+  const [items, setItems] = useState<Lead[] | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => {
+    api<Lead[]>("/customer/leads").then((found) => { setItems(found); setError(""); }).catch((e) => setError(problemMessage(e)));
+  }, []);
+  useEffect(load, [load]);
+
+  return (
+    <>
+      <PageHeader title="Customer Inquiries" description="Messages from the contact form on your website. Details left in the website chat are under Customer Assistant." />
+      <div className="grid gap-6">
+        {error && <Alert tone="amber">{error}</Alert>}
+        {items && <Card title="Messages"><Messages items={items} onDone={load} /></Card>}
+        <FeatureGate feature="crm">{null}</FeatureGate>
+      </div>
+    </>
+  );
+}
+
 export default function LeadsPage() {
-  return <FeatureGate feature="crm"><Leads /></FeatureGate>;
+  const { access } = usePortalAccess();
+  return access.features.crm ? <Leads /> : <Inbox />;
 }

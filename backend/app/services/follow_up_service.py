@@ -14,12 +14,14 @@ from app.core.config import Settings
 from app.core.exceptions import ConflictError, ServiceUnavailableError, ValidationFailedError
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.booking.enums import AppointmentStatus
+from app.domains.business_discovery.normalization import normalize_phone
 from app.domains.crm.enums import ActivityType, ContactSource, ContactStage
-from app.models import Appointment, Business, Contact, ContactActivity, UnansweredQuestion
+from app.models import Appointment, Business, Contact, ContactActivity, Lead, UnansweredQuestion
 from app.services.booking_service import BookingService
 from app.services.crm_service import GENERIC_NAMES, CrmService
 from app.services.entitlements import plan_for_business
 from app.services.message_preferences import STOPPED_REASON, MessagePreferences
+from app.services.message_service import WAITING, MessageService
 from app.services.notifications import EmailMessage
 from app.services.providers import providers
 
@@ -37,6 +39,8 @@ class FollowUpService:
         now = now or datetime.now(UTC)
         features, _ = plan_for_business(self.db, business.id)
         found: list[dict[str, Any]] = []
+        if has_feature(features, Feature.CONTACT_FORM):
+            found += self._messages(business, with_draft=has_feature(features, Feature.CRM))
         if has_feature(features, Feature.BOOKING):
             found += self._bookings(business.id, now)
         if has_feature(features, Feature.AI_CHATBOT):
@@ -65,17 +69,36 @@ class FollowUpService:
         return [*rows("approve_booking", AppointmentStatus.PENDING, Appointment.starts_at > now),
                 *rows("close_booking", AppointmentStatus.CONFIRMED, Appointment.ends_at < now)]
 
+    def _messages(self, business: Business, *, with_draft: bool) -> list[dict[str, Any]]:
+        """From the moment they arrive until someone deals with them, on every plan. Sending an email from here comes
+        with the customer list; without it the owner answers from their own phone or email. The number (and that
+        email) is the one in the message: the person may have been saved earlier with another."""
+        def contact(lead: Lead, c: Contact) -> dict[str, Any]:
+            return {**self._contact(c),
+                    "phone": normalize_phone(lead.phone, self.settings.default_country_code) or c.phone,
+                    "email": c.email if with_draft else lead.email or c.email}
+
+        return [{"kind": "message", "title": lead.name, "detail": lead.message, "since": lead.created_at,
+                 "subject_id": lead.id, "contact": contact(lead, c),
+                 "draft": self._draft("reply", c, business) if with_draft else None}
+                for lead, c in MessageService(self.db, self.settings).waiting(business.id, PER_KIND)]
+
+    @staticmethod
+    def _contact(c: Contact) -> dict[str, Any]:
+        return {"id": c.id, "name": c.name, "phone": c.phone, "email": c.email,
+                "messages_stopped": c.messages_stopped_at is not None}
+
     def _people(self, business: Business, now: datetime) -> list[dict[str, Any]]:
         def rows(kind: str, stages: tuple[ContactStage, ...], after: timedelta, *extra) -> list[dict[str, Any]]:
             people = self.db.scalars(select(Contact).where(
                 Contact.business_id == business.id, Contact.stage.in_(stages),
-                Contact.last_activity_at < now - after, *extra)
+                Contact.last_activity_at < now - after, Contact.id.not_in(has_message), *extra)
                 .order_by(Contact.lead_score.desc().nulls_last(), Contact.last_activity_at).limit(PER_KIND))
             return [{"kind": kind, "title": c.name, "since": c.last_activity_at, "subject_id": c.id,
-                     "contact": {"id": c.id, "name": c.name, "phone": c.phone, "email": c.email,
-                                 "messages_stopped": c.messages_stopped_at is not None},
-                     "draft": self._draft(kind, c, business)} for c in people]
+                     "contact": self._contact(c), "draft": self._draft(kind, c, business)} for c in people]
 
+        # Someone whose message is waiting is already in the list, with what they wrote.
+        has_message = select(Lead.contact_id).where(WAITING)
         answered = select(ContactActivity.contact_id).where(ContactActivity.created_by.is_not(None))
         return [*rows("reply", (ContactStage.NEW,), REPLY_AFTER, Contact.source != ContactSource.MANUAL,
                       Contact.id.not_in(answered)),
