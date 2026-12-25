@@ -160,3 +160,24 @@ class FakeMailProvider:
 
     def delete_forward(self, forward_ref: str) -> None:
         self.forwards.pop(forward_ref, None)
+
+
+class FakeS3Client:
+    """The few S3 calls S3SiteStorage makes, over a dict. Listings come in pages of two, as a real store pages them."""
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def put_object(self, *, Key: str, Body: bytes, **_: Any) -> None:  # noqa: N803 - boto3's names
+        self.objects[Key] = Body
+
+    def delete_objects(self, *, Delete: dict[str, Any], **_: Any) -> None:  # noqa: N803
+        for item in Delete["Objects"]:
+            self.objects.pop(item["Key"], None)
+
+    def get_paginator(self, _name: str) -> FakeS3Client:
+        return self
+
+    def paginate(self, *, Prefix: str, **_: Any) -> list[dict[str, Any]]:  # noqa: N803
+        keys = sorted(k for k in self.objects if k.startswith(Prefix))
+        return [{"Contents": [{"Key": k} for k in keys[i:i + 2]]} for i in range(0, len(keys), 2)] or [{}]

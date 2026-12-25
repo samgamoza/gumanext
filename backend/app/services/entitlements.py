@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
+from app.core.exceptions import ValidationFailedError
 from app.domains.billing.entitlements import Feature, has_feature, require
 from app.domains.publishing.enums import DeploymentStatus
 from app.domains.website_factory.enums import WebsiteStatus
@@ -52,28 +53,44 @@ def site_features(db: Session, business_id: uuid.UUID) -> dict[str, Any]:
 
 
 def refresh_site(db: Session, settings: Settings, business_id: uuid.UUID, actor: Actor) -> None:
-    """Rebuild the blueprint (feature sections/widgets) and republish if the site is live. When that fails the change
-    is kept, a job tries again, and `site_waiting` says so until the site has caught up."""
-    from app.services.publishing_service import PublishingService
+    """Rebuild the blueprint (feature sections/widgets) and republish if the site is live."""
     from app.workflows.website_generation import WebsiteGenerationWorkflow
 
     website = WebsiteRepository(db).by_business(business_id)
     if website is None:
         return
     WebsiteGenerationWorkflow(db, settings).refresh_business_facts(website)
-    if website.status == WebsiteStatus.PUBLISHED:
-        try:
-            PublishingService(db, settings).publish(website, actor, force=True)
-        except Exception:  # a storage hiccup must not undo the settings change
-            logger.exception("republish after feature change failed for %s", website.subdomain)
-            queue_republish(db, website)
+    publish_change(db, settings, website, actor)
 
 
-def queue_republish(db: Session, website: Website) -> None:
-    """Publishing a saved change failed: the workers try again."""
+def publish_change(db: Session, settings: Settings, website: Website, actor: Actor, *, force: bool = True) -> None:
+    """Bring a live site up to date with a change. When that fails the change is kept, a job tries again, and
+    `site_waiting` says so until the site has caught up. Without `force`, a change the quality gate refuses is
+    raised before anything is saved. The caller commits."""
+    from app.services.publishing_service import PublishingService
+
+    if website.status != WebsiteStatus.PUBLISHED:
+        return
+    try:
+        PublishingService(db, settings).publish(website, actor, force=force)
+    except ValidationFailedError:
+        raise
+    except Exception:  # a storage hiccup must not undo the change
+        logger.exception("republish after a change failed for %s", website.subdomain)
+        queue_republish(db, website)
+
+
+def republish_key(website: Website) -> str:
+    return f"republish:{website.id}"
+
+
+def queue_republish(db: Session, website: Website, *, at_claim: bool = False) -> None:
+    """Publishing failed: the workers try again, unless the site is taken down first. `at_claim`: the site may still
+    be the private draft that was to go live when its owner claimed it."""
     JobQueue(db).enqueue(JobKind.PUBLISH_WEBSITE,
-                         {"website_id": str(website.id), "force": True, "only_if_live": True},
-                         dedupe_key=f"republish:{website.id}", max_attempts=REPUBLISH_ATTEMPTS)
+                         {"website_id": str(website.id), "force": True,
+                          "at_claim" if at_claim else "only_if_live": True},
+                         dedupe_key=republish_key(website), max_attempts=REPUBLISH_ATTEMPTS)
 
 
 def site_waiting(db: Session, business_id: uuid.UUID) -> bool:
@@ -83,6 +100,12 @@ def site_waiting(db: Session, business_id: uuid.UUID) -> bool:
                             Deployment.finished_at.is_not(None))
                      .order_by(Deployment.finished_at.desc()).limit(1))
     return last == DeploymentStatus.FAILED
+
+
+def site_retrying(db: Session, business_id: uuid.UUID) -> bool:
+    """The workers are still trying to publish. False once they have given up: then only a new save tries again."""
+    website = WebsiteRepository(db).by_business(business_id)
+    return website is not None and JobQueue(db).is_active(republish_key(website))
 
 
 def site_live(db: Session, business_id: uuid.UUID) -> bool:

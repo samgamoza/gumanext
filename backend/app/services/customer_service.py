@@ -19,7 +19,7 @@ from app.domains.billing.enums import PaymentPurpose, PaymentStatus, PlanCode, S
 from app.domains.billing.plans import ManualPaymentProvider
 from app.domains.business_discovery import normalization as norm
 from app.domains.sales import ActivityType
-from app.domains.website_factory.enums import ContentSource, WebsiteStatus
+from app.domains.website_factory.enums import ContentSource
 from app.models import Customer, Lead, Payment, Plan, SiteEvent, Subscription, User, Website
 from app.repositories.repositories import (
     CustomerRepository,
@@ -36,13 +36,12 @@ from app.schemas.customer import (
     LeadRead,
     SeoSummary,
 )
-from app.services.entitlements import refresh_site, site_waiting
+from app.services.entitlements import publish_change, refresh_site, site_retrying, site_waiting
 from app.services.notifications import EmailMessage
 from app.services.payment_gateways import PaidCheckout
 from app.services.pricing_service import PricingService
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
-from app.services.publishing_service import PublishingService
 from app.services.support import SYSTEM, Actor, EventType, audit, record_event
 from app.workflows.website_generation import WebsiteGenerationWorkflow
 
@@ -142,6 +141,7 @@ class CustomerService:
                 version=website.version, quality_score=website.quality_score,
                 seo_score=website.seo.seo_score if website.seo else None, published_at=website.published_at,
                 site_waiting=site_waiting(self.db, customer.business_id),
+                site_retrying=site_retrying(self.db, customer.business_id),
             ) if website else None,
             plan=pricing.read(plan, pricing.for_customer(customer)),
             stats=stats,
@@ -166,8 +166,8 @@ class CustomerService:
                 synced = {k: changes[k] for k in ("phone", "email", "address", "facebook") if k in changes}
                 contact.content = {**contact.content, **synced}
             WebsiteGenerationWorkflow(self.db, self.settings).refresh_business_facts(website)
-            if data.republish and website.status == WebsiteStatus.PUBLISHED:
-                PublishingService(self.db, self.settings).publish(website, actor, force=True)
+            if data.republish:
+                publish_change(self.db, self.settings, website, actor)
         audit(self.db, actor, AuditAction.BUSINESS_UPDATED, "business", business.id,
               {"fields": sorted(changes), "by": "customer"})
         self.db.commit()
@@ -191,8 +191,8 @@ class CustomerService:
             row.content = content
         if changed:
             WebsiteGenerationWorkflow(self.db, self.settings).validate(website)
-            if website.status == WebsiteStatus.PUBLISHED:
-                PublishingService(self.db, self.settings).publish(website, actor, force=True)
+            publish_change(self.db, self.settings, website, actor)
+            self.db.commit()  # done, whatever happens to the file itself
 
     def leads(self, customer: Customer, limit: int = 100) -> list[Lead]:
         website = self.website(customer)

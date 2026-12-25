@@ -44,11 +44,13 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
   });
 
   await test.step("a saved change that visitors can't see yet is not called live", async () => {
-    // The API answers as it does for a site that couldn't be updated, then for one that isn't published.
+    // The API answers as it does for a site that couldn't be updated and is tried again, for one where the tries
+    // have run out, then for one that isn't published.
     // Nothing is really switched on.
     for (const [state, says] of [
-      [{ site_waiting: true, site_live: true }, /^Your website doesn't show your latest change yet/],
-      [{ site_waiting: false, site_live: false }, "Saved. It will show once your website is online."],
+      [{ site_waiting: true, site_retrying: true, site_live: true }, /^Your website doesn't show your latest change yet.*trying again automatically/],
+      [{ site_waiting: true, site_retrying: false, site_live: true }, /^Your website doesn't show your latest change yet.*stopped trying.*Press Save to try again\.$/],
+      [{ site_waiting: false, site_retrying: false, site_live: false }, "Saved. It will show once your website is online."],
     ] as const) {
       await page.route("**/customer/chatbot/settings", async (route) => {
         const settings = route.request().method() === "PUT" ? route.request().postDataJSON() : await (await route.fetch()).json();
@@ -61,6 +63,32 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
       await expect(page.getByText("The assistant is live on your website.")).toHaveCount(0);
       await page.unrouteAll({ behavior: "wait" });
     }
+  });
+
+  await test.step("words and details that visitors can't see yet are saved, not published", async () => {
+    const waiting = { site_waiting: true, site_retrying: false };
+    for (const path of ["dashboard", "profile"]) {
+      await page.route(`**/customer/${path}`, async (route) => {
+        const answer = await (await route.fetch()).json();
+        await route.fulfill({ json: { ...answer, website: { ...answer.website, ...waiting } } });
+      });
+    }
+    await portal.open("Overview");
+    await expect(page.getByText(/stopped trying.*To try again, open My Website/)).toBeVisible();
+    await portal.open("My Website");
+    await expect(page.getByText(/stopped trying.*Press Save to try again/)).toBeVisible();
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    await expect(page.getByText("Saved. Your website doesn't show it yet.")).toHaveCount(1);
+    await page.getByRole("button", { name: "Save details" }).click();
+    await expect(page.getByText("Saved. Your website doesn't show it yet.")).toHaveCount(2);
+    await page.unrouteAll({ behavior: "wait" });
+
+    await page.reload();   // and as things really are: nothing failed, so both are on the website
+    await page.getByRole("button", { name: "Save and publish" }).click();
+    await expect(page.getByText("Saved and published.")).toBeVisible();
+    await page.getByRole("button", { name: "Save details" }).click();
+    await expect(page.getByText("Business details updated.")).toBeVisible();
+    await expect(page.getByText(/^Your website doesn't show/)).toHaveCount(0);
   });
 
   await test.step("with online payment on, a locked page's upgrade opens the payment page", async () => {
@@ -93,6 +121,44 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     await page.getByRole("button", { name: "Upgrade to Business" }).click();
     await expect(page.getByText(/^Available on /)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Bookings" }).first()).toBeVisible();
+  });
+
+  await test.step("a domain that was switched but isn't on the website yet is not reported as an error, or as online", async () => {
+    // Stood in for, as a real domain needs real DNS: one verified domain, for a site that couldn't be updated and
+    // is tried again, then for one that staff took down.
+    const domain = {
+      id: "d1", domain: "e2e-example.ph", status: "verified", serve_website: false, verified_at: null,
+      last_checked_at: null, last_error: null, records: [], email: null,
+    };
+    let site: Record<string, unknown> = {};
+    await page.route("**/customer/domains", (route) => route.fulfill({ json: [domain] }));
+    await page.route("**/customer/domains/d1/website", async (route) => {
+      domain.serve_website = route.request().postDataJSON().serve_website;
+      site = { site_waiting: true, site_retrying: true };
+      await route.fulfill({ json: domain });
+    });
+    await page.route("**/customer/dashboard", async (route) => {
+      const answer = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...answer, website: { ...answer.website, ...site } } });
+    });
+    const openDomains = async () => {
+      await portal.open("Settings");
+      await page.getByRole("link", { name: /Domain & email/ }).click();
+    };
+    await openDomains();
+    const show = page.getByRole("checkbox", { name: /^Show my website at/ });
+    await expect(show).not.toBeChecked();
+    await expect(page.getByText(/^Your website doesn't show/)).toHaveCount(0);
+    await show.click();
+    await expect(show).toBeChecked();
+    await expect(page.getByText(/^Your website doesn't show your latest change yet.*trying again automatically/)).toBeVisible();
+
+    site = { status: "unpublished" };
+    await openDomains();
+    await expect(page.getByText("It will show there once your website is online.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Open", exact: true })).toHaveCount(0);
+    await page.unrouteAll({ behavior: "wait" });
+    await portal.open("Bookings");
   });
 
   let manageLink = "";

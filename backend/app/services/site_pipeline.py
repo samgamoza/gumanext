@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.domains.sales import ActivityType
+from app.domains.website_factory.enums import WebsiteStatus
 from app.domains.website_factory.jobs import JobKind
 from app.models import Business, FactoryJob, Website
 from app.services.job_queue import JobQueue
@@ -76,6 +77,8 @@ class SitePipeline:
         """Generate the site and move it on. With `publish`, a site that fails the quality gate stays a draft,
         unless `strict`: then the failure is raised (staff asked for this one and should see why)."""
         website = WebsiteGenerationWorkflow(self.db, self.settings).run(business, template_slug=template_slug)
+        if website.status == WebsiteStatus.UNPUBLISHED:  # staff took it down: a batch or a retried job won't undo that
+            return BuildResult(website, published=False, in_pipeline=False)
         if publish and (strict or is_publishable(website)):
             PublishingService(self.db, self.settings).publish(website, actor)
             return BuildResult(website, published=True, in_pipeline=True)
@@ -87,7 +90,8 @@ class SitePipeline:
     def draft_ready(self, website: Website, *, owner_name: str | None = None) -> bool:
         """Move a private draft on if it passes the quality gate. Safe to call after every change to a draft.
         Sites that are, or ever were, live don't come back through here: staff took those down on purpose."""
-        if website.is_claimed or website.published_at is not None or not is_publishable(website):
+        if (website.is_claimed or website.published_at is not None or website.status == WebsiteStatus.UNPUBLISHED
+                or not is_publishable(website)):
             return False
         ProspectService(self.db).record(
             website.business_id, ActivityType.DRAFT_READY, external_id=f"website:{website.id}:draft_ready",

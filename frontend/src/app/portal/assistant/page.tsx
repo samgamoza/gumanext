@@ -108,7 +108,7 @@ function SettingsCard() {
           Email me when the assistant answers, gets a question it can&apos;t answer, or collects a contact, and a weekly summary
         </label>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-        <SiteWaiting show={s.site_waiting} canSave />
+        <SiteWaiting site={s} canSave />
         <div><Button onClick={() => save(s)}>Save</Button></div>
       </div>
     </Card>

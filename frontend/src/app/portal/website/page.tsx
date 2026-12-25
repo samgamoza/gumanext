@@ -6,6 +6,7 @@ import { ApiError, api, problemMessage } from "@/lib/api";
 import { MediaLibrary, SeoPanel, Thumb } from "@/components/media";
 import { PageHeader } from "@/components/page-header";
 import { OwnerOnly } from "@/components/portal-access";
+import { SiteWaiting, savedOnSiteText } from "@/components/site-waiting";
 import type { ContentBlock, CustomerDashboard, Media } from "@/lib/types";
 
 const SECTION_LABELS: Record<string, string> = {
@@ -36,7 +37,7 @@ const label = (s: string) => FIELD_LABELS[s] ?? s.replaceAll("_", " ").replace(/
 
 type ImageRef = { asset_id: string; alt: string };
 
-function ContentEditor({ onSaved, media }: { onSaved: () => void; media: Media[] }) {
+function ContentEditor({ onSaved, media }: { onSaved: () => Promise<CustomerDashboard | null>; media: Media[] }) {
   const [blocks, setBlocks] = useState<ContentBlock[]>([]);
   const [section, setSection] = useState("hero");
   const [draft, setDraft] = useState<Record<string, unknown>>({});
@@ -64,8 +65,8 @@ function ContentEditor({ onSaved, media }: { onSaved: () => void; media: Media[]
     const updates = Object.fromEntries(fields.filter((f) => f in draft).map((f) => [f, draft[f]]));
     try {
       setBlocks(await api<ContentBlock[]>("/customer/content", { method: "PUT", body: { section_key: section, updates } }));
-      setStatus({ tone: "green", text: "Saved and published." });
-      onSaved();
+      const now = await onSaved();
+      setStatus({ tone: "green", text: savedOnSiteText(now?.website, "Saved and published.") });
     } catch (err) {
       setStatus({ tone: "red", text: err instanceof ApiError ? err.message : "Save failed" });
     } finally {
@@ -164,8 +165,9 @@ function ProfileForm({ dashboard, onSaved }: { dashboard: CustomerDashboard; onS
     setBusy(true);
     try {
       const body = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim() || null]));
-      onSaved(await api<CustomerDashboard>("/customer/profile", { method: "PUT", body: { ...body, name: form.name } }));
-      setStatus({ tone: "green", text: "Business details updated." });
+      const now = await api<CustomerDashboard>("/customer/profile", { method: "PUT", body: { ...body, name: form.name } });
+      onSaved(now);
+      setStatus({ tone: "green", text: savedOnSiteText(now.website, "Business details updated.") });
     } catch (err) {
       setStatus({ tone: "red", text: err instanceof ApiError ? err.message : "Save failed" });
     } finally {
@@ -195,10 +197,11 @@ function Website() {
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
-    api<CustomerDashboard>("/customer/dashboard").then(setDashboard).catch((err) => setError(problemMessage(err)));
     api<Media[]>("/customer/media").then(setMedia).catch(() => setMedia([]));
+    return api<CustomerDashboard>("/customer/dashboard").then((d) => { setDashboard(d); return d; })
+      .catch((err) => { setError(problemMessage(err)); return null; });
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => { load(); }, [load]);
   // "/portal/website#photos": the part it names is only on the page once this has loaded.
   const loaded = dashboard !== null;
   useEffect(() => {
@@ -213,6 +216,7 @@ function Website() {
       {error && <div className="mb-4"><Alert tone="amber">{error}</Alert></div>}
       {dashboard && (
         <div className="grid grid-cols-1 gap-6">
+          <SiteWaiting site={site} canSave />
           {site?.url && (
             <a href={site.url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center break-all text-sm text-ube-700 underline">{site.url}</a>
           )}

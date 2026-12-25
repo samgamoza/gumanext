@@ -18,6 +18,7 @@ from app.models import Business, Deployment, Website
 from app.repositories.repositories import BusinessRepository, WebsiteRepository
 from app.schemas.website import BatchResult, GenerateBatchRequest, GenerateWebsiteRequest, RegenerateWebsiteRequest
 from app.services.asset_service import AssetService
+from app.services.entitlements import publish_change
 from app.services.publishing_service import PublishingService
 from app.services.site_pipeline import SitePipeline
 from app.services.support import Actor, audit
@@ -94,8 +95,8 @@ class WebsiteService:
         from app.services.chatbot_service import ChatbotService  # local import: avoids a service import cycle
 
         ChatbotService(self.db, self.settings).refresh_if_enabled(website.business)
-        if republish and website.status == WebsiteStatus.PUBLISHED:
-            self.publishing.publish(website, actor)
+        if republish:
+            publish_change(self.db, self.settings, website, actor, force=False)
         self.pipeline.draft_ready(website)  # no-op for live and claimed sites
         self.db.commit()
         return website

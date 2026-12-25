@@ -17,7 +17,7 @@ function size(bytes: number) {
 }
 
 function SectionEditor({ websiteId, block, live, canEdit, onSaved }: {
-  websiteId: string; block: ContentBlock; live: boolean; canEdit: boolean; onSaved: (blocks: ContentBlock[], text: string) => void;
+  websiteId: string; block: ContentBlock; live: boolean; canEdit: boolean; onSaved: (blocks: ContentBlock[], section: string) => void;
 }) {
   const texts = Object.entries(block.content).filter(([, v]) => typeof v === "string") as [string, string][];
   const other = Object.entries(block.content).filter(([, v]) => typeof v !== "string");
@@ -35,7 +35,7 @@ function SectionEditor({ websiteId, block, live, canEdit, onSaved }: {
         method: "PUT", timeoutMs: 120_000,
         body: { section_key: block.section_key, updates: Object.fromEntries(changed.map((key) => [key, values[key]])), republish: live },
       });
-      onSaved(blocks, live ? `${label(block.section_key)} saved and the live site updated.` : `${label(block.section_key)} saved.`);
+      onSaved(blocks, label(block.section_key));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "The section could not be saved.");
     } finally {
@@ -77,15 +77,23 @@ export default function WebsiteDetailPage() {
   const [seo, setSeo] = useState<SeoSummary | null>(null);
   const [deployments, setDeployments] = useState<DeploymentRow[]>([]);
   const [failed, setFailed] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tone: "green" | "amber"; text: string } | null>(null);
 
   const load = useCallback(() => {
-    Promise.all([
+    return Promise.all([
       api<Website>(`/websites/${id}`), api<ContentBlock[]>(`/websites/${id}/content`),
       api<SeoSummary | null>(`/websites/${id}/seo`), api<DeploymentRow[]>(`/websites/${id}/deployments`),
-    ]).then(([w, c, s, d]) => { setSite(w); setBlocks(c); setSeo(s); setDeployments(d); }).catch(() => setFailed(true));
+    ]).then(([w, c, s, d]) => { setSite(w); setBlocks(c); setSeo(s); setDeployments(d); return d; }).catch(() => { setFailed(true); return null; });
   }, [id]);
-  useEffect(load, [load]);
+  useEffect(() => { load(); }, [load]);
+
+  async function saved(next: ContentBlock[], section: string, live: boolean) {
+    setBlocks(next);
+    const history = await load();   // newest first: the last try to publish says whether visitors see the change
+    if (!live) setNotice({ tone: "green", text: `${section} saved.` });
+    else if (history?.[0]?.status === "failed") setNotice({ tone: "amber", text: `${section} saved, but the live site couldn't be updated. We're trying again automatically; see the publishing history below.` });
+    else setNotice({ tone: "green", text: `${section} saved and the live site updated.` });
+  }
 
   if (failed) return <Empty>This website could not be loaded. <Link className="text-ube-700 underline" href="/admin/websites">Back to websites</Link></Empty>;
   if (!site || !blocks) return <Empty>Loading…</Empty>;
@@ -93,9 +101,11 @@ export default function WebsiteDetailPage() {
   const issues = site.quality_report?.issues ?? [];
   return (
     <>
-      <PageHeader title={site.subdomain} description={live ? "Live. Saving a section updates the public site." : "Not live. Changes stay private until the site is published or claimed."}
+      <PageHeader title={site.subdomain} description={live ? "Live. Saving a section updates the public site."
+        : site.status === "unpublished" ? "Taken down. It stays offline until staff publish it again."
+        : "Not live. Changes stay private until the site is published or claimed."}
         actions={<Link href="/admin/websites" className="text-sm text-ube-700 underline">All websites</Link>} />
-      {notice && <div className="mb-4"><Alert tone="green">{notice}</Alert></div>}
+      {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
       <div className="mb-6 grid gap-6 lg:grid-cols-2">
         <Card title="State">
           <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +132,7 @@ export default function WebsiteDetailPage() {
       <div className="mb-6 space-y-4">
         {blocks.length === 0 ? <Empty>This site has no content yet.</Empty> : blocks.map((block) => (
           <SectionEditor key={`${block.section_key}:${block.updated_at}`} websiteId={site.id} block={block} live={live} canEdit={canEdit}
-            onSaved={(next, text) => { setBlocks(next); setNotice(text); load(); }} />
+            onSaved={(next, section) => saved(next, section, live)} />
         ))}
       </div>
       <Card title="Publishing history">

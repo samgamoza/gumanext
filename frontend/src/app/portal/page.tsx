@@ -34,7 +34,7 @@ export default function PortalOverview() {
   if (!dashboard) return null;
   return (
     <>
-    <div className="mb-4 empty:hidden"><SiteWaiting show={dashboard.website?.site_waiting ?? false} /></div>
+    <div className="mb-4 empty:hidden"><SiteWaiting site={dashboard.website} /></div>
     <div className="overflow-hidden rounded-2xl bg-white shadow-[0_1.5rem_4rem_-2rem_rgb(2_27_75/0.35)]">
       <ShopHeader dashboard={dashboard} />
       {/* Two columns of panes on a wide screen. On a phone they are one list, in the order an owner needs them. */}

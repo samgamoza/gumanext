@@ -134,7 +134,11 @@ class PublishingService:
         return deployment
 
     def unpublish(self, website: Website, actor: Actor) -> None:
+        """Take the site down everywhere, until staff publish it again. The owner's domain settings are kept: that
+        next publish puts the site back at the domain they chose."""
         providers.storage.unpublish(website.subdomain)
+        for row in DomainService(self.db, self.settings).domains(website.business_id):
+            providers.storage.unpublish_domain(row.domain)
         website.status = WebsiteStatus.UNPUBLISHED
         record_event(self.db, EventType.WEBSITE_UNPUBLISHED, "website", website.id)
         audit(self.db, actor, AuditAction.WEBSITE_UNPUBLISHED, "website", website.id)

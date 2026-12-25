@@ -104,6 +104,7 @@ class DashboardWebsite(BaseModel):
     seo_score: int | None
     published_at: datetime | None
     site_waiting: bool  # the live website doesn't show the latest saved change yet
+    site_retrying: bool  # and we are still trying to update it
 
 
 class DashboardStats(BaseModel):

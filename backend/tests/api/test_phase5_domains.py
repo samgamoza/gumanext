@@ -5,15 +5,19 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 
 from app.core.exceptions import ConflictError, ValidationFailedError
 from app.domains.presence.domains import is_verified, normalize_domain
-from app.models import Business, CustomDomain, Mailbox, MailDomain, Website
+from app.domains.publishing.storage import S3SiteStorage
+from app.domains.website_factory.jobs import JobKind
+from app.models import Business, CustomDomain, FactoryJob, Mailbox, MailDomain, Website
 from app.services import domain_service
 from app.services.domain_service import DomainService
 from app.services.providers import providers
 from app.services.support import SYSTEM
-from tests.fakes import FakeMailProvider
+from app.workers.factory_worker import FactoryWorker
+from tests.fakes import FakeMailProvider, FakeS3Client
 
 
 def _owner(client, published_site, plan="professional"):
@@ -226,3 +230,147 @@ def test_business_email_lifecycle(client, published_site, db):
     client.delete(base, headers=headers)  # removing the domain removes its email from the mail server
     assert mail.accounts == {} and mail.forwards == {} and mail.domains == {}
     assert db.query(Mailbox).count() == 0 and db.query(MailDomain).count() == 0
+
+
+@pytest.mark.parametrize("change", ["connect", "disconnect", "remove", "downgrade", "recheck"])
+def test_a_domain_change_never_puts_back_a_site_that_was_taken_down(client, published_site, admin_headers, settings,
+                                                                    db, sites_dir, change):
+    headers = _owner(client, published_site)
+    domain = _verified_domain(client, headers)
+    base = f"/api/v1/customer/domains/{domain['id']}"
+    if change != "connect":
+        assert client.put(f"{base}/website", headers=headers, json={"serve_website": True}).status_code == 200
+    website = db.query(Website).one()
+    assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
+
+    db.expire_all()  # this session still has it as published
+
+    if change == "connect":
+        assert client.put(f"{base}/website", headers=headers, json={"serve_website": True}).status_code == 200
+    elif change == "disconnect":
+        assert client.put(f"{base}/website", headers=headers, json={"serve_website": False}).status_code == 200
+    elif change == "remove":
+        assert client.delete(base, headers=headers).status_code == 204
+    elif change == "downgrade":
+        response = client.post("/api/v1/customer/subscription", headers=headers, json={"plan": "free"})
+        assert response.status_code == 200
+    else:
+        providers.dns.set("TXT", _txt(domain)["name"], [])  # the verification record is gone
+        assert DomainService(db, settings).recheck(SYSTEM, now=datetime.now(UTC) + timedelta(days=2))["failed"] == 1
+
+    db.expire_all()
+    assert website.status == "unpublished"
+    assert not (sites_dir / website.subdomain).exists()
+    assert not (sites_dir / "_d" / "santosplumbing.ph").exists()
+
+
+@pytest.mark.parametrize("backend", ["local", "s3"])
+def test_taking_a_site_down_takes_every_domain_down_until_staff_publish_it_again(
+        client, published_site, admin_headers, settings, session_factory, db, sites_dir, backend):
+    if backend == "s3":  # boto3 is only installed in production
+        storage = object.__new__(S3SiteStorage)
+        storage.bucket, storage.client = "sites", FakeS3Client()
+        storage.put_object, storage.get_object = providers.storage.put_object, providers.storage.get_object  # pictures
+        providers.storage = storage
+
+    def keys() -> list[str]:
+        if backend == "s3":
+            return list(storage.client.objects)
+        return [p.relative_to(sites_dir).as_posix() for p in sites_dir.rglob("*") if p.is_file()]
+
+    def online(domain: str) -> bool:
+        return f"_d/{domain}/index.html" in keys()
+
+    def down() -> bool:
+        return not [k for k in keys() if k.startswith((f"{website.subdomain}/", "_d/santos"))]
+
+    headers = _owner(client, published_site)
+    first = _verified_domain(client, headers)
+    base = "/api/v1/customer/domains"
+    assert client.put(f"{base}/{first['id']}/website", headers=headers, json={"serve_website": True}).status_code == 200
+    website = db.query(Website).one()
+    second = CustomDomain(business_id=website.business_id, domain="santosrepairs.ph", verification_token="t" * 32,
+                          status="verified", serve_website=True)
+    db.add(second)
+    db.commit()
+    publish = f"/api/v1/websites/{website.id}/publish?force=true"
+    assert client.post(publish, headers=admin_headers).status_code == 200
+    assert online("santosplumbing.ph") and online("santosrepairs.ph")
+
+    assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
+    assert down()
+    assert all(d["serve_website"] for d in client.get(base, headers=headers).json())  # the owner's choice is kept
+
+    # Whatever the owner does next, and whatever the workers still have to do, it stays down.
+    for domain_id, serve in ((second.id, False), (first["id"], False), (second.id, True)):
+        switched = client.put(f"{base}/{domain_id}/website", headers=headers, json={"serve_website": serve})
+        assert switched.status_code == 200 and switched.json()["serve_website"] is serve
+    assert client.put("/api/v1/customer/profile", headers=headers,
+                      json={"address": "12 Mabini Street"}).status_code == 200
+    FactoryWorker(session_factory, settings, worker_id="test").drain()
+    assert down()
+
+    assert client.post(publish, headers=admin_headers).status_code == 200
+    assert online("santosrepairs.ph") and not online("santosplumbing.ph")  # the domain chosen while it was down
+    assert f"{website.subdomain}/index.html" in keys()
+
+
+@pytest.mark.parametrize("change", ["connect", "disconnect", "remove"])
+def test_a_domain_change_that_cannot_reach_the_site_is_saved_and_catches_up(
+        client, published_site, settings, session_factory, db, sites_dir, monkeypatch, change):
+    headers = _owner(client, published_site)
+    url = f"/api/v1/customer/domains/{_verified_domain(client, headers)['id']}"
+    if change != "connect":
+        assert client.put(f"{url}/website", headers=headers, json={"serve_website": True}).status_code == 200
+
+    def refuse(*_, **__):
+        raise PermissionError("in use")
+
+    with monkeypatch.context() as broken:
+        broken.setattr(type(providers.storage), "publish", refuse)
+        if change == "remove":
+            assert client.delete(url, headers=headers).status_code == 204
+        else:
+            serve = change == "connect"
+            saved = client.put(f"{url}/website", headers=headers, json={"serve_website": serve})
+            assert saved.status_code == 200 and saved.json()["serve_website"] is serve
+    left = client.get("/api/v1/customer/domains", headers=headers).json()
+    assert [d["serve_website"] for d in left] == {"connect": [True], "disconnect": [False], "remove": []}[change]
+
+    def site() -> dict:
+        return client.get("/api/v1/customer/dashboard", headers=headers).json()["website"]
+
+    assert site()["site_waiting"] is True and site()["site_retrying"] is True
+    FactoryWorker(session_factory, settings, worker_id="test").drain()
+    assert site()["site_waiting"] is False
+    address = "https://santosplumbing.ph/" if change == "connect" else settings.site_url(site()["subdomain"])
+    home = (sites_dir / site()["subdomain"] / "index.html").read_text(encoding="utf-8")
+    assert f'href="{address}"' in home  # the canonical address followed
+    assert (sites_dir / "_d" / "santosplumbing.ph").exists() is (change == "connect")
+
+
+def test_a_failed_publish_does_not_stop_the_hourly_domain_check(client, published_site, settings, db, monkeypatch):
+    headers = _owner(client, published_site)
+    domain = _verified_domain(client, headers)
+    client.put(f"/api/v1/customer/domains/{domain['id']}/website", headers=headers, json={"serve_website": True})
+    other = Business(name="Rival Plumbing", slug="rival-plumbing", dedupe_key="rival-plumbing",
+                     email="rival.plumbing@gmail.com")
+    db.add(other)
+    db.flush()
+    db.add(CustomDomain(business_id=other.id, domain="rivalplumbing.ph", verification_token="t" * 32,
+                        status="verified"))
+    db.commit()
+    providers.dns.set("TXT", _txt(domain)["name"], [])  # both owners' records are gone
+    providers.email.outbox.clear()
+
+    def refuse(*_, **__):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(type(providers.storage), "publish", refuse)
+    db.expire_all()
+    stats = DomainService(db, settings).recheck(SYSTEM, now=datetime.now(UTC) + timedelta(days=2))
+    assert stats["checked"] == 2 and stats["failed"] == 2
+    assert {m.to for m in providers.email.outbox} == {"santos.plumbing@gmail.com", "rival.plumbing@gmail.com"}
+    db.expire_all()
+    assert not any(db.scalars(select(CustomDomain.serve_website)))
+    assert db.scalar(select(FactoryJob).where(FactoryJob.kind == JobKind.PUBLISH_WEBSITE)) is not None
