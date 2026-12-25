@@ -112,7 +112,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
           </Field>
         </div>
         {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
-        <SiteWaiting show={s.site_waiting} canSave />
+        <SiteWaiting site={s} canSave />
         <div><Button busy={busy} onClick={() => save(s)}>Save settings</Button></div>
       </div>
     </Card>

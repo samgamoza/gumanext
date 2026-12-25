@@ -33,10 +33,7 @@ class JobQueue:
     def enqueue(self, kind: JobKind, payload: dict[str, Any], *, dedupe_key: str | None = None,
                 priority: int = 100, max_attempts: int = 3) -> FactoryJob | None:
         """Add a job; returns None when an identical job (same dedupe_key) is already queued or running."""
-        if dedupe_key and self.db.scalar(
-            select(FactoryJob.id).where(FactoryJob.dedupe_key == dedupe_key,
-                                        FactoryJob.status.in_(ACTIVE_JOB_STATUSES))
-        ):
+        if dedupe_key and self.is_active(dedupe_key):
             return None
         job = FactoryJob(kind=kind, payload=payload, dedupe_key=dedupe_key, priority=priority,
                          max_attempts=max_attempts, run_after=_now())
@@ -46,6 +43,19 @@ class JobQueue:
         except IntegrityError:  # lost a race with a concurrent enqueue
             return None
         return job
+
+    def is_active(self, dedupe_key: str) -> bool:
+        """A job with this key is queued (also between two tries) or running."""
+        return self.db.scalar(select(FactoryJob.id).where(
+            FactoryJob.dedupe_key == dedupe_key, FactoryJob.status.in_(ACTIVE_JOB_STATUSES)).limit(1)) is not None
+
+    def withdraw(self, dedupe_key: str, reason: str) -> None:
+        """Nobody wants the waiting job with this key any more: end it without running it. The caller commits."""
+        self.db.execute(
+            update(FactoryJob)
+            .where(FactoryJob.dedupe_key == dedupe_key, FactoryJob.status == JobStatus.QUEUED)
+            .values(status=JobStatus.SUCCEEDED, result={"skipped": reason}, finished_at=_now())
+        )
 
     def claim(self, worker_id: str) -> FactoryJob | None:
         stmt = (

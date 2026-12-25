@@ -42,6 +42,32 @@ test.describe("staff console", () => {
     }
   });
 
+  test("editing a live site says whether visitors see it", async ({ staffPage: page, published }) => {
+    // The save and the publishing history are stood in for, so nothing changes.
+    let result = "failed";
+    await page.route("**/websites/*/content", async (route) => {
+      if (route.request().method() === "PUT") await route.fulfill({ json: await (await route.fetch({ method: "GET" })).json() });
+      else await route.continue();
+    });
+    await page.route("**/websites/*/deployments", async (route) => {
+      const history = await (await route.fetch()).json();
+      await route.fulfill({ json: [{ ...history[0], id: "last-try", status: result }, ...history] });
+    });
+    await page.getByRole("link", { name: "Websites", exact: true }).click();
+    await page.getByRole("link", { name: published.business_name, exact: true }).click();
+    const edit = async (text: string) => {
+      await page.getByLabel("Headline", { exact: true }).fill(text);
+      await page.getByRole("button", { name: "Save and update the live site" }).and(page.locator(":enabled")).click();
+    };
+    await edit("Seen later");
+    await expect(page.getByText(/^Hero saved, but the live site couldn't be updated/)).toBeVisible();
+    await expect(page.getByText("Hero saved and the live site updated.")).toHaveCount(0);
+    result = "succeeded";
+    await edit("Seen now");
+    await expect(page.getByText("Hero saved and the live site updated.")).toBeVisible();
+    await page.unrouteAll({ behavior: "wait" });
+  });
+
   test("a campaign's country picks its sources and shows its contact rules", async ({ staffPage: page }) => {
     await page.getByRole("link", { name: "Discovery", exact: true }).click();
     await page.getByRole("button", { name: "New campaign" }).click();

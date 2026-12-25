@@ -226,3 +226,35 @@ def test_business_email_lifecycle(client, published_site, db):
     client.delete(base, headers=headers)  # removing the domain removes its email from the mail server
     assert mail.accounts == {} and mail.forwards == {} and mail.domains == {}
     assert db.query(Mailbox).count() == 0 and db.query(MailDomain).count() == 0
+
+
+@pytest.mark.parametrize("change", ["connect", "disconnect", "remove", "downgrade", "recheck"])
+def test_a_domain_change_never_puts_back_a_site_that_was_taken_down(client, published_site, admin_headers, settings,
+                                                                    db, sites_dir, change):
+    headers = _owner(client, published_site)
+    domain = _verified_domain(client, headers)
+    base = f"/api/v1/customer/domains/{domain['id']}"
+    if change != "connect":
+        assert client.put(f"{base}/website", headers=headers, json={"serve_website": True}).status_code == 200
+    website = db.query(Website).one()
+    assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
+
+    db.expire_all()  # this session still has it as published
+
+    if change == "connect":
+        assert client.put(f"{base}/website", headers=headers, json={"serve_website": True}).status_code == 200
+    elif change == "disconnect":
+        assert client.put(f"{base}/website", headers=headers, json={"serve_website": False}).status_code == 200
+    elif change == "remove":
+        assert client.delete(base, headers=headers).status_code == 204
+    elif change == "downgrade":
+        response = client.post("/api/v1/customer/subscription", headers=headers, json={"plan": "free"})
+        assert response.status_code == 200
+    else:
+        providers.dns.set("TXT", _txt(domain)["name"], [])  # the verification record is gone
+        assert DomainService(db, settings).recheck(SYSTEM, now=datetime.now(UTC) + timedelta(days=2))["failed"] == 1
+
+    db.expire_all()
+    assert website.status != "published"
+    assert not (sites_dir / website.subdomain).exists()
+    assert not (sites_dir / "_d" / "santosplumbing.ph").exists()

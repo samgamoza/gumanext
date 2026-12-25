@@ -15,6 +15,7 @@ from app.services.draft_prep import DraftPrep
 from app.services.outbound_engine import OutboundEngine
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
+from app.workers.factory_worker import FactoryWorker
 
 START = "/api/v1/public/start"
 OWNER_EMAIL = "reyes.bakery@gmail.com"
@@ -136,6 +137,35 @@ def test_claiming_with_the_email_on_record_publishes_at_claim(client, draft, eng
     assert db.get(Business, draft["business_id"]).phone == "639180001111"  # owner's answer applied at transfer
     assert ProspectService(db).for_business(draft["business_id"]).stage.value == "claimed"
     assert client.get(f"{START}/{token}").json()["status"] == "claimed"
+
+
+@pytest.mark.parametrize("taken_down", [False, True])
+def test_a_draft_that_cannot_go_live_at_claim_goes_live_later_unless_it_is_taken_down(
+        client, draft, engine_settings, db, admin_headers, session_factory, monkeypatch, taken_down):
+    def refuse(*_, **__):
+        raise PermissionError("in use")
+
+    token = emailed_token(db, engine_settings)
+    client.post(f"{START}/{token}/claim", json={"claimant_name": "Ana Reyes", "claimant_email": OWNER_EMAIL})
+    verify = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
+    with monkeypatch.context() as broken:
+        broken.setattr(type(providers.storage), "publish", refuse)
+        verified = client.post("/api/v1/claims/verify", json={"token": verify, "password": "OwnerPass!2026"})
+    assert verified.status_code == 200, verified.text
+    db.expire_all()
+    website = db.get(Website, draft["website_id"])
+    assert website.is_claimed and website.status is WebsiteStatus.BLUEPRINT_READY
+
+    if taken_down:
+        assert client.post(f"/api/v1/websites/{website.id}/unpublish", headers=admin_headers).status_code == 200
+        owner = {"Authorization": f"Bearer {verified.json()['tokens']['access_token']}"}
+        saved = client.put("/api/v1/customer/profile", headers=owner, json={"address": "12 Mabini Street"})
+        assert saved.json()["website"]["status"] == "blueprint_ready"  # a save must not reopen the way to going live
+    worker = FactoryWorker(session_factory, engine_settings, worker_id="test")
+    while worker.process_one():
+        pass
+    db.expire_all()
+    assert website.status is (WebsiteStatus.BLUEPRINT_READY if taken_down else WebsiteStatus.PUBLISHED)
 
 
 @pytest.mark.parametrize("extra", [{}, {"claimant_phone": "0917 555 0199"}],

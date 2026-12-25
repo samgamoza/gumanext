@@ -26,6 +26,7 @@ from app.models import Deployment, Website
 from app.repositories.repositories import WebsiteRepository
 from app.services.asset_service import AssetService, extension_for
 from app.services.domain_service import DomainService
+from app.services.entitlements import republish_key
 from app.services.job_queue import JobQueue
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
@@ -136,6 +137,8 @@ class PublishingService:
     def unpublish(self, website: Website, actor: Actor) -> None:
         providers.storage.unpublish(website.subdomain)
         website.status = WebsiteStatus.UNPUBLISHED
+        # The status alone won't stop a waiting retry: the owner's next save makes this a draft again.
+        JobQueue(self.db).withdraw(republish_key(website), "website is no longer live")
         record_event(self.db, EventType.WEBSITE_UNPUBLISHED, "website", website.id)
         audit(self.db, actor, AuditAction.WEBSITE_UNPUBLISHED, "website", website.id)
         self.db.flush()

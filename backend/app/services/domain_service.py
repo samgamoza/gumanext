@@ -23,6 +23,7 @@ from app.domains.presence.domains import (
     website_records,
 )
 from app.domains.presence.enums import DomainStatus
+from app.domains.website_factory.enums import WebsiteStatus
 from app.models import Business, CustomDomain, Website
 from app.services.dns_resolver import DnsError
 from app.services.entitlements import plan_for_business, queue_republish, require_feature
@@ -203,7 +204,7 @@ class DomainService:
     def _republish(self, website: Website, actor: Actor) -> None:
         from app.services.publishing_service import PublishingService  # local import: avoids a cycle
 
-        if website.published_at:
+        if website.status == WebsiteStatus.PUBLISHED:  # `published_at` stays set on a site staff took down
             PublishingService(self.db, self.settings).publish(website, actor, force=True)
 
     def _notify_failed(self, row: CustomDomain) -> None:

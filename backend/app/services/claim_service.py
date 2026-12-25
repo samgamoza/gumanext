@@ -43,6 +43,7 @@ from app.repositories.repositories import (
 )
 from app.schemas.claim import ClaimStart, ClaimVerify
 from app.services.auth_service import issue_tokens
+from app.services.entitlements import queue_republish
 from app.services.notifications import EmailMessage
 from app.services.prospect_service import ProspectService
 from app.services.providers import providers
@@ -317,11 +318,12 @@ class ClaimService:
             website.is_claimed = True
             if website.status in PUBLISH_AT_CLAIM_STATES:
                 # A private draft goes live now (publish at claim); a live site is rebuilt without the claim
-                # banner. A failure must not undo the claim: the site can be published again from the admin.
+                # banner. A failure must not undo the claim: the workers try again.
                 try:  # (publish records a failed deployment itself)
                     PublishingService(self.db, self.settings).publish(website, actor, force=True)
                 except Exception:
                     logger.exception("publish at claim failed for %s", website.subdomain)
+                    queue_republish(self.db, website, at_claim=website.status != WebsiteStatus.PUBLISHED)
         self.db.commit()
 
     def _switch_on_assistant(self, business, website: Website | None) -> None:

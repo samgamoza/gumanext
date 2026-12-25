@@ -27,6 +27,7 @@ from app.domains.website_factory.enums import WebsiteStatus
 from app.domains.website_factory.jobs import HEARTBEAT_SECONDS, JobKind
 from app.models import Business, DomainEvent, FactoryJob, Website
 from app.schemas.website import RegenerateWebsiteRequest
+from app.services.claim_service import PUBLISH_AT_CLAIM_STATES
 from app.services.job_queue import JobQueue
 from app.services.publishing_service import PublishingService
 from app.services.site_pipeline import SitePipeline
@@ -66,6 +67,8 @@ def _publish(db: Session, settings: Settings, payload: dict[str, Any]) -> dict[s
         return {"skipped": "website deleted"}
     if payload.get("only_if_live") and website.status != WebsiteStatus.PUBLISHED:
         return {"skipped": "website is no longer live"}
+    if payload.get("at_claim") and website.status not in PUBLISH_AT_CLAIM_STATES:
+        return {"skipped": "website was taken down"}
     deployment = PublishingService(db, settings).publish(website, SYSTEM, force=payload.get("force", False))
     db.commit()
     return {"website_id": str(website.id), "version": deployment.version}

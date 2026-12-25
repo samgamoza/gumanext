@@ -57,7 +57,7 @@ from app.services.booking_service import BookingService
 from app.services.chatbot_service import ChatbotService
 from app.services.crm_service import CrmService
 from app.services.customer_service import CustomerService
-from app.services.entitlements import plan_for_business, require_feature, site_live, site_waiting
+from app.services.entitlements import plan_for_business, require_feature, site_live, site_retrying, site_waiting
 from app.services.follow_up_service import FollowUpService
 from app.services.insights_service import InsightsService
 from app.services.message_preferences import MessagePreferences
@@ -182,7 +182,8 @@ def contact_messages(contact_id: uuid.UUID, body: MessagePreferenceUpdate, user:
 def _with_site(db: DbSession, schema: type, row: Any) -> Any:
     """An owner's settings, and whether their live website shows them yet."""
     return schema.model_validate(row).model_copy(update={
-        "site_waiting": site_waiting(db, row.business_id), "site_live": site_live(db, row.business_id)})
+        "site_waiting": site_waiting(db, row.business_id), "site_retrying": site_retrying(db, row.business_id),
+        "site_live": site_live(db, row.business_id)})
 
 
 @router.get("/booking/settings", response_model=BookingSettingsRead)
