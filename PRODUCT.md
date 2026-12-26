@@ -53,11 +53,11 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
   setting, `PUBLIC_SITE_DOMAIN` / `NEXT_PUBLIC_SITE_DOMAIN`.
 - The brand is GumaNext (confirmed 2026-12-20), for owners, the staff console and internal names alike. The
   owner-facing name lives in one place: `backend/app/core/brand.py` and `frontend/src/lib/brand.ts`.
-- Prices are shown in US dollars to businesses abroad. **Owners abroad can't pay yet in their own currency:** PayMongo,
+- Prices are shown in US dollars on the landing page and to businesses abroad; Philippine businesses already on record
+  see pesos. **Owners abroad can't pay yet in their own currency:** PayMongo,
   which charges in pesos, is the only payment company connected.
-- The app still treats the Philippines as home: it is the default country, currency, calling code and time zone. So the
-  landing page shows peso prices until an admin changes the default currency, and forms ask for a phone number with its
-  country code. The privacy page names only Philippine law and needs the lawyer.
+- The app still treats the Philippines as home: it is the default country, calling code and time zone. So forms ask
+  for a phone number with its country code. The privacy page names only Philippine law and needs the lawyer.
 - `/get-started` asks for the country and offers the ones in `backend/app/domains/geo/countries.py` except the
   Philippines: the EU and EEA, Switzerland, the United Kingdom, the United States, Canada, Australia and New Zealand.
   A request from the Philippines is refused. Philippine businesses already on record are unaffected.

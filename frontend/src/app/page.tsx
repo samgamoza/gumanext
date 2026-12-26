@@ -10,7 +10,7 @@ import { BrandLogo } from "@/components/logo";
 import { Gateway } from "@/components/scenes";
 import { StepScene } from "@/components/step-scenes";
 import { cx } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, money } from "@/lib/api";
 import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 import { useFreeHelper } from "@/lib/free-helper";
 import type { Plan } from "@/lib/types";
@@ -232,10 +232,6 @@ function ChatPane({ helper }: { helper: boolean }) {
   );
 }
 
-function money(cents: number, currency: string) {
-  return new Intl.NumberFormat("en-PH", { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);
-}
-
 export default function Home() {
   const helper = useFreeHelper(); // whether a claimed free site really gets the assistant: gates what we promise
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -353,7 +349,7 @@ export default function Home() {
                   );
                 })}
               </ul>
-              <p className="mt-6 max-w-2xl leading-relaxed text-stone-700 lg:text-lg lg:leading-relaxed">Everyone starts on Free. Once you&apos;ve claimed your website, you can move to a paid plan from your account.</p>
+              <p className="mt-6 max-w-2xl leading-relaxed text-stone-700 lg:text-lg lg:leading-relaxed">Everyone starts on Free. Once you&apos;ve claimed your website, you can move to a paid plan from your account.{plans.some((p) => p.currency === "USD") && " Prices are in US dollars."}</p>
             </>
           )}
           </div>

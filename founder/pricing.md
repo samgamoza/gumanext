@@ -120,7 +120,7 @@ Type the answers into [price-interviews.csv](price-interviews.csv), one row per 
 | **One Business plan with AI chat** | **Done, 21 Dec.** |
 | **The two new monthly prices** | **Done, 21 Dec.** Change them any time in Settings. |
 
-**Show pesos to Philippine owners.** Every Philippine competitor above lists peso prices, and your owners pay in pesos. **Done, 21 Dec:** the public page shows pesos, and businesses abroad see dollars. Fixed peso prices also mean an owner's bill doesn't change with the exchange rate.
+**Show pesos to Philippine owners.** Every Philippine competitor above lists peso prices, and your owners pay in pesos. **Done, 21 Dec:** the public page shows pesos, and businesses abroad see dollars. (Since 27 December the public page shows dollars; Philippine owners already on record still see pesos.) Fixed peso prices also mean an owner's bill doesn't change with the exchange rate.
 
 ## Where the numbers come from
 

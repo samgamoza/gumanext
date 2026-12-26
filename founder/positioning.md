@@ -57,7 +57,7 @@ Add a row only when the feature is built.
 
 | Place | State on 26 December 2026 |
 |---|---|
-| Landing page, page description | Rewritten for owners abroad on 26 December. The sample pictures still show Philippine towns and phone numbers, and prices show in pesos until an admin changes the default currency |
+| Landing page, page description | Rewritten for owners abroad on 26 December. The sample pictures still show Philippine towns and phone numbers. Prices show in US dollars since 27 December |
 | Business plan description | Rewritten for this version |
 | GumaChat on the landing page | Speaks English first, and no longer says GumaNext is starting in the Philippines |
 | Billing page, claim form | GCash, Maya, DTI and SEC removed on 26 December |

@@ -653,6 +653,7 @@ export interface BillingSettings {
   currencies: { code: string; name: string; symbol: string; enabled: boolean }[];
   default_currency: string;
   /** For businesses outside the Philippines whose campaign has no currency of its own. */
+  home_currency: string;
   abroad_currency: string;
   pesos_per_usd: number;
   plans: { code: string; name: string; prices: Record<string, number> }[];

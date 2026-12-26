@@ -9,13 +9,13 @@ from app.domains.chatbot.knowledge import KnowledgeItem
 from app.domains.sales import gumachat
 
 PLANS = [
-    {"code": "free", "name": "Free", "price_monthly_cents": 0, "currency": "PHP",
+    {"code": "free", "name": "Free", "price_monthly_cents": 0, "currency": "USD",
      "description": "Your website on a free GumaNext address, with an AI chat assistant for your visitors "
                     "(a monthly allowance)."},
-    {"code": "professional", "name": "Professional", "price_monthly_cents": 64900, "currency": "PHP",
+    {"code": "professional", "name": "Professional", "price_monthly_cents": 1000, "currency": "USD",
      "description": "Use your own domain and business email, see how many people visit your site, and get ready-made "
                     "posts, text for your Google listing and a plan for showing up in local searches."},
-    {"code": "business", "name": "Business", "price_monthly_cents": 184900, "currency": "PHP",
+    {"code": "business", "name": "Business", "price_monthly_cents": 2900, "currency": "USD",
      "description": "For when customers want to book and you can't always reply: bookings, a customer list, "
                     "automatic follow-ups, and a website assistant with no monthly limit."},
 ]

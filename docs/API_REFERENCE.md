@@ -298,8 +298,9 @@ site) and `/public/outreach/unsubscribe/{token}`. The SMS gateway forwards repli
 the do-not-contact list (kind `phone`).
 
 **Currencies.** Plans are priced in pesos and in dollars (admin **Settings**). A business sees, first match wins:
-the currency its paid plan already uses, the currency of the campaign that found it (while that is turned on), US
-dollars outside the Philippines, the default (pesos). A dollar price is charged through PayMongo as its value in pesos at the saved rate; the payment keeps both.
+the currency its paid plan already uses, the currency of the campaign that found it (while that is turned on), pesos in
+the Philippines and US dollars elsewhere (while those are turned on), the default. The public site and revenue totals use
+the default: US dollars unless an admin changes it. A dollar price is charged through PayMongo as its value in pesos at the saved rate; the payment keeps both.
 The rate is entered by an admin and never updates by itself.
 
 **Payments.** `GET /customer/billing` (owner): plan in force, the checkout waiting to be paid, and paid receipts.
