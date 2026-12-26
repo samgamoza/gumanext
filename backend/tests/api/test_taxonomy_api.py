@@ -91,7 +91,7 @@ def test_browsing_opens_one_level_at_a_time(client, taxonomy):
 def test_a_requested_site_follows_the_category_the_owner_chose(client, taxonomy, db, session_factory, settings):
     run = analyze(client, "panaderya, cakes and pandesal")
     response = client.post(f"{API}/public/site-requests", json={
-        "business_name": "Panaderia ni Aling Rosa", "category_key": "bakery", "city": "Marikina",
+        "business_name": "Panaderia ni Aling Rosa", "category_key": "bakery", "country": "US", "city": "Daly City",
         "owner_name": "Rosa Cruz", "owner_email": "rosa.cruz@gmail.com", "classification_run_id": run["run_id"],
         "description": "panaderya, cakes and pandesal",
         "offerings": [{"name": "Pandesal", "kind": "product"}, {"name": "Cakes", "kind": "product"}]})
@@ -116,11 +116,12 @@ def test_a_requested_site_follows_the_category_the_owner_chose(client, taxonomy,
 
 def test_an_old_client_sending_an_industry_still_works(client, taxonomy):
     response = client.post(f"{API}/public/site-requests", json={
-        "business_name": "Old Form Plumbing", "industry": "plumbing", "city": "Pasig", "owner_name": "Ben Dela",
-        "owner_email": "ben.dela@gmail.com"})
+        "business_name": "Old Form Plumbing", "industry": "plumbing", "country": "US", "city": "Daly City",
+        "owner_name": "Ben Dela", "owner_email": "ben.dela@gmail.com"})
     assert response.status_code == 202
     missing = client.post(f"{API}/public/site-requests", json={
-        "business_name": "No Type", "city": "Pasig", "owner_name": "Ben Dela", "owner_email": "ben2@gmail.com"})
+        "business_name": "No Type", "country": "US", "city": "Daly City", "owner_name": "Ben Dela",
+        "owner_email": "ben2@gmail.com"})
     assert missing.status_code == 422
 
 
@@ -199,8 +200,9 @@ def test_admin_page_plans_are_validated(client, taxonomy, admin_headers):
 def test_overview_and_feedback_review(client, taxonomy, admin_headers, operator_headers):
     run = analyze(client, "cake shop")
     client.post(f"{API}/public/site-requests", json={
-        "business_name": "Cake Corner", "category_key": "cafe", "city": "Pasig", "owner_name": "Ana Lim",
-        "owner_email": "ana.lim@gmail.com", "classification_run_id": run["run_id"], "description": "cake shop"})
+        "business_name": "Cake Corner", "category_key": "cafe", "country": "US", "city": "Daly City",
+        "owner_name": "Ana Lim", "owner_email": "ana.lim@gmail.com", "classification_run_id": run["run_id"],
+        "description": "cake shop"})
     overview = client.get(f"{API}/admin/taxonomy/overview", headers=operator_headers).json()
     assert overview["categories"] == overview["active_categories"] > 100
     assert overview["feedback"] == {"seller_corrected": 1} and overview["unreviewed_feedback"] == 1

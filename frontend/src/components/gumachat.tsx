@@ -9,15 +9,15 @@ import { BRAND } from "@/lib/brand";
 import type { GumaChatReply } from "@/lib/types";
 
 /**
- * GumaChat on the home page: an AI that answers business owners from our own facts and plan prices, in English or
- * Taglish, and passes them to a person when they ask. The conversation lives only in this page: the last few turns go
+ * GumaChat on the home page: an AI that answers business owners from our own facts and plan prices, and passes them to
+ * a person when they ask. It offers English; someone who writes in Tagalog is still answered in Taglish. The conversation lives only in this page: the last few turns go
  * along with each question, and nothing is stored (backend: services/gumachat_service.py).
  */
 
 interface Turn { role: "user" | "assistant"; text: string; action?: GumaChatReply["action"] }
 
-const HELLO: Turn = { role: "assistant", text: `Hi! I'm GumaChat, ${BRAND}'s AI assistant. Ask me anything about the free website or our plans, in English or Tagalog.` };
-const SUGGESTIONS = ["Is it really free?", "Magkano po ang plans?", "How do I get a website?"];
+const HELLO: Turn = { role: "assistant", text: `Hi! I'm GumaChat, ${BRAND}'s AI assistant. Ask me about the free website, our plans, or how to claim yours.` };
+const SUGGESTIONS = ["Is it really free?", "How much are the plans?", "How do I get a website?"];
 const HISTORY = 6; // the most the server takes
 
 export function GumaChat() {

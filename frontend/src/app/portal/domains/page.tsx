@@ -143,7 +143,7 @@ function Domains() {
       <div className="grid gap-6">
         <Card title="Connect a domain">
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/customer/domains", { body: { domain: name } }); setName(""); }); }}>
-            <Field label="Your domain"><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="yourbusiness.ph" className="w-72" /></Field>
+            <Field label="Your domain"><Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="yourbusiness.com" className="w-72" /></Field>
             <Button type="submit">Connect</Button>
           </form>
           <p className="mt-3 text-xs text-stone-500">Don&apos;t have one yet? Buy it from any domain registrar, then connect it here.</p>

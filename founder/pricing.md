@@ -1,5 +1,7 @@
 # GumaNext pricing proposal
 
+> **Market changed on 26 December 2026: GumaNext launches worldwide, not in the Philippines** ([strategy-v3](strategy-v3.md#where-gumanext-sells)). The dollar prices are the ones that matter now. The comparison with Philippine competitors and the peso advice below are history.
+
 21 December 2026. **Applied in the app the same day:** the new monthly prices, one Business plan, Voice AI hidden, pesos for Philippine owners. Still to build: yearly payment and usage limits. Peso amounts use ₱64.15 to the dollar. "Today" below means before these changes.
 
 ## The proposal

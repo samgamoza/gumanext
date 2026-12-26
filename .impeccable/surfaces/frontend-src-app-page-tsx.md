@@ -8,7 +8,8 @@ related_targets: ["frontend/src/components/scenes.tsx", "frontend/src/components
 # Surface brief: public landing page
 
 Scope: `frontend/src/app/page.tsx` (redesign "Gateway"; replaces "Capiz"). Mode: Persuade.
-Audience: a Philippine small-business owner on a phone, arriving from a text or email saying their site is ready.
+Audience: a small-business owner outside the Philippines, arriving from an email saying their site is ready (changed
+26 December 2026; the sample pictures are still Philippine).
 Job: believe it is real and free, find their site, claim it. Second action: request a site (`/get-started`).
 Proof: three sample sites made by the real builder (labelled samples). No testimonials, logos or figures.
 Constraints: keep the address lookup, `/get-started`, `/login`, live plan prices. Original artwork only. Dark blue, no

@@ -31,7 +31,7 @@ from app.schemas.analytics import PrivateLinkSent, PublicSiteInfo, SiteEventIn
 from app.schemas.claim import ClaimStarted, RemovalRequest
 from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Reschedule, Slot
 from app.schemas.gumachat import GumaChatAction, GumaChatIn, GumaChatOut
-from app.schemas.site_request import SiteRequest, SiteRequestAccepted
+from app.schemas.site_request import REQUESTABLE_COUNTRIES, RequestCountry, SiteRequest, SiteRequestAccepted
 from app.schemas.start import AssistantIn, AssistantOut, StartClaim, StartDetailsUpdate, StartInfo
 from app.services.analytics_service import AnalyticsService
 from app.services.booking_service import BookingService
@@ -270,6 +270,12 @@ def removal_request(subdomain: str, body: RemovalRequest, request: Request, db: 
 
 
 # --- Self-serve onboarding: an owner asks for a website -------------------------------------------
+@router.get("/countries", response_model=list[RequestCountry], summary="Countries an owner can ask for a website in")
+def request_countries() -> list[RequestCountry]:
+    return [RequestCountry(code=c.code, name=c.name)
+            for c in sorted(REQUESTABLE_COUNTRIES.values(), key=lambda c: c.name)]
+
+
 @router.post("/site-requests", response_model=SiteRequestAccepted, status_code=status.HTTP_202_ACCEPTED,
              summary="Ask for a website (emails a private claim link to the owner)")
 def site_request(body: SiteRequest, request: Request, db: DbSession, settings: AppSettings) -> SiteRequestAccepted:

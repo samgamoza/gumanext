@@ -19,9 +19,9 @@ OWNER_EMAIL = "nena.cruz@gmail.com"
 
 
 def request_body(**overrides) -> dict:
-    return {"business_name": "Aling Nena's Bakery", "industry": "restaurant", "city": "Marikina",
-            "province": "Metro Manila", "owner_name": "Nena Cruz", "owner_email": OWNER_EMAIL,
-            "owner_phone": "0917 555 0300", "services": ["Pandesal", "Ensaymada", "Custom cakes"], **overrides}
+    return {"business_name": "Aling Nena's Bakery", "industry": "restaurant", "country": "US",
+            "city": "Daly City", "province": "California", "owner_name": "Nena Cruz", "owner_email": OWNER_EMAIL,
+            "owner_phone": "(650) 555-0300", "services": ["Pandesal", "Ensaymada", "Custom cakes"], **overrides}
 
 
 @pytest.fixture
@@ -80,6 +80,45 @@ def test_a_known_business_is_not_duplicated_and_the_answer_does_not_reveal_it(cl
     sent = providers.email.outbox[-1]
     assert sent.to == "someone.else@example.com" and sent.subject.startswith("About your website request")
     assert "/start/" not in sent.text  # never hand another person the private draft
+
+
+def test_a_request_from_abroad_is_saved_under_its_own_country(client, db, worker):
+    client.post(REQUESTS, json=request_body(
+        business_name="Main Street Bakery", country="us", city="Birmingham", province="Alabama",
+        owner_phone="(205) 555-0123"))
+    worker.drain()
+    business = db.scalar(select(Business))
+    assert business.country == "US" and business.phone == "12055550123"  # read as an American number
+
+    started = client.post(f"{START}/{emailed_start_token()}/claim",
+                          json={"claimant_name": "Nena Cruz", "claimant_email": OWNER_EMAIL})
+    assert started.status_code == 201, started.text
+    verify = re.search(r"token=([\w-]+)", providers.email.outbox[-1].text).group(1)
+    client.post("/api/v1/claims/verify", json={"token": verify, "password": "OwnerPass!2026"})
+    db.expire_all()
+    assert db.scalar(select(Website)).status is WebsiteStatus.PUBLISHED
+
+
+def test_the_same_name_and_town_in_another_country_is_another_business(client, db, worker):
+    for country in ("US", "GB"):
+        client.post(REQUESTS, json=request_body(business_name="Main Street Bakery", city="Birmingham", province=None,
+                                                owner_phone=None, country=country))
+    worker.drain()
+    assert set(db.scalars(select(Business.country))) == {"US", "GB"}
+    assert [m.subject for m in providers.email.outbox] == ["Your website is ready, Main Street Bakery"] * 2
+
+
+def test_the_country_must_be_given_and_be_one_on_the_list(client, db):
+    listed = client.get("/api/v1/public/countries").json()
+    assert {"code": "US", "name": "United States"} in listed
+    assert [c["name"] for c in listed] == sorted(c["name"] for c in listed)
+    assert "PH" not in {c["code"] for c in listed}  # not launched there
+    without = request_body()
+    del without["country"]
+    assert client.post(REQUESTS, json=without).status_code == 422  # never assumed
+    for country in ("ZZ", "PH", "ph"):
+        assert client.post(REQUESTS, json=request_body(country=country)).status_code == 422
+    assert db.scalar(select(func.count()).select_from(Business)) == 0
 
 
 def test_bad_requests_are_refused_without_creating_anything(client, db):

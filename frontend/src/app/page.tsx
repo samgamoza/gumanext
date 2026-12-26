@@ -21,8 +21,8 @@ const LIVE_BODY_WITH_HELPER = `${LIVE_BODY} Its assistant starts answering visit
 
 const STOPS = [
   { key: "built", title: "Built", body: "We put your site together from your public listing: your name, what you offer, your town and how to reach you." },
-  { key: "shown", title: "Shown to you", body: "You get a private link by text or email. Only someone with that link can see the site." },
-  { key: "claimed", title: "Claimed", body: "You check the details, fix anything that's wrong, and confirm it's you with a code sent to your phone or email." },
+  { key: "shown", title: "Shown to you", body: "You get a private link by email or text. Only someone with that link can see the site." },
+  { key: "claimed", title: "Claimed", body: "You check the details, fix anything that's wrong, and confirm it's you by email or with a code sent to your phone." },
   { key: "live", title: "Live", body: LIVE_BODY },
 ] as const;
 
@@ -32,13 +32,14 @@ function questions(helper: boolean) {
   { q: "Is it really free?", a: helper
     ? "Yes. Claiming your website is free, and so is keeping it. It comes with an assistant that answers your visitors, up to a monthly allowance of conversations. Bookings, automatic follow-ups and your own domain are paid plans you can choose later, or never."
     : "Yes. Claiming your website is free, and so is keeping it. Bookings, automatic follow-ups and your own domain are paid plans you can choose later, or never." },
+  { q: "What's the catch?", a: `There isn't one. ${BRAND} earns money when owners choose a paid plan, and you never have to. We don't ask for card or bank details to claim a website.` },
   { q: "What can I add later?", a: "Bookings, a customer list, automatic follow-ups, and an assistant with no monthly limit. Your free website stays yours if you never add anything." },
   { q: "What does the AI assistant do?", a: helper
     ? "It answers visitors' questions on your website, day and night, using only the details you confirmed and any answers you add. When it doesn't know, it says so and asks for a phone number or email, which it passes on to you. It tells visitors it is an automated assistant, and you can switch it off at any time."
     : "It answers visitors' questions on your website using only the details you confirmed and any answers you add. When it doesn't know, it says so and asks for a phone number or email, which it passes on to you. You can turn it on from your account once you've claimed your website." },
   { q: "Who can see it before I claim it?", a: "If we sent you a private link, only people with that link can see your preview. It goes online only when you claim it." },
   { q: "The details are wrong. Can I change them?", a: "Yes. You can correct your name, services, hours and contact details before you claim, and edit anything afterwards from your phone." },
-  { q: "What if I'm not interested?", a: "You don't need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you." },
+  { q: "What if I'm not interested?", a: "You don't need to do anything. To stop our messages, use the unsubscribe link at the bottom of any email we sent you, or reply STOP to a text." },
   ];
 }
 
@@ -47,8 +48,8 @@ function questions(helper: boolean) {
 function problems(helper: boolean): { plan: string; items: { icon: IconName; when: string; help: string }[] }[] {
   return [
     { plan: helper ? "Free, up to a monthly allowance" : "Free, once you turn it on", items: [
-      { icon: "chat", when: "\u201cOpen po ba kayo?\u201d Again and again.", help: "Your site's assistant answers from the details you confirmed." },
-      { icon: "note", when: "An order comes in while your hands are full.", help: "The assistant takes their name and number for you." },
+      { icon: "chat", when: "\u201cAre you open today?\u201d Again and again.", help: "Your site's assistant answers from the details you confirmed." },
+      { icon: "note", when: "Someone asks about a job while your hands are full.", help: "The assistant takes their name and number for you." },
     ] },
     { plan: "With the Business plan", items: [
       { icon: "calendar", when: "Customers want to book after you close.", help: "Your website takes the booking." },
@@ -149,9 +150,9 @@ function FindForm({ onAddress }: { onAddress: (slug: string) => void }) {
 }
 
 const SAMPLES = [
-  { slug: "kusina-ni-aling-rosa", name: "Kusina ni Aling Rosa", what: "A carinderia in San Fernando, Pampanga" },
-  { slug: "dela-cruz-auto-repair", name: "Dela Cruz Auto Repair", what: "A repair shop" },
+  { slug: "dela-cruz-auto-repair", name: "Dela Cruz Auto Repair", what: "A car repair shop" },
   { slug: "sunrise-dental-care", name: "Sunrise Dental Care", what: "A dental clinic" },
+  { slug: "kusina-ni-aling-rosa", name: "Kusina ni Aling Rosa", what: "A family restaurant" },
 ];
 
 /** One sample at a time, large: the phone page on a phone, the wide one elsewhere. The names under it change it. */
@@ -187,7 +188,7 @@ function Samples() {
   );
 }
 
-const ASKS = ["Are you open on Sunday?", "What do you serve?", "Can I order 20 packed lunches for tomorrow?"];
+const ASKS = ["Are you open on Sunday?", "What do you repair?", "Can you fix my car by 5pm today?"];
 
 /** The owner's switch and the visitor's chat in one pane: change the hours and the answer changes. */
 function ChatPane({ helper }: { helper: boolean }) {
@@ -201,8 +202,8 @@ function ChatPane({ helper }: { helper: boolean }) {
     return () => clearTimeout(done);
   }, [typing, asked, sunday]);
   const answer = [
-    sunday ? "Yes, we're open every day, Sunday too, from 6am to 8pm." : "We're closed on Sunday. We're open Monday to Saturday, 6am to 8pm.",
-    "Home-cooked food for dine-in and takeout, and we cater too.",
+    sunday ? "Yes, we're open every day, Sunday too, from 8am to 6pm." : "We're closed on Sunday. We're open Monday to Saturday, 8am to 6pm.",
+    "Cars and vans. We do oil changes, brakes, tires and engine repairs.",
     "I'm not sure about that. Leave your name and phone or email and we'll get back to you.",
   ][asked];
   return (
@@ -259,23 +260,23 @@ export default function Home() {
           <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,rgb(4_20_60/0.62)_0_3.5rem,rgb(4_20_60/0.2)_8rem,rgb(4_20_60/0.56)_26svh,rgb(4_20_60/0.86)_42svh)] lg:bg-[linear-gradient(180deg,rgb(4_20_60/0.62)_0_3.75rem,transparent_11rem),linear-gradient(90deg,rgb(4_20_60/0.84)_0_28%,rgb(4_20_60/0.7)_51%,transparent_65%)]" />
           <div id="find" className="relative mx-auto flex w-full max-w-[90rem] flex-1 scroll-mt-20 flex-col justify-end px-5 pb-12 pt-[26svh] lg:justify-center lg:px-8 lg:pb-16 lg:pt-32">
             <h1 className={cx(h1, "gw-arrive max-w-[13ch]")}>
-              Your business website is already built. Claim it free.
+              We made a website for your business. Claim it free.
             </h1>
             <p style={nth(1)} className="gw-arrive mb-9 mt-7 max-w-[34rem] text-lg leading-relaxed text-ube-100 lg:mb-10 lg:mt-8 lg:text-xl lg:leading-relaxed">
-              {helper ? "Get your business online for free with a website that answers customer questions." : "Get your business online for free."}{" "}
-              When you&apos;re ready, {BRAND} can help with bookings, follow-ups, and everyday tasks using AI.
+              {helper ? "Get your business online for free, with a website that answers customer questions." : "Get your business online for free."}{" "}
+              When you&apos;re ready, {BRAND} can also take bookings and follow up with customers for you.
             </p>
             <div style={nth(2)} className="gw-arrive"><FindForm onAddress={setAddress} /></div>
             <p className="mt-5 min-h-14 max-w-lg text-ube-100">{address
               ? <span className="font-semibold text-white [overflow-wrap:anywhere]">{address}.{SITE_DOMAIN}</span>
-              : <>Got a text or an email from us? The address is in it. No message?{" "}
+              : <>Got an email or a text from us? The address is in it. No message?{" "}
                 <Link href="/get-started" className="whitespace-nowrap font-semibold text-white underline underline-offset-4">Get a Free Website</Link></>}</p>
           </div>
         </section>
 
         <section id="samples" className="mx-auto max-w-[90rem] px-5 py-20 lg:px-8 lg:py-32">
           <h2 className={cx(h2, "max-w-4xl text-ube-900")}>A website that looks like your business</h2>
-          <p className={cx(lead, "mb-10 mt-5 text-stone-700 lg:mb-14 lg:mt-6")}>We look for businesses with no website, build each one a site from its own name, services and town, and tell the owner. We&apos;re starting in the Philippines. These three are samples.</p>
+          <p className={cx(lead, "mb-10 mt-5 text-stone-700 lg:mb-14 lg:mt-6")}>We look for businesses with no website and build each one a site from its own name, services and town. Then we tell the owner. These three are samples, not customers.</p>
           <Samples />
         </section>
 
@@ -283,7 +284,7 @@ export default function Home() {
         <section id="how-it-works" className="bg-night bg-[radial-gradient(60%_24rem_at_50%_100%,rgb(31_107_224/0.4),transparent)] py-20 text-white lg:py-32">
           <div className="mx-auto max-w-[90rem] px-5 lg:px-8">
             <h2 className={cx(h2, "max-w-4xl")}>Nothing goes live until you say so</h2>
-            <p className={cx(lead, "mt-5 text-ube-100 lg:mt-6")}>There are two ways in. We found your business in a public listing with no website, so we built one and sent you a private link. Or you ask us, and we email you the link.</p>
+            <p className={cx(lead, "mt-5 text-ube-100 lg:mt-6")}>If we found your business in a public listing with no website, we built one and sent you a private link. If you ask us for a website, we build it and email you the link.</p>
             <ol className="mt-12 grid gap-10 lg:mt-20 lg:grid-cols-4 lg:gap-x-8">
               {STOPS.map((s, i) => (
                 <li key={s.key} className="grid grid-cols-[7.5rem_1fr] items-center gap-x-5 lg:block">
@@ -405,7 +406,7 @@ export default function Home() {
           </nav>
           <div>
             <h2 className="font-semibold text-white">Not interested?</h2>
-            <p className="mt-3 leading-relaxed">You don&apos;t need to do anything. To stop our messages, reply STOP to a text, or use the unsubscribe link at the bottom of any email we sent you.</p>
+            <p className="mt-3 leading-relaxed">You don&apos;t need to do anything. To stop our messages, use the unsubscribe link at the bottom of any email we sent you, or reply STOP to a text.</p>
             <p className="mt-8 flex flex-wrap gap-x-6">
               {[["/privacy", "Privacy"], ["/terms", "Terms"], ["#top", "Back to top"]].map(([href, label]) => (
                 <a key={href} href={href} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline">{label}</a>

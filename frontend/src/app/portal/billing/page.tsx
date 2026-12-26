@@ -95,7 +95,7 @@ function Plans({ current, onChanged }: { current: string; onChanged: () => void 
           </div>
         ))}
       </div>
-      {pays && <p className="mt-4 text-xs text-stone-500">Paid plans are prepaid 30 days at a time by GCash, Maya or card. We email a renewal link before each period ends; nothing is charged automatically.</p>}
+      {pays && <p className="mt-4 text-xs text-stone-500">You pay for 30 days at a time. Before they end, we email you a link to renew. Nothing is charged automatically.</p>}
       {billing && billing.payments.length > 0 && (
         <div className="mt-5">
           <h3 className="mb-2 text-sm font-semibold">Payments</h3>
