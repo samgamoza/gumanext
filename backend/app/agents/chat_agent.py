@@ -61,11 +61,14 @@ class ChatAgent:
         self.json_mode = json_mode
 
     def answer(self, *, business: str, question: str, history: list[tuple[str, str]], knowledge: list[KnowledgeItem],
-               greeting: str, handoff: str, system_prompt: str = SYSTEM_PROMPT) -> ChatAnswer:
+               greeting: str, handoff: str, system_prompt: str = SYSTEM_PROMPT,
+               search: str | None = None) -> ChatAnswer:
+        """`search`: the words to look the answer up by, already chosen by the caller. Empty: nothing to find."""
         terms = tokenize(question)
         if not terms or set(terms) <= GREETINGS:
             return ChatAnswer(greeting, "greeting")
-        ranked = [(score, item) for score, item in bm25_rank(question, knowledge) if score >= MIN_RETRIEVAL_SCORE]
+        ranked = ([(score, item) for score, item in bm25_rank(question, knowledge) if score >= MIN_RETRIEVAL_SCORE]
+                  if search is None else bm25_rank(search, knowledge))
         if not ranked:
             return ChatAnswer(handoff, "handoff")
         top = [item for _, item in ranked[:TOP_K]]

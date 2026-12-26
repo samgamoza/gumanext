@@ -23,6 +23,7 @@ from app.core.config import Settings
 from app.core.exceptions import RateLimitedError
 from app.core.rate_limit import get_rate_limiter
 from app.domains.chatbot.guardrails import clean_message, extract_contact
+from app.domains.chatbot.knowledge import KnowledgeItem
 from app.domains.claims.assistant import wants_person
 from app.domains.sales import gumachat as facts
 from app.services import staff_alerts
@@ -65,7 +66,8 @@ class GumaChatService:
         known = {f.key: f for f in self._facts()}
         answer = self._agent().answer(
             business=facts.BRAND, question=question, history=history,
-            knowledge=facts.knowledge_for(question, list(known.values()), taglish),
+            knowledge=[KnowledgeItem(f.key, f.title, f.says.to(taglish)) for f in known.values()],
+            search=facts.search_words(question, list(known.values())),
             greeting=facts.GREETING.to(taglish), handoff=facts.UNKNOWN.to(taglish), system_prompt=facts.SYSTEM_PROMPT)
         if answer.strategy == "handoff" and reachable:  # not a question: they left their details without being asked
             return self._pass_on(text, history, contact, visitor, theirs)
