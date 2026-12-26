@@ -51,9 +51,9 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
 
 ## Brand Commitments
 
-- Name: GumaNext. Tagline: "The Next Step for Every Business". Logo cut from the supplied artwork
-  (`public/GumaNext_ The Next Step.png`) into `frontend/public/brand/gumanext-logo.png` (light surfaces),
-  `gumanext-logo-on-dark.png` and `gumanext-mark.png`. The artwork's indigo is recolored black; its gold stays.
+- Name: GumaNext. Tagline: "The Next Step for Every Business". Logo (blue and cyan, supplied
+  2026-12-26) cut from the artwork into `frontend/public/brand/gumanext-logo-on-dark.webp` and `gumanext-logo.webp`
+  (light surfaces, with darker letters). The artwork's own tagline, "AI Website & Business Automation", is left out.
 - Voice: plain, warm, concrete. "Ready", never "live", for a site that has not been claimed.
 
 ## Evidence on Hand
