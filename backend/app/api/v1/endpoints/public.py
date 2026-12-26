@@ -30,6 +30,7 @@ from app.repositories.repositories import WebsiteRepository
 from app.schemas.analytics import PrivateLinkSent, PublicSiteInfo, SiteEventIn
 from app.schemas.claim import ClaimStarted, RemovalRequest
 from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Reschedule, Slot
+from app.schemas.gumachat import GumaChatAction, GumaChatIn, GumaChatOut
 from app.schemas.site_request import SiteRequest, SiteRequestAccepted
 from app.schemas.start import AssistantIn, AssistantOut, StartClaim, StartDetailsUpdate, StartInfo
 from app.services.analytics_service import AnalyticsService
@@ -42,6 +43,7 @@ from app.services.customer_service import BillingService
 from app.services.dialer_outcomes import DialerOutcomes
 from app.services.dialers import vicidial_outcome
 from app.services.draft_prep import DraftPrep
+from app.services.gumachat_service import GumaChatService
 from app.services.message_preferences import MessagePreferences
 from app.services.outreach_service import OutreachService
 from app.services.payment_gateways import PaymentGatewayError
@@ -72,6 +74,16 @@ def public_features(settings: AppSettings) -> dict[str, bool]:
     """`free_ai_helper`: the website assistant is switched on at claim. Pages that say a free site answers its
     customers may only say it while this is true."""
     return {"free_ai_helper": settings.free_ai_helper_enabled}
+
+
+@router.post("/gumachat", response_model=GumaChatOut, summary="Ask GumaChat (AI) on the home page, or ask for a person")
+def gumachat(body: GumaChatIn, request: Request, db: DbSession, settings: AppSettings) -> GumaChatOut:
+    visitor = client_ip(request) or "unknown"
+    get_rate_limiter().check("gumachat", visitor, 60)
+    reply = GumaChatService(db, settings).ask(body.message, [(t.role, t.text) for t in body.history], visitor,
+                                              person=body.person)
+    action = GumaChatAction(label=reply.action[0], href=reply.action[1]) if reply.action else None
+    return GumaChatOut(reply=reply.reply, action=action, ask_contact=reply.ask_contact, passed_on=reply.passed_on)
 
 
 @router.get("/sites/{subdomain}", response_model=PublicSiteInfo, summary="Site info for the claim page")

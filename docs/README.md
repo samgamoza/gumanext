@@ -52,5 +52,6 @@ owners, and converts claimed sites into recurring SaaS customers.
 | Contact-form messages: emailed to the owner, listed as waiting, readable | ✅ every plan | `services/message_service.py`, portal **Customer Inquiries** and overview |
 | Lead management + CRM (contacts, timeline, pipeline, CSV) | ✅ Business+ | `services/crm_service.py`, portal **Customer Inquiries** |
 | Online booking (hours, services, slots, confirmations, cancel links) | ✅ Business+ | `domains/booking`, portal **Bookings**, site widget |
+| GumaChat on the home page (English and Taglish, plan prices, passes visitors to the team by email; nothing is stored) | ✅ | `domains/sales/gumachat.py`, `services/gumachat_service.py`, `components/gumachat.tsx` |
 | AI chatbot (knowledge base, grounded answers, hand-off, lead capture) | ✅ AI | `agents/chat_agent.py`, portal **Customer Assistant**, site widget |
 | Plan entitlements + live site sync on plan/setting changes | ✅ | `domains/billing/entitlements.py`, `services/entitlements.py` |

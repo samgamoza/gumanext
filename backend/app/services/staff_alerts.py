@@ -45,3 +45,21 @@ def claim_needs_review(db: Session, settings: Settings, claim: Claim) -> None:
             providers.email.send(EmailMessage(to=to, subject=subject, text=text))
         except Exception:  # one bad mailbox must not keep the others from hearing
             logger.exception("claim alert for %s to one recipient failed", claim.id)
+
+
+def visitor_wants_person(db: Session, settings: Settings, contact: dict[str, str],
+                         chat: list[tuple[str, str]]) -> bool:
+    """Someone on the home page asked GumaChat for a person. This email is the only record of it, so the caller is
+    told whether anyone got it."""
+    lines = "\n".join(f"{'Visitor' if role == 'user' else 'GumaChat'}: {text}" for role, text in chat)
+    details = "\n".join(f"{name.capitalize()}: {value}" for name, value in contact.items())
+    text = (f"Someone on the {BRAND} home page asked to talk to a person.\n\n{details}\n\n"
+            f"The end of their chat:\n\n{lines}\n\n{BRAND}")
+    sent = False
+    for to in recipients(db, settings):
+        try:
+            providers.email.send(EmailMessage(to=to, subject="A visitor wants to talk to a person", text=text))
+            sent = True
+        except Exception:  # one bad mailbox must not keep the others from hearing
+            logger.exception("home page visitor alert to one recipient failed")
+    return sent
