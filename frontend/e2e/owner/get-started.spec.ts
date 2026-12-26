@@ -1,4 +1,5 @@
 import { expect, test } from "../fixtures";
+import { API_URL } from "../support/stack";
 
 test("a business with no website asks for one, describing it in its own words", async ({ page, stranger: owner }) => {
   await page.goto("/get-started");
@@ -11,6 +12,7 @@ test("a business with no website asks for one, describing it in its own words", 
   await expect(page.getByText("Your website will have")).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove Cakes" })).toBeVisible(); // what they sell, in their words
 
+  await page.getByLabel("Country").selectOption("United States");
   await page.getByLabel("Town or city").fill("San Fernando");
   await page.getByLabel("Your name").fill(owner.name);
   await page.getByLabel("Your email").fill(owner.email);
@@ -43,9 +45,24 @@ test("an owner can search the list instead, in Filipino too", async ({ page }) =
 test("the form says so when no type of business was chosen", async ({ page }) => {
   await page.goto("/get-started");
   await page.getByLabel("Business name").fill("Nameless Shop");
-  await page.getByLabel("Town or city").fill("Pasig");
+  await page.getByLabel("Country").selectOption("United States");
+  await page.getByLabel("Town or city").fill("Daly City");
   await page.getByLabel("Your name").fill("Ana Lim");
   await page.getByLabel("Your email").fill("ana.lim@e2e.gumanext.dev");
   await page.getByRole("button", { name: "Build my website" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Tell us what your business does" })).toBeVisible();
+});
+
+test("the country must be chosen, and its list can be loaded again", async ({ page }) => {
+  await page.route(`${API_URL}/api/v1/public/countries`, (route) => route.fulfill({ status: 500, body: "{}" }));
+  await page.goto("/get-started");
+  await expect(page.getByText("We couldn't load the list of countries.")).toBeVisible();
+  await page.unrouteAll({ behavior: "wait" });
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  const country = page.getByLabel("Country");
+  await expect(country).toHaveValue(""); // never guessed
+  await country.selectOption("United Kingdom");
+  await expect(country).toHaveValue("GB");
+  await expect(country.getByRole("option", { name: "Philippines" })).toHaveCount(0); // not launched there
 });

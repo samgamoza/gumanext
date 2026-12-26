@@ -297,8 +297,8 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
 
           {method === "sms" ? (
             <FieldBlock label="Your mobile number"
-              hint={last4 ? `Use the number ending ${last4} and the website is yours as soon as you enter the code. Another number ${elsewhere}.` : `We text a 6-digit code to this number. ${reviewFirst}`}>
-              {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="tel" inputMode="tel" required autoComplete="tel" placeholder="0917 123 4567" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
+              hint={`Start with + and your country code. ${last4 ? `Use the number ending ${last4} and the website is yours as soon as you enter the code. Another number ${elsewhere}.` : `We text a 6-digit code to this number. ${reviewFirst}`}`}>
+              {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} type="tel" inputMode="tel" required autoComplete="tel" placeholder="+1 202 555 0123" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />}
             </FieldBlock>
           ) : (
             <FieldBlock label="Your email"
@@ -307,7 +307,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             </FieldBlock>
           )}
           {method === "business_identity" && (
-            <FieldBlock label="DTI or SEC registration number" hint="As printed on your certificate. We use it only to confirm the business is yours.">
+            <FieldBlock label="Business registration number" hint="As printed on your registration certificate. We use it only to confirm the business is yours.">
               {({ id, describedBy }) => <input id={id} aria-describedby={describedBy} className={input} required value={form.registration} onChange={(e) => setForm({ ...form, registration: e.target.value })} />}
             </FieldBlock>
           )}
@@ -327,7 +327,7 @@ export function ClaimForm({ storageKey, methods, maskedEmail, maskedPhone, willP
             {busy === "start" ? (method === "sms" ? "Sending your code…" : "Sending your link…") : "Continue"}
           </MainButton>
           <p className="text-sm leading-relaxed text-stone-600">
-            Claiming is free, and we never ask for bank, card or GCash details to claim. We use your number or email
+            Claiming is free, and we never ask for bank or card details to claim. We use your number or email
             only to confirm it&apos;s you and to sign you in.
           </p>
           <LegalLinks />

@@ -9,7 +9,7 @@ const unbounded = Unbounded({ subsets: ["latin"], variable: "--font-unbounded", 
 
 export const metadata: Metadata = {
   title: { default: `${BRAND}: ${TAGLINE}`, template: `%s · ${BRAND}` },
-  description: `${TAGLINE}. We already built your business a website: claim it free.`,
+  description: "Free websites for small businesses. We build yours from your public listing, you check it, and it goes online only when you claim it.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

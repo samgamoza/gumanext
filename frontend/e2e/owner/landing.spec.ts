@@ -4,7 +4,7 @@ import { API_URL } from "../support/stack";
 test.describe("landing page", () => {
   test("an owner finds their public website by its address", async ({ page, published }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /Your business website is already built/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /We made a website for your business/ })).toBeVisible();
 
     // Free sites come without the assistant by default, so nothing here may promise one.
     await expect(page.getByText(/^Get your business online for free\. When/)).toBeVisible();
@@ -70,7 +70,7 @@ test.describe("landing page", () => {
   test("the page still works when plan prices cannot be loaded", async ({ page }) => {
     await page.route(`${API_URL}/api/v1/billing/plans`, (route) => route.fulfill({ status: 500, body: "{}" }));
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /Your business website is already built/ })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /We made a website for your business/ })).toBeVisible();
     await expect(page.locator("#find").getByRole("button", { name: "Find my website" })).toBeEnabled();
   });
 
@@ -86,12 +86,12 @@ test.describe("landing page", () => {
     });
 
     await test.step("choosing a sample shows it instead of the one before", async () => {
-      const kusina = page.getByRole("button", { name: "Kusina ni Aling Rosa" });
+      const repair = page.getByRole("button", { name: "Dela Cruz Auto Repair" });
       const dental = page.getByRole("button", { name: "Sunrise Dental Care" });
-      await expect(kusina).toHaveAttribute("aria-pressed", "true");
+      await expect(repair).toHaveAttribute("aria-pressed", "true");
       await dental.click();
       await expect(dental).toHaveAttribute("aria-pressed", "true");
-      await expect(kusina).toHaveAttribute("aria-pressed", "false");
+      await expect(repair).toHaveAttribute("aria-pressed", "false");
     });
 
     await test.step("the assistant's answer follows the Sunday switch", async () => {
@@ -99,13 +99,13 @@ test.describe("landing page", () => {
       await expect(chat.getByText("Sunday too")).toBeVisible();
       await page.getByText("Open on Sunday", { exact: false }).first().click();
       await expect(chat.getByText("We're closed on Sunday.")).toBeVisible();
-      await page.getByRole("button", { name: /20 packed lunches/ }).click();
+      await page.getByRole("button", { name: /fix my car by 5pm/ }).click();
       await expect(chat.getByText("I'm not sure about that.")).toBeVisible();
     });
 
     await test.step("each problem says which plan covers it", async () => {
       const under = (plan: RegExp) => page.locator("#ai-for-business").getByRole("region", { name: plan });
-      await expect(under(/^Free, up to a monthly allowance/)).toContainText("Open po ba kayo?");
+      await expect(under(/^Free, up to a monthly allowance/)).toContainText("Are you open today?");
       await expect(under(/Business plan/)).toContainText("book after you close");
       await expect(under(/^Free/)).not.toContainText("book after you close");
     });
@@ -142,8 +142,8 @@ test.describe("landing page", () => {
     };
 
     await test.step("a price is given straight away, with the next step", async () => {
-      await chat.getByRole("button", { name: "Magkano po ang plans?" }).click();
-      await expect(chat.getByText(/Libre po ang Free plan\..*kada buwan/)).toBeVisible();
+      await chat.getByRole("button", { name: "How much are the plans?" }).click();
+      await expect(chat.getByText(/The Free plan costs nothing\..*a month/)).toBeVisible();
       await chat.getByRole("link", { name: "See the plans" }).click();
       await expect(chat).toBeHidden();
       await expect(page.getByRole("heading", { name: "Free to start, and free to stay" })).toBeInViewport();
@@ -151,7 +151,9 @@ test.describe("landing page", () => {
 
     await test.step("it is still there when opened again, and says when it doesn't know", async () => {
       await launcher.click();
-      await expect(chat.getByText("Libre po ang Free plan.")).toBeVisible();
+      await expect(chat.getByText("The Free plan costs nothing.")).toBeVisible();
+      await ask("Magkano po ang plans?");
+      await expect(chat.getByText(/Libre po ang Free plan\..*kada buwan/)).toBeVisible();
       await ask("Do you repair refrigerators near Clark airport?");
       await expect(chat.getByText("I don't want to guess")).toBeVisible();
     });

@@ -31,10 +31,12 @@ function Spinner() {
   return <span aria-hidden="true" className="size-4 rounded-full motion-safe:animate-spin border-2 border-current border-t-transparent" />;
 }
 
-export function BusinessDiscovery({ value, onChange, businessName }: {
+export function BusinessDiscovery({ value, onChange, businessName, country = "" }: {
   value: DiscoveryValue;
   onChange: (next: DiscoveryValue) => void;
   businessName?: string;
+  /** Two-letter code, or "" while it isn't chosen. Types used only in other countries are then listed last. */
+  country?: string;
 }) {
   const [mode, setMode] = useState<"describe" | "browse">("describe");
   const [text, setText] = useState(value.description);
@@ -56,7 +58,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
     try {
       const r = await api<ClassificationResult>("/classification/analyze", {
         auth: false, timeoutMs: 20_000,
-        body: { description: text.trim(), business_name: businessName?.trim() || null, country: "PH" },
+        body: { description: text.trim(), business_name: businessName?.trim() || null, ...(country && { country }) },
       });
       take(r, text.trim());
     } catch (err) {
@@ -112,9 +114,9 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
           <textarea id={describeId} rows={3} maxLength={2000} value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void analyze(); } }}
-            placeholder="For example: We bake pandesal and cakes, and take custom orders."
+            placeholder="For example: We repair cars and vans, and do oil changes and brakes."
             className={cx(input, "min-h-24 py-3")} aria-describedby={`${describeId}-hint`} />
-          <p id={`${describeId}-hint`} className="text-sm text-stone-600">In your own words, English or Filipino. We&apos;ll find the right type.</p>
+          <p id={`${describeId}-hint`} className="text-sm text-stone-600">Use your own words. We&apos;ll find the right type.</p>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <button type="button" onClick={analyze} aria-disabled={busy || undefined} aria-busy={busy || undefined}
               className="gw-press inline-flex h-12 items-center gap-2 rounded-xl border border-transparent bg-glow px-5 text-base font-semibold text-white hover:bg-ube-500 aria-disabled:cursor-progress aria-disabled:opacity-80">
@@ -124,7 +126,7 @@ export function BusinessDiscovery({ value, onChange, businessName }: {
           </div>
         </div>
       ) : (
-        <CategoryBrowser selected={value.category} onPick={pick} onBack={() => setMode("describe")} />
+        <CategoryBrowser key={country} country={country} selected={value.category} onPick={pick} onBack={() => setMode("describe")} />
       )}
 
       {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base text-red-800 ring-1 ring-red-200">{error}</p>}
@@ -270,7 +272,8 @@ function PlanPreview({ plan }: { plan: WebsitePlan }) {
 }
 
 /** Search as you type, or open the list one level at a time. */
-function CategoryBrowser({ selected, onPick, onBack }: {
+function CategoryBrowser({ country, selected, onPick, onBack }: {
+  country: string;
   selected: CategoryBrief | null;
   onPick: (c: CategoryBrief) => void;
   onBack: () => void;
@@ -284,26 +287,26 @@ function CategoryBrowser({ selected, onPick, onBack }: {
   const seq = useRef(0);
 
   useEffect(() => {
-    api<CategoryBrief[]>("/taxonomy/categories?country=PH", { auth: false }).then(setTop).catch(() => setFailed(true));
-  }, []);
+    api<CategoryBrief[]>(`/taxonomy/categories?country=${country}`, { auth: false }).then(setTop).catch(() => setFailed(true));
+  }, [country]);
 
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) { setFound(null); return; }
     const mine = ++seq.current;
     const t = setTimeout(() => {
-      api<CategorySearchResult[]>(`/taxonomy/search?country=PH&q=${encodeURIComponent(term)}`, { auth: false })
+      api<CategorySearchResult[]>(`/taxonomy/search?country=${country}&q=${encodeURIComponent(term)}`, { auth: false })
         .then((r) => { if (mine === seq.current) setFound(r); })
         .catch(() => { if (mine === seq.current) setFound([]); });
     }, 200);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, country]);
 
   async function toggle(c: CategoryBrief) {
     if (open[c.key]) { const next = { ...open }; delete next[c.key]; setOpen(next); return; }
     setOpen({ ...open, [c.key]: "loading" });
     try {
-      const kids = await api<CategoryBrief[]>(`/taxonomy/categories?country=PH&parent=${c.key}`, { auth: false });
+      const kids = await api<CategoryBrief[]>(`/taxonomy/categories?country=${country}&parent=${c.key}`, { auth: false });
       setOpen((o) => ({ ...o, [c.key]: kids }));
     } catch {
       setOpen((o) => { const next = { ...o }; delete next[c.key]; return next; });
@@ -327,7 +330,7 @@ function CategoryBrowser({ selected, onPick, onBack }: {
         <button type="button" className={quiet} onClick={onBack}>Describe it instead</button>
       </div>
       <input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-        placeholder="Try “bakery”, “talyer” or “aircon”" className={cx(input, "h-12")} />
+        placeholder="Try “plumber”, “car repair” or “bakery”" className={cx(input, "h-12")} />
       {failed && <p role="alert" className="text-base text-red-800">We couldn&apos;t load the list. Check your connection and try again.</p>}
       {found !== null ? (
         found.length === 0 ? (

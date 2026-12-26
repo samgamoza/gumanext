@@ -1,5 +1,7 @@
 # GumaNext: a stronger approach, and how to make money from it
 
+> **Market changed on 26 December 2026: GumaNext launches worldwide, not in the Philippines** ([strategy-v3](strategy-v3.md#where-gumanext-sells)). The Philippine resort and tourism-office plans below no longer apply.
+
 > **Superseded on 21 December by [strategy-v2.md](strategy-v2.md), and since 24 December by [strategy-v3.md](strategy-v3.md).** The resort numbers below are still correct, but resorts are now one option among several.
 
 21 December 2026. Built from the board's verdict, the competitor search, the pricing proposal, the financial model and new counts of your listings. Nothing in the app has changed. Lines marked **guess** need testing.

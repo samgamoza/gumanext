@@ -3,7 +3,7 @@
 Outreach only reaches businesses discovery found. This is the way in for everyone else, and it reuses the private
 claim link flow rather than inventing a second sign-up:
 
-1. the owner gives the business name, type, town and their own contact details;
+1. the owner gives the business name, type, country, town and their own contact details;
 2. we create the business (source `manual`, `source_ref="self_request"`) and queue its draft in the normal site
    pipeline, ahead of batches. When the draft passes the quality gate, the pipeline calls back here to issue a
    private claim link (`/start/<token>`); a held draft gets an honest "we're working on it", then the link once fixed;
@@ -55,7 +55,7 @@ class SiteRequestService:
 
     def request(self, data: SiteRequest, actor: Actor) -> str:
         email = data.owner_email.lower()
-        existing = self._existing(data.business_name, data.city)
+        existing = self._existing(data.business_name, data.city, data.country)
         if existing is not None:
             if (self.is_self_requested(existing) and existing.email == email
                     and self.websites.by_business(existing.id) is None):
@@ -67,8 +67,9 @@ class SiteRequestService:
         category = taxonomy.require_node(data.category_key) if data.category_key else None
         business = BusinessService(self.db, self.settings).create(
             BusinessCreate(name=data.business_name, industry=category.industry_key if category else data.industry,
-                           city=data.city, province=data.province, phone=data.owner_phone, email=email,
-                           description=data.description, source=DiscoverySource.MANUAL, source_ref=SOURCE_REF),
+                           country=data.country, city=data.city, province=data.province, phone=data.owner_phone,
+                           email=email, description=data.description, source=DiscoverySource.MANUAL,
+                           source_ref=SOURCE_REF),
             actor, commit=False,
         )
         if category is not None:  # the owner chose it: confirmed, and the site follows its page plan
@@ -111,10 +112,11 @@ class SiteRequestService:
         self._email_held(business, owner_name or "there", business.email)
 
     # --- Lookup -----------------------------------------------------------------------------------
-    def _existing(self, name: str, city: str) -> Business | None:
-        """Same canonical name in the same town, whatever phone either record has."""
+    def _existing(self, name: str, city: str, country: str) -> Business | None:
+        """Same canonical name in the same town of the same country, whatever phone either record has."""
         key = norm.build_dedupe_key(norm.clean_text(name), norm.clean_text(city), None)  # "name|city|"
-        return self.db.scalar(select(Business).where(Business.dedupe_key.startswith(key, autoescape=True)).limit(1))
+        return self.db.scalar(select(Business).where(Business.country == country,
+                                                     Business.dedupe_key.startswith(key, autoescape=True)).limit(1))
 
     # --- Emails -----------------------------------------------------------------------------------
     def _send(self, to: str, subject: str, text: str) -> None:

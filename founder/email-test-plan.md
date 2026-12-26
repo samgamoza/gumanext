@@ -1,5 +1,7 @@
 # Front A: the automated email test
 
+> **Market changed on 26 December 2026: GumaNext launches worldwide, not in the Philippines** ([strategy-v3](strategy-v3.md#where-gumanext-sells)). This test is now the main plan, not one of two. The build status below is newer than the line that says nothing has been built.
+
 21 December 2026. This is the plan for Front A of [strategy-v2.md](strategy-v2.md). **Nothing has been built or sent.** Items marked **guess** are my estimates and need checking.
 
 ## The one question

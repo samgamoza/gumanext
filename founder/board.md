@@ -1,5 +1,7 @@
 # The board's verdict on GumaNext
 
+> **Market changed on 26 December 2026: GumaNext launches worldwide, not in the Philippines** ([strategy-v3](strategy-v3.md#where-gumanext-sells)). The board judged the Philippine plan. Its main point stands: get proof that owners pay. The visits and the Philippine texting question no longer apply.
+
 21 December 2026. Three separate reviews of the same [brief](board/brief.md), each using one published business framework. The members are AI reviewers. Their scores and thresholds are judgements, not evidence about your market.
 
 ## The vote: 2 pass, 1 fund with conditions. Average score 3.7 out of 10

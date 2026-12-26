@@ -153,12 +153,11 @@ def platform_facts(*, site_domain: str, free_helper: bool) -> list[Fact]:
     return [
         Fact("what", f"What is {BRAND}? What do you do? Who are you? Ano ang {BRAND}? Sino kayo? Ano ginagawa niyo? "
                      "About your company. Legit",
-             Say(f"{BRAND} makes websites for local businesses that customers can't find online yet. We're starting in "
-                 "the Philippines. Claiming your website is free, and you can add bookings, follow-ups and more later "
-                 "if you want them.",
-                 f"Gumagawa po ang {BRAND} ng website para sa mga local na negosyong hindi pa makita online. Sa "
-                 "Pilipinas po kami nagsisimula. Libre ang pag-claim ng website, at pwede kayong magdagdag ng "
-                 "bookings, follow-ups at iba pa kung gusto niyo."), "examples"),
+             Say(f"{BRAND} makes websites for local businesses that customers can't find online yet. Claiming your "
+                 "website is free, and you can add bookings, follow-ups and more later if you want them.",
+                 f"Gumagawa po ang {BRAND} ng website para sa mga local na negosyong hindi pa makita online. Libre "
+                 "ang pag-claim ng website, at pwede kayong magdagdag ng bookings, follow-ups at iba pa kung gusto "
+                 "niyo."), "examples"),
         Fact("free", "Is it really free? Free website? For free? Free of charge? It costs nothing. Website cost. Free "
                      "hosting. Libre ba talaga? May bayad ba? Walang bayad? May babayaran ba? Credit card? Hidden "
                      "charges",
@@ -269,8 +268,9 @@ def platform_facts(*, site_domain: str, free_helper: bool) -> list[Fact]:
                  "kayong magsimula sa Free plan na walang bayad, at manatili roon hangga't gusto niyo."), "plans"),
         Fact("examples", "Can I see an example or sample website? Examples, samples. Portfolio. Pwede bang makita ang "
                          "sample? Halimbawa",
-             Say("Yes. There are three sample websites on this page: a carinderia, a repair shop and a dental clinic.",
-                 "Opo. May tatlong sample na website sa page na ito: carinderia, repair shop at dental clinic."),
+             Say("Yes. There are three sample websites on this page: a car repair shop, a dental clinic and "
+                 "a restaurant.",
+                 "Opo. May tatlong sample na website sa page na ito: car repair shop, dental clinic at restaurant."),
              "examples"),
         Fact("sign_in", "How do I sign in or log in to my account? Forgot password. Paano mag-login? Nakalimutan ang "
                         "password",

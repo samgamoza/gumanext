@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { BusinessDiscovery, EMPTY_DISCOVERY, type DiscoveryValue } from "@/components/business-discovery";
 import { ClaimShell, claimTitle } from "@/components/claim-shell";
 import { LegalLinks } from "@/components/legal-links";
@@ -24,12 +24,12 @@ function Label({ htmlFor, children, optional }: { htmlFor: string; children: Rea
 }
 
 interface Form {
-  business_name: string; city: string; province: string;
+  business_name: string; country: string; city: string; province: string;
   owner_name: string; owner_email: string; owner_phone: string; website: string;
 }
 
 const EMPTY: Form = {
-  business_name: "", city: "", province: "",
+  business_name: "", country: "", city: "", province: "",
   owner_name: "", owner_email: "", owner_phone: "", website: "",
 };
 
@@ -51,6 +51,14 @@ export default function GetStartedPage() {
   const [moved, setMoved] = useState(false);  // between the form and "check your email", the heading takes the focus
   const helper = useFreeHelper();  // a free site answers its customers only when the assistant is on at claim
   const [kind, setKind] = useState<DiscoveryValue>(EMPTY_DISCOVERY);
+  const [countries, setCountries] = useState<{ code: string; name: string }[]>([]);
+  const [countriesFailed, setCountriesFailed] = useState(false);
+  const loadCountries = useCallback(() => {
+    setCountriesFailed(false);
+    api<{ code: string; name: string }[]>("/public/countries", { auth: false, timeoutMs: 15_000 })
+      .then(setCountries).catch(() => setCountriesFailed(true));
+  }, []);
+  useEffect(loadCountries, [loadCountries]);
 
   const set = (key: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [key]: e.target.value });
@@ -70,7 +78,7 @@ export default function GetStartedPage() {
         body: {
           business_name: form.business_name.trim(), category_key: kind.category.key, secondary_keys: kind.secondary,
           description: kind.description || null, classification_run_id: kind.runId, offerings: kind.offerings,
-          city: form.city.trim(),
+          country: form.country, city: form.city.trim(),
           province: form.province.trim() || null, owner_name: form.owner_name.trim(),
           owner_email: form.owner_email.trim(), owner_phone: form.owner_phone.trim() || null,
           services: kind.offerings.map((o) => o.name).slice(0, 12),
@@ -97,8 +105,8 @@ export default function GetStartedPage() {
           {!sentTo && (
             <p className="mt-4 text-lg leading-relaxed text-ube-100">
               {helper && <><strong className="font-semibold text-white">A free website that answers your customers for you.</strong>{" "}</>}
-              Didn&apos;t hear from us? Tell us about your business and we&apos;ll make its website, then email you a
-              private link to it.
+              No message from us yet? Tell us about your business. We&apos;ll build its website, then email you a private
+              link to it.
             </p>
           )}
         </div>
@@ -139,7 +147,7 @@ export default function GetStartedPage() {
               <MainLink href="/">Back to the home page</MainLink>
               <button
                 type="button"
-                onClick={() => { setMoved(true); setSentTo(""); setKind(EMPTY_DISCOVERY); setForm({ ...EMPTY, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
+                onClick={() => { setMoved(true); setSentTo(""); setKind(EMPTY_DISCOVERY); setForm({ ...EMPTY, country: form.country, owner_name: form.owner_name, owner_email: form.owner_email, owner_phone: form.owner_phone }); }}
                 className="inline-flex h-12 items-center rounded-xl px-4 text-base font-medium text-stone-700 ring-1 ring-line hover:bg-stone-100"
               >
                 Add another business
@@ -155,8 +163,23 @@ export default function GetStartedPage() {
                 <input id="business_name" required minLength={2} maxLength={255} autoComplete="organization"
                   value={form.business_name} onChange={set("business_name")} className={field} />
               </div>
+              <div>
+                <Label htmlFor="country">Country</Label>
+                <select id="country" required autoComplete="country" aria-describedby="country-hint"
+                  value={form.country} onChange={set("country")} className={field}>
+                  <option value="">Choose your country</option>
+                  {countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                </select>
+                <p id="country-hint" className="mt-1.5 text-sm text-stone-600">If yours isn&apos;t listed, we can&apos;t make websites there yet.</p>
+                {countriesFailed && (
+                  <p role="alert" className="mt-1.5 text-base text-red-800">
+                    We couldn&apos;t load the list of countries.{" "}
+                    <button type="button" onClick={loadCountries} className="min-h-11 font-medium underline underline-offset-2">Try again</button>
+                  </p>
+                )}
+              </div>
               <div id="business-kind">
-                <BusinessDiscovery value={kind} onChange={setKind} businessName={form.business_name} />
+                <BusinessDiscovery value={kind} onChange={setKind} businessName={form.business_name} country={form.country} />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -165,7 +188,7 @@ export default function GetStartedPage() {
                     value={form.city} onChange={set("city")} className={field} />
                 </div>
                 <div>
-                  <Label htmlFor="province" optional>Province</Label>
+                  <Label htmlFor="province" optional>State or region</Label>
                   <input id="province" maxLength={120} autoComplete="address-level1"
                     value={form.province} onChange={set("province")} className={field} />
                 </div>
@@ -190,8 +213,9 @@ export default function GetStartedPage() {
                 </div>
                 <div>
                   <Label htmlFor="owner_phone" optional>Mobile number</Label>
-                  <input id="owner_phone" type="tel" inputMode="tel" maxLength={32} autoComplete="tel" placeholder="0917 123 4567"
+                  <input id="owner_phone" type="tel" inputMode="tel" maxLength={32} autoComplete="tel" placeholder="+1 202 555 0123" aria-describedby="phone-hint"
                     value={form.owner_phone} onChange={set("owner_phone")} className={field} />
+                  <p id="phone-hint" className="mt-1.5 text-sm text-stone-600">Start with + and your country code.</p>
                 </div>
               </div>
             </fieldset>

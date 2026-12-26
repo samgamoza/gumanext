@@ -1,5 +1,7 @@
 # Who else does this?
 
+> **Market changed on 26 December 2026: GumaNext launches worldwide, not in the Philippines** ([strategy-v3](strategy-v3.md#where-gumanext-sells)). The advice below to make the Philippines your open space no longer applies. The US rivals are now the direct ones.
+
 Search done on 21 December 2026. Everything in the tables was read on the company's own page unless marked. Companies' claims about themselves (sites built, results, customer quotes) are **not verified**.
 
 ## The short answer
