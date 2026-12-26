@@ -168,8 +168,6 @@ h1, h2, h3 { text-wrap: balance; }
 .font-display { font-weight: 500; letter-spacing: -0.045em; }
 /* This family's equal-width figures are typewriter ones: right in a table, wrong at headline size. */
 .tabular-nums:not(td, th) { font-variant-numeric: normal; }
-/* The artwork is black and yellow; here the same letters are in one colour. */
-.gw-logo { background: currentColor; mask: url(/brand/gumanext-logo.png) center / contain no-repeat; }
 /* Stills of components/scenes.tsx, and the same hall by day. */
 .gateway { background: var(--color-night) url(/brand/gateway.webp) center / cover; }
 @media (max-width: 1023px) and (orientation: portrait) { .gateway { background-image: url(/brand/gateway-tall.webp); } }

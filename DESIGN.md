@@ -89,7 +89,8 @@ The names `ube-*` and `lamp-*` in the code come from the look before this one. T
 6. **Two faces.** Unbounded for headings, prices and big numbers, in one weight (500), set close. Mona Sans for
    everything else. `.font-display` sets weight and spacing, and beats Tailwind's classes for both.
 7. **Equal-width figures only in tables.** In Mona Sans they are typewriter figures, wrong at headline size.
-8. **The logo is one colour**: ube-900 on light, white on dark (`BrandLogo`, a mask over the supplied artwork).
+8. **The logo keeps its own colours** (`BrandLogo`). Its cyan belongs to the logo and is not used for anything else. On
+   light surfaces "Guma" is ube-900 and "Next" is glow, because white and cyan can't be read there.
 9. Colour never carries the meaning alone: every state says it in words.
 
 ## Landing page
