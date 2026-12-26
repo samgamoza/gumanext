@@ -143,8 +143,10 @@ test.describe("landing page", () => {
 
     await test.step("a price is given straight away, with the next step", async () => {
       await chat.getByRole("button", { name: "How much are the plans?" }).click();
-      await expect(chat.getByText(/The Free plan costs nothing\..*a month/)).toBeVisible();
+      await expect(chat.getByText(/The Free plan costs nothing\..*\$10 a month.*US dollars/)).toBeVisible();
       await chat.getByRole("link", { name: "See the plans" }).click();
+      await expect(page.locator("#plans")).toContainText("$29a month");
+      await expect(page.locator("#plans")).toContainText("Prices are in US dollars.");
       await expect(chat).toBeHidden();
       await expect(page.getByRole("heading", { name: "Free to start, and free to stay" })).toBeInViewport();
     });

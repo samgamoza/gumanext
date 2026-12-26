@@ -81,19 +81,19 @@ test.describe("staff console", () => {
     await expect(page.getByText("fixed by law").first()).toBeVisible();   // AI calls in Europe need consent
   });
 
-  test("an admin switches plan prices to dollars and back", async ({ staffPage: page }) => {
+  test("an admin changes the dollar price, then switches to pesos and back", async ({ staffPage: page }) => {
     const publicPrices = async () => {
       const plans: { code: string; currency: string; price_monthly_cents: number }[] = await (await page.request.get(`${API_URL}/api/v1/billing/plans`)).json();
       expect(plans.map((p) => p.code)).toEqual(["free", "professional", "business"]);
       const plan = plans.find((p) => p.code === "professional")!;
       return `${plan.currency} ${plan.price_monthly_cents}`;
     };
-    expect(await publicPrices()).toBe("PHP 64900");
+    expect(await publicPrices()).toBe("USD 1000");
     await page.getByRole("link", { name: "Settings", exact: true }).click();
     const currency = page.getByRole("combobox", { name: /^Default currency/ });
     const save = page.getByRole("button", { name: "Save", exact: true });
     await expect(save).toBeDisabled();                           // nothing has changed yet
-    await currency.selectOption("USD");
+    await expect(currency).toHaveValue("USD");
     await page.getByRole("spinbutton", { name: "Professional price in US dollar" }).fill("7.50");
     await save.click();
     await expect(page.getByText("New visitors now see prices in US dollar")).toBeVisible();
@@ -107,9 +107,11 @@ test.describe("staff console", () => {
     await expect(page.getByText("New visitors now see prices in Philippine peso")).toBeVisible();
     expect(await publicPrices()).toBe("PHP 64900");
     await page.getByRole("checkbox", { name: /US dollar/ }).check();   // as it was, for the other tests
+    await currency.selectOption("USD");
     await page.getByRole("spinbutton", { name: "Professional price in US dollar" }).fill("10");
     await save.click();
     await expect(save).toBeDisabled();
+    expect(await publicPrices()).toBe("USD 1000");
   });
 
   test("a vendor's sample is compared and scored", async ({ staffPage: page }) => {

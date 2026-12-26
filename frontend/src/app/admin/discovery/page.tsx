@@ -328,7 +328,7 @@ export default function DiscoveryPage() {
             {user.role === "admin" && billing && (
               <Field label="Plan prices in" hint="What the businesses this campaign finds see and pay in.">
                 <Select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })}>
-                  <option value="">Default ({currencyName(form.country === "PH" ? billing.default_currency : billing.abroad_currency)})</option>
+                  <option value="">Default ({currencyName(form.country === "PH" ? billing.home_currency : billing.abroad_currency)})</option>
                   {billing.currencies.filter((c) => c.enabled).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
                   {form.currency && !currencyOn(form.currency) && <option value={form.currency}>{currencyName(form.currency)} (off, using the default)</option>}
                 </Select>

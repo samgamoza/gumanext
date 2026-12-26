@@ -7,8 +7,8 @@ pesos, and to add up revenue in one currency.
 
 from __future__ import annotations
 
-HOME_CURRENCY = "PHP"  # what the payment gateway takes and the catalog's base prices are in
-DEFAULT_CURRENCY = "PHP"  # the public site and Philippine businesses, until an admin chooses otherwise
+HOME_CURRENCY = "PHP"  # Philippine businesses, what the payment gateway takes, and the catalog's base prices
+DEFAULT_CURRENCY = "USD"  # the public site and revenue totals, until an admin chooses otherwise
 ABROAD_CURRENCY = "USD"  # businesses in other countries, while it is turned on
 CURRENCIES: dict[str, tuple[str, str]] = {"PHP": ("Philippine peso", "₱"), "USD": ("US dollar", "$")}
 
