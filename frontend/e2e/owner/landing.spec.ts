@@ -131,6 +131,55 @@ test.describe("landing page", () => {
     await expect(page.getByRole("banner")).toBeInViewport();
   });
 
+  test("GumaChat answers in the visitor's language and passes them to a person", async ({ page }) => {
+    await page.goto("/");
+    const launcher = page.getByRole("button", { name: "Ask GumaChat" });
+    await launcher.click();
+    const chat = page.getByRole("dialog", { name: "GumaChat" });
+    const ask = async (text: string) => {
+      await chat.getByRole("textbox").fill(text);
+      await chat.getByRole("button", { name: "Send" }).click();
+    };
+
+    await test.step("a price is given straight away, with the next step", async () => {
+      await chat.getByRole("button", { name: "Magkano po ang plans?" }).click();
+      await expect(chat.getByText(/Libre po ang Free plan\..*kada buwan/)).toBeVisible();
+      await chat.getByRole("link", { name: "See the plans" }).click();
+      await expect(chat).toBeHidden();
+      await expect(page.getByRole("heading", { name: "Free to start, and free to stay" })).toBeInViewport();
+    });
+
+    await test.step("it is still there when opened again, and says when it doesn't know", async () => {
+      await launcher.click();
+      await expect(chat.getByText("Libre po ang Free plan.")).toBeVisible();
+      await ask("Do you repair refrigerators near Clark airport?");
+      await expect(chat.getByText("I don't want to guess")).toBeVisible();
+    });
+
+    await test.step("a failed question can be sent again", async () => {
+      await page.route(`${API_URL}/api/v1/public/gumachat`, (route) => route.fulfill({ status: 500, body: "{}" }));
+      await ask("Is it really free?");
+      await expect(chat.getByRole("alert")).toBeVisible();
+      await expect(chat.getByRole("textbox")).toHaveValue("Is it really free?");
+      await page.unrouteAll({ behavior: "wait" });
+      await chat.getByRole("button", { name: "Send" }).click();
+      await expect(chat.getByText("Yes. Claiming your website is free")).toBeVisible();
+    });
+
+    await test.step("asking for a person takes a name and number, and says when it is passed on", async () => {
+      await chat.getByRole("button", { name: "Talk to a person" }).click();
+      await expect(chat.getByRole("textbox", { name: "Your name and mobile number or email" })).toBeVisible();
+      await ask("Maria Santos, 0917 555 0123");
+      await expect(chat.getByText("Our team has your details.")).toBeVisible();
+    });
+
+    await test.step("Escape closes it and gives the focus back", async () => {
+      await chat.getByRole("textbox").press("Escape");
+      await expect(chat).toBeHidden();
+      await expect(launcher).toBeFocused();
+    });
+  });
+
   test("the page does not scroll sideways", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

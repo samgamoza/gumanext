@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } from "react";
+import { GumaChat } from "@/components/gumachat";
 import { Icon, type IconName } from "@/components/icons";
 import { BrandLogo } from "@/components/logo";
 import { Gateway } from "@/components/scenes";
@@ -414,6 +415,7 @@ export default function Home() {
           </div>
         </div>
       </footer>
+      <GumaChat />
     </div>
   );
 }

@@ -566,6 +566,9 @@ export interface StartInfo {
 }
 
 /** Claim assistant (A7c) reply on a private claim link. */
+/** GumaChat on the home page. `action`: the next step to offer; `ask_contact`: it wants a name and a number or email. */
+export interface GumaChatReply { reply: string; action: { label: string; href: string } | null; ask_contact: boolean; passed_on: boolean }
+
 export interface AssistantReply {
   session_token: string;
   reply: string;
