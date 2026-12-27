@@ -58,9 +58,8 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
   which charges in pesos, is the only payment company connected.
 - The app still treats the Philippines as home: it is the default country, calling code and time zone. So forms ask
   for a phone number with its country code. The privacy page names only Philippine law and needs the lawyer.
-- `/get-started` asks for the country and offers the ones in `backend/app/domains/geo/countries.py` except the
-  Philippines: the EU and EEA, Switzerland, the United Kingdom, the United States, Canada, Australia and New Zealand.
-  A request from the Philippines is refused. Philippine businesses already on record are unaffected.
+- `/get-started` asks for the country and offers the ones in `backend/app/domains/geo/countries.py`: the Philippines,
+  the EU and EEA, Switzerland, the United Kingdom, the United States, Canada, Australia and New Zealand.
 - Drafts are private until claimed. Opt-out: reply STOP to a text, or use the unsubscribe link in an email.
 
 ## Brand Commitments

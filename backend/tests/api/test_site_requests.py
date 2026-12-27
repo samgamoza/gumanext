@@ -99,6 +99,16 @@ def test_a_request_from_abroad_is_saved_under_its_own_country(client, db, worker
     assert db.scalar(select(Website)).status is WebsiteStatus.PUBLISHED
 
 
+def test_an_owner_in_the_philippines_can_ask_for_a_website(client, db, worker):
+    asked = client.post(REQUESTS, json=request_body(
+        country="PH", city="Marikina", province="Metro Manila", owner_phone="0917 555 0300"))
+    assert asked.status_code == 202
+    worker.drain()
+    business = db.scalar(select(Business))
+    assert business.country == "PH" and business.phone == "639175550300"  # read as a Philippine number
+    assert [m.subject for m in providers.email.outbox] == ["Your website is ready, Aling Nena's Bakery"]
+
+
 def test_the_same_name_and_town_in_another_country_is_another_business(client, db, worker):
     for country in ("US", "GB"):
         client.post(REQUESTS, json=request_body(business_name="Main Street Bakery", city="Birmingham", province=None,
@@ -112,12 +122,11 @@ def test_the_country_must_be_given_and_be_one_on_the_list(client, db):
     listed = client.get("/api/v1/public/countries").json()
     assert {"code": "US", "name": "United States"} in listed
     assert [c["name"] for c in listed] == sorted(c["name"] for c in listed)
-    assert "PH" not in {c["code"] for c in listed}  # not launched there
+    assert {"code": "PH", "name": "Philippines"} in listed
     without = request_body()
     del without["country"]
     assert client.post(REQUESTS, json=without).status_code == 422  # never assumed
-    for country in ("ZZ", "PH", "ph"):
-        assert client.post(REQUESTS, json=request_body(country=country)).status_code == 422
+    assert client.post(REQUESTS, json=request_body(country="ZZ")).status_code == 422
     assert db.scalar(select(func.count()).select_from(Business)) == 0
 
 
