@@ -15,8 +15,8 @@ from app.domains.presence.social import BIO_LIMITS, bios, hashtags, social_kit, 
 def _facts(**kw) -> PresenceFacts:
     base = dict(
         name="Bella Vista Dental Clinic", industry="dental", industry_label="Dental Clinic", city="Malolos",
-        province="Bulacan", address="123 Paseo del Congreso", postal_code="3000", phone="639171234567",
-        email="hello@bellavista.ph", website_url="https://bella-vista.gumanext.dev/",
+        province="Bulacan", address="123 Paseo del Congreso", postal_code="3000", country="Philippines",
+        phone="639171234567", email="hello@bellavista.ph", website_url="https://bella-vista.gumanext.dev/",
         tagline="Gentle care for the whole family",
         about="We have cared for families in Malolos with gentle, modern dentistry. Call 0917 123 4567 or visit "
               "www.bellavista.ph for the best promo!",
@@ -98,6 +98,17 @@ def test_seo_profile_flags_inconsistent_records():
     assert profile["keywords"][0] == {"phrase": "dentist malolos", "page": "Home"}
     assert {c["key"]: c["status"] for c in profile["citations"]}["google"] == "missing"
     assert profile["site_score"] == 72
+
+
+def test_the_address_ends_with_the_business_own_country():
+    def address(**kw) -> str | None:
+        return seo_profile(_facts(**kw), site_contact={}, audit=None, normalize_phone=normalize_phone)["nap"]["address"]
+
+    assert address() == "123 Paseo del Congreso, Malolos, Bulacan, 3000, Philippines"
+    abroad = {"address": "12 Main St", "city": "Birmingham", "province": "Alabama", "postal_code": "35203"}
+    assert address(**abroad, country="United States") == "12 Main St, Birmingham, Alabama, 35203, United States"
+    assert address(**abroad, country=None) == "12 Main St, Birmingham, Alabama, 35203"  # never guessed
+    assert address(address=None, city=None) is None
 
 
 def test_helpers():

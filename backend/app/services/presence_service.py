@@ -17,6 +17,7 @@ from app.core.exceptions import NotFoundError, ValidationFailedError
 from app.domains.billing.entitlements import Feature, PlanUpgradeRequired, has_feature
 from app.domains.business_discovery.normalization import normalize_phone
 from app.domains.business_profile.industry_catalog import get_industry
+from app.domains.geo.countries import COUNTRIES
 from app.domains.presence.brand import Brand, build_brand
 from app.domains.presence.facts import PresenceFacts
 from app.domains.presence.google_business import CHECKLIST, google_business_pack
@@ -52,10 +53,11 @@ class PresenceService:
         hours = booking.weekly_hours if booking and booking.enabled and has_feature(features, Feature.BOOKING) else None
         palette = ((website.template.theme or {}).get("palette", {}) if website.template else {})
         seo = website.seo
+        country = COUNTRIES.get(business.country)
         return PresenceFacts(
             name=business.name, industry=industry, industry_label=get_industry(industry).label,
             city=business.city, province=business.province, address=business.address,
-            postal_code=business.postal_code,
+            postal_code=business.postal_code, country=country.name if country else None,
             phone=normalize_phone(business.phone, self.settings.default_country_code),
             email=business.email, website_url=website.url or self.settings.site_url(website.subdomain),
             tagline=(profile.tagline if profile else None) or content.get("hero", {}).get("subheadline"),

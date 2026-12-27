@@ -27,6 +27,7 @@ class PresenceFacts:
     province: str | None
     address: str | None
     postal_code: str | None
+    country: str | None  # its name, e.g. "United States"; None when the record has no country we know
     phone: str | None  # international digits, e.g. 639171234567
     email: str | None
     website_url: str

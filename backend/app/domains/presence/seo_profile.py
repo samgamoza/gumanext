@@ -29,7 +29,7 @@ def _norm_address(text: str | None) -> str:
 
 
 def nap(f: PresenceFacts) -> dict[str, Any]:
-    address = ", ".join(p for p in [f.address, f.city, f.province, f.postal_code, "Philippines"] if p)
+    address = ", ".join(p for p in [f.address, f.city, f.province, f.postal_code, f.country] if p)
     return {"name": f.name, "address": address if (f.address or f.city) else None,
             "phone_local": phone_display(f.phone), "phone_international": phone_e164(f.phone)}
 

@@ -6,7 +6,7 @@ import zipfile
 
 from PIL import Image
 
-from app.models import FactoryJob, PresenceKit
+from app.models import Business, FactoryJob, PresenceKit
 from app.services.providers import providers
 from app.workers.factory_worker import FactoryWorker
 
@@ -72,6 +72,16 @@ def test_professional_kit_zip_and_checklist(client, published_site, db):
     assert "verify" in done.json()["checklist"]
     bad = client.put("/api/v1/customer/presence/checklist", headers=headers, json={"step": "hack", "done": True})
     assert bad.status_code == 422
+
+
+def test_the_search_plan_gives_the_business_own_country(client, published_site, db):
+    headers = _owner(client, published_site, plan="professional")
+    for code, name in (("PH", "Philippines"), ("US", "United States")):
+        db.query(Business).one().country = code
+        db.commit()
+        client.post("/api/v1/customer/presence/regenerate", headers=headers)
+        kit = client.get("/api/v1/customer/presence", headers=headers).json()
+        assert kit["seo"]["nap"]["address"].endswith(f", {name}")
 
 
 def test_kit_follows_website_changes(client, published_site, db):
