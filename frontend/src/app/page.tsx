@@ -150,9 +150,9 @@ function FindForm({ onAddress }: { onAddress: (slug: string) => void }) {
 }
 
 const SAMPLES = [
-  { slug: "dela-cruz-auto-repair", name: "Dela Cruz Auto Repair", what: "A car repair shop" },
-  { slug: "sunrise-dental-care", name: "Sunrise Dental Care", what: "A dental clinic" },
-  { slug: "kusina-ni-aling-rosa", name: "Kusina ni Aling Rosa", what: "A family restaurant" },
+  { slug: "otterbrook-auto-repair", name: "Otterbrook Auto Repair", what: "A car repair shop" },
+  { slug: "larkmere-dental-care", name: "Larkmere Dental Care", what: "A dental clinic" },
+  { slug: "pepperwren-kitchen", name: "Pepperwren Kitchen", what: "A family restaurant" },
 ];
 
 /** One sample at a time, large: the phone page on a phone, the wide one elsewhere. The names under it change it. */

@@ -75,7 +75,7 @@ code, and the site publishes. Staff run discovery, drafts and outreach from the 
 ## Evidence on Hand
 
 - Three real generated sites for sample listings, as screenshots in `frontend/public/examples/`. They are samples,
-  not customers, and must be labelled as samples. They show Philippine towns and phone numbers, and need replacing before launch.
+  not customers, and must be labelled as samples. The businesses are invented (in the US, the UK and Canada), with phone numbers reserved for fiction.
 - No customer testimonials, logos or usage figures exist. Do not invent any.
 
 ## Product Principles
