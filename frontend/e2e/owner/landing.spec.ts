@@ -86,8 +86,8 @@ test.describe("landing page", () => {
     });
 
     await test.step("choosing a sample shows it instead of the one before", async () => {
-      const repair = page.getByRole("button", { name: "Dela Cruz Auto Repair" });
-      const dental = page.getByRole("button", { name: "Sunrise Dental Care" });
+      const repair = page.getByRole("button", { name: "Otterbrook Auto Repair" });
+      const dental = page.getByRole("button", { name: "Larkmere Dental Care" });
       await expect(repair).toHaveAttribute("aria-pressed", "true");
       await dental.click();
       await expect(dental).toHaveAttribute("aria-pressed", "true");
