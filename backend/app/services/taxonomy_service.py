@@ -20,7 +20,7 @@ from app.core.config import Settings
 from app.core.exceptions import NotFoundError, ValidationFailedError
 from app.domains.audit.actions import AuditAction
 from app.domains.business_profile.enums import ProfileSource
-from app.domains.business_profile.industry_catalog import CATALOG
+from app.domains.business_profile.industry_catalog import CATALOG, local_wording
 from app.domains.taxonomy.classifier import (
     AIRanker,
     ClassificationEngine,
@@ -345,7 +345,7 @@ class TaxonomyService:
         profile.category = (node.template_category or (spec.category if spec else profile.category))
         profile.confidence = CONFIRMED_CONFIDENCE
         if profile.source != ProfileSource.MANUAL and node.services:
-            profile.services = [name for name, _ in node.services]
+            profile.services = [local_wording(name, business.country) for name, _ in node.services]
 
     def _set_offerings(self, business_id: uuid.UUID, offerings: list[tuple[str, str]], source: str) -> None:
         existing = {(o.kind, normalize(o.name)): o for o in self.db.scalars(

@@ -6,6 +6,9 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from app.domains.geo.countries import HOME_COUNTRY
+from app.domains.geo.phones import display_phone
+
 WEEKDAY_NAMES = {"mon": "Monday", "tue": "Tuesday", "wed": "Wednesday", "thu": "Thursday", "fri": "Friday",
                  "sat": "Saturday", "sun": "Sunday"}
 
@@ -41,24 +44,20 @@ class PresenceFacts:
     facebook_url: str | None = None
     google_business_url: str | None = None
     schema_markup: dict = field(default_factory=dict)
+    country: str = HOME_COUNTRY  # ISO code
 
     @property
     def noun(self) -> str:
         return INDUSTRY_NOUNS.get(self.industry, "Business")
 
     @property
+    def phone_shown(self) -> str | None:
+        """The number as customers write it; `phone_e164` is the form for links and listings."""
+        return display_phone(self.phone, self.country)
+
+    @property
     def place(self) -> str | None:
         return self.city or self.province
-
-
-def phone_display(digits: str | None) -> str | None:
-    """Local Philippine format for people: 639171234567 -> 0917 123 4567; other numbers as +digits."""
-    if not digits:
-        return None
-    if digits.startswith("639") and len(digits) == 12:
-        local = "0" + digits[2:]
-        return f"{local[:4]} {local[4:7]} {local[7:]}"
-    return f"+{digits}"
 
 
 def phone_e164(digits: str | None) -> str | None:

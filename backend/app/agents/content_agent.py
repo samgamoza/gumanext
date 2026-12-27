@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from app.agents.base import LLMClient
 from app.domains.business_profile.industry_catalog import get_industry
-from app.domains.geo.countries import country_or_home
+from app.domains.geo.countries import american_spelling, country_or_home
 from app.domains.website_factory.content import ContentContext, ContentResult, TemplateContentGenerator
 from app.domains.website_factory.content_quality import (
     PROSE_FIELDS,
@@ -140,14 +140,14 @@ class QualityThresholds:
 def system_prompt(country_code: str | None) -> str:
     """The writer's instructions for a business in this country (the home country when not given)."""
     place = country_or_home(country_code)
-    spelling = "American" if place.code in ("US", "PH", "CA") else "British"
+    spelling = "American" if american_spelling(place.code) else "British"
     name = f"the {place.name}" if place.name.startswith("United") or place.name in ("Philippines", "Netherlands") \
         else place.name
     return SYSTEM_PROMPT.format(country=name, spelling=spelling)
 
 
 def _facts(ctx: ContentContext) -> dict[str, Any]:
-    spec = get_industry(ctx.industry)
+    spec = get_industry(ctx.industry, ctx.country)
     facts = {
         "business_name": ctx.name, "industry": spec.label, "city": ctx.city, "province": ctx.province,
         "country": country_or_home(ctx.country).name,

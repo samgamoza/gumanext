@@ -150,7 +150,8 @@ class CustomerService:
         business = customer.business
         changes = data.model_dump(exclude_unset=True, exclude={"republish"})
         if "phone" in changes:
-            changes["phone"] = norm.normalize_phone(changes["phone"], self.settings.default_country_code)
+            changes["phone"] = norm.normalize_local_phone(changes["phone"], business.country,
+                                                           self.settings.default_country_code)
         if "facebook" in changes:
             changes["facebook"] = norm.normalize_url(changes["facebook"])
         for field, value in changes.items():

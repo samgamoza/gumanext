@@ -21,7 +21,7 @@ _SPAM_TERMS = (
 _FABRICATION_PATTERNS = {
     "years_in_business": re.compile(r"\b(since\s+(19|20)\d{2}|\d+\+?\s+years?\s+(of\s+)?(experience|in business|serving))", re.I),
     "awards": re.compile(r"\b(award[- ]winning|awarded|certified|accredited|licensed|iso\s?\d{3,5})\b", re.I),
-    "prices": re.compile(r"(₱|php\s?\d|\$\s?\d|\bpesos?\b|\d+\s?%\s?off|\bfree\b(?!\s+(consultation|estimate|quote|inspection)))", re.I),
+    "prices": re.compile(r"([₱£€]|php\s?\d|\$\s?\d|\bpesos?\b|\d+\s?%\s?off|\bfree\b(?!\s+(consultation|estimate|quote|inspection)))", re.I),
     "ratings": re.compile(r"\b(\d(\.\d)?\s?stars?|five[- ]star|5[- ]star|rated|reviews?\b|testimonials?)", re.I),
     "statistics": re.compile(r"\b\d{2,}[\d,]*\+?\s+(clients|customers|projects|patients|students|homes|happy)\b", re.I),
 }

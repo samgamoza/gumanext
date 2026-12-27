@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from dataclasses import asdict, dataclass
 
-from app.domains.presence.facts import PresenceFacts, fit, join_names, phone_display, truncate, with_utm
+from app.domains.presence.facts import PresenceFacts, fit, join_names, truncate, with_utm
 
 # Character limits of the visible bio/intro field on each platform.
 BIO_LIMITS = {"facebook": 101, "instagram": 150, "tiktok": 80, "x": 160}
@@ -50,7 +50,7 @@ def bios(f: PresenceFacts) -> dict[str, str]:
     who = f"{f.industry_label} in {f.place}" if f.place else f.industry_label
     names = [n for n, _ in f.services]
     cta = "Book online below" if f.booking_enabled else "Message us to ask"
-    phone = phone_display(f.phone)
+    phone = f.phone_shown
     top3, top2 = " · ".join(names[:3]), " · ".join(names[:2])
     result = {}
     for platform, limit in BIO_LIMITS.items():
@@ -93,7 +93,7 @@ def starter_posts(f: PresenceFacts) -> list[Post]:
         ))
     contact_lines = [x for x in [
         f"📍 {', '.join(p for p in [f.address, f.city] if p)}" if (f.address or f.city) else "",
-        f"📞 {phone_display(f.phone)}" if f.phone else "",
+        f"📞 {f.phone_shown}" if f.phone else "",
         f"✉️ {f.email}" if f.email else "",
     ] if x]
     if contact_lines:

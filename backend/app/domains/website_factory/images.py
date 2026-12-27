@@ -63,15 +63,18 @@ class GeneratedImage:
     model: str
 
 
-def image_prompt(industry: str, category: str, city: str | None = None, scene: str | None = None) -> str:
-    """Location- and industry-specific prompt; no business names (images are reusable across businesses).
+def image_prompt(industry: str, category: str, place: str | None = None, scene: str | None = None) -> str:
+    """What to photograph; no business names (images are reusable across businesses).
+
+    `place` is where the business is ("Springfield, Illinois"). The shared library's pictures are for businesses
+    anywhere, so they are made without one: what a scene shows says enough about where it is.
 
     Describes only what the camera sees. Words about the picture's use ("website", "hero", "business") make newer
     models paint menus, buttons and monitors into it, and they ignore NEGATIVE_PROMPT."""
     scene = scene or next(iter(photo_scenes(industry)), _ANY_BUSINESS)
     detail = "" if category == "hero" else f", {category.replace('_', ' ')}"
-    place = "a Philippine town" if city else "the Philippines"
-    return (f"Editorial photograph of {scene}{detail}, in {place}. Quiet moment with nobody around. Warm, lived-in and "
+    where = f", in {place}" if place else ""
+    return (f"Editorial photograph of {scene}{detail}{where}. Quiet moment with nobody around. Warm, lived-in and "
             "inviting, rich natural detail, soft directional light, wide shot, shallow depth of field, full-frame "
             "camera, photorealistic.")
 

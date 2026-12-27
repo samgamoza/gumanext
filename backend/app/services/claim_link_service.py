@@ -33,7 +33,7 @@ from app.core.config import Settings
 from app.core.exceptions import GumaNextError, NotFoundError, ValidationFailedError
 from app.core.security import generate_url_token, hash_token
 from app.domains.audit.actions import AuditAction
-from app.domains.business_discovery.normalization import is_mobile, normalize_phone, normalize_url
+from app.domains.business_discovery.normalization import is_mobile, normalize_local_phone, normalize_url
 from app.domains.business_profile.enums import ProfileSource
 from app.domains.outreach.enums import OutreachEventType
 from app.domains.sales import ActivityType
@@ -218,7 +218,8 @@ class ClaimLinkService:
         if "facebook" in changes:
             changes["facebook"] = normalize_url(changes["facebook"]) if changes["facebook"] else None
         if changes.get("phone"):
-            changes["phone"] = normalize_phone(changes["phone"], self.settings.default_country_code)
+            changes["phone"] = normalize_local_phone(changes["phone"], business.country,
+                                                     self.settings.default_country_code)
         if changes.get("email"):
             changes["email"] = changes["email"].lower()
 

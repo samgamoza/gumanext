@@ -19,7 +19,7 @@ from app.core.config import Settings
 from app.core.exceptions import ConflictError, ValidationFailedError
 from app.domains.business_discovery.enums import BusinessStatus
 from app.domains.business_discovery.lifecycle import advance
-from app.domains.business_profile.industry_catalog import get_industry
+from app.domains.business_profile.industry_catalog import get_industry, local_wording
 from app.domains.publishing.subdomain import subdomain_candidates
 from app.domains.seo.audit import audit_site
 from app.domains.seo.generator import SeoInput, generate_page_meta, generate_seo
@@ -166,9 +166,10 @@ class WebsiteGenerationWorkflow:
             subdomain=website.subdomain,
             business=BlueprintBusiness(
                 name=business.name, industry=profile.industry,
-                industry_label=primary.node_name if primary else spec.label,
+                industry_label=local_wording(primary.node_name, business.country) if primary else spec.label,
                 city=business.city, province=business.province, address=business.address,
                 phone=business.phone, email=business.email, facebook=business.facebook,
+                country=business.country,
             ),
             template=BlueprintTemplate(
                 slug=template.slug, version=template.version, category=template.category,
@@ -186,7 +187,7 @@ class WebsiteGenerationWorkflow:
             name=business.name, industry=profile.industry, city=business.city, province=business.province,
             address=business.address, phone=business.phone, email=business.email, facebook=business.facebook,
             services=list(profile.services), target_audience=profile.target_audience,
-            brand_tone=profile.brand_tone,
+            brand_tone=profile.brand_tone, country=business.country,
         )
         existing = self.websites.content_map(website.id)
         keys = content_keys(website.blueprint or {})

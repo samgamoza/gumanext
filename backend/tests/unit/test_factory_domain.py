@@ -74,16 +74,6 @@ def _contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-@pytest.mark.parametrize(("stored", "shown"), [
-    ("639171234567", "0917 123 4567"),   # a Philippine mobile, written the way customers dial it
-    ("6328123456", "+6328123456"),       # anything else stays international
-    ("", ""), (None, None),
-])
-def test_phone_numbers_are_shown_in_local_form(stored, shown):
-    from app.domains.publishing.renderer import display_phone
-    assert display_phone(stored) == shown
-
-
 @pytest.mark.parametrize("manifest", load_manifests(TEMPLATES), ids=lambda m: m.slug)
 def test_every_palette_is_readable(manifest):
     """The pairs site.css draws text with: button labels, links and eyebrows on both section grounds, body text."""

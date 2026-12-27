@@ -6,7 +6,11 @@ points at one of these. The words sellers use live only in the taxonomy.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
+from functools import cache
+
+from app.domains.geo.countries import american_spelling, country_or_home, is_home
 
 
 @dataclass(frozen=True)
@@ -184,8 +188,52 @@ COMMON_FAQ: tuple[tuple[str, str], ...] = (
 )
 
 
-def get_industry(key: str | None) -> IndustrySpec:
-    return CATALOG.get(key or "", GENERAL)
+# The catalog and the taxonomy are written for the home country. These are the words of theirs that people elsewhere
+# don't use, and what a business abroad says instead: names of services (and of the odd category) ...
+_NAMES_ABROAD: dict[str, str] = {
+    "Aircon Service": "Air Conditioning Service",
+    "Aircon Cleaning": "Air Conditioning Cleaning",
+    "Aircon Repair": "Air Conditioning Repair",
+    "Day Tours": "Day Visits",
+    "Gowns and Barong": "Gowns and Suits",
+    "Notarial Services": "Notary Services",
+    "Pasalubong Packs": "Gift Packs",
+    "Tarpaulins and Signs": "Banners and Signs",
+    "Tire and Vulcanizing": "Tire Shop",
+}
+# ... what the catalog says about a service, and the odd question.
+_TEXT_ABROAD: dict[str, str] = {
+    "Tire changes, vulcanizing and alignment.": "Tire changes, puncture repairs and wheel alignment.",
+    "Cleaning and repairing car aircon.": "Checking and repairing car air conditioning.",
+    "Annulment, custody and estate matters.": "Divorce, custody and estate matters.",
+    "Payroll and the government contributions that go with it.": "Payroll and the taxes that go with it.",
+    "Do you accept HMO?": "Do you accept health insurance?",
+    "Tell us which HMO you have and we'll check.": "Tell us which insurance you have and we'll check.",
+}
+
+
+def local_wording(text: str, country: str | None) -> str:
+    """Our own standard wording as a business in `country` would put it. Only whole phrases we wrote are changed, so
+    a name an owner or staff typed stays as it is, apart from "tire" where the country writes "tyre"."""
+    if is_home(country):
+        return text
+    text = _NAMES_ABROAD.get(text) or _TEXT_ABROAD.get(text) or text
+    return text if american_spelling(country) else re.sub(r"\b([Tt])ire(s?)\b", r"\1yre\2", text)
+
+
+@cache
+def _spec_abroad(key: str, country: str) -> IndustrySpec:
+    def local(pairs: tuple[tuple[str, str], ...]) -> tuple[tuple[str, str], ...]:
+        return tuple((local_wording(a, country), local_wording(b, country)) for a, b in pairs)
+
+    spec = CATALOG[key]
+    return replace(spec, services=local(spec.services), faq=local(spec.faq))
+
+
+def get_industry(key: str | None, country: str | None = None) -> IndustrySpec:
+    """The industry, worded for a business in `country` (the home country when not given)."""
+    spec = CATALOG.get(key or "", GENERAL)
+    return spec if is_home(country) else _spec_abroad(spec.key, country_or_home(country).code)
 
 
 def classify(name: str, hint: str | None = None, description: str | None = None) -> tuple[IndustrySpec, float]:

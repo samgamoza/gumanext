@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 
 from app.domains.business_profile.industry_catalog import get_industry
+from app.domains.geo.countries import is_home
 from app.domains.presence.facts import PresenceFacts, format_hours, join_names, truncate, with_utm
 
 DESCRIPTION_LIMIT = 750
@@ -22,7 +23,7 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
     "construction": ("Construction company", "General contractor", "Roofing contractor"),
     "plumbing": ("Plumber",),
     "electrical": ("Electrician",),
-    "restaurant": ("Restaurant", "Filipino restaurant"),
+    "restaurant": ("Restaurant",),
     "medical_clinic": ("Medical clinic", "Doctor"),
     "dental": ("Dentist", "Dental clinic"),
     "legal": ("Law firm", "Lawyer"),
@@ -34,9 +35,10 @@ CATEGORIES: dict[str, tuple[str, ...]] = {
     "auto_repair": ("Auto repair shop", "Car repair and maintenance service"),
     "general": (),
 }
+HOME_CATEGORIES = {**CATEGORIES, "restaurant": ("Restaurant", "Filipino restaurant")}  # the Philippines
 
 _URL = re.compile(r"(https?://|www\.)\S+|\b\S+\.(com|ph|net|org|io)\b", re.I)
-_PHONE = re.compile(r"(\+?\d[\d\s-]{7,}\d)")
+_PHONE = re.compile(r"(\+?\(?\d[\d\s().-]{7,}\d)")
 _PROMO = re.compile(r"\b(sale|discount|promo|% ?off|cheapest|best|no\.? ?1|number one|free|limited time)\b", re.I)
 
 CHECKLIST = [
@@ -103,7 +105,7 @@ def _clean_description(f: PresenceFacts) -> str:
 
 
 def google_business_pack(f: PresenceFacts) -> dict:
-    categories = CATEGORIES.get(f.industry, ())
+    categories = (HOME_CATEGORIES if is_home(f.country) else CATEGORIES).get(f.industry, ())
     description = _clean_description(f)
     website = with_utm(f.website_url, "google", "organic", "gbp")
     posts = [{
