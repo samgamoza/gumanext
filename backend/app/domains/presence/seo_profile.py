@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.domains.geo.countries import country_or_home, is_home
+from app.domains.geo.countries import COUNTRIES, is_home
 from app.domains.presence.facts import PresenceFacts, phone_e164
 
 # Directories worth a listing for a local business anywhere (homepages only: deep links change often).
@@ -30,8 +30,8 @@ def _norm_address(text: str | None) -> str:
 
 
 def nap(f: PresenceFacts) -> dict[str, Any]:
-    country = country_or_home(f.country).name
-    address = ", ".join(p for p in [f.address, f.city, f.province, f.postal_code, country] if p)
+    country = COUNTRIES.get(f.country)  # one we don't cover is left out: a wrong country is worse than none
+    address = ", ".join(p for p in [f.address, f.city, f.province, f.postal_code, country and country.name] if p)
     return {"name": f.name, "address": address if (f.address or f.city) else None,
             "phone_local": f.phone_shown, "phone_international": phone_e164(f.phone)}
 

@@ -100,6 +100,17 @@ def test_seo_profile_flags_inconsistent_records():
     assert profile["site_score"] == 72
 
 
+def test_the_address_ends_with_the_business_own_country():
+    def address(**kw) -> str | None:
+        return seo_profile(_facts(**kw), site_contact={}, audit=None, normalize_phone=normalize_phone)["nap"]["address"]
+
+    assert address() == "123 Paseo del Congreso, Malolos, Bulacan, 3000, Philippines"
+    abroad = {"address": "12 Main St", "city": "Birmingham", "province": "Alabama", "postal_code": "35203"}
+    assert address(**abroad, country="US") == "12 Main St, Birmingham, Alabama, 35203, United States"
+    assert address(**abroad, country="JP") == "12 Main St, Birmingham, Alabama, 35203"  # not covered: never guessed
+    assert address(address=None, city=None) is None
+
+
 def test_helpers():
     assert with_utm("https://a.io/?x=1", "s", "m", "c") == "https://a.io/?x=1&utm_source=s&utm_medium=m&utm_campaign=c"
     assert fit(["way too long text here", "short"], 10) == "short"
