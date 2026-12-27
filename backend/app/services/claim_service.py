@@ -26,10 +26,11 @@ from app.domains.audit.actions import AuditAction
 from app.domains.billing.enums import PlanCode
 from app.domains.business_discovery.enums import BusinessStatus
 from app.domains.business_discovery.lifecycle import advance
-from app.domains.business_discovery.normalization import is_mobile, normalize_phone
+from app.domains.business_discovery.normalization import is_mobile, normalize_local_phone
 from app.domains.claims.enums import ACTIVE_CLAIM_STATUSES, ClaimStatus, VerificationMethod
 from app.domains.claims.risk import RiskInput, assess_claim_risk
 from app.domains.customers.enums import UserRole
+from app.domains.geo.phones import example_mobile
 from app.domains.outreach.enums import MessageStatus, OutreachEventType
 from app.domains.sales import ActivityType
 from app.domains.website_factory.enums import WebsiteStatus
@@ -89,9 +90,11 @@ class ClaimService:
             raise ConflictError("This website has already been claimed", code="already_claimed")
 
         email = data.claimant_email.lower() if data.claimant_email else None
-        phone = normalize_phone(data.claimant_phone, self.settings.default_country_code)
+        phone = normalize_local_phone(data.claimant_phone, website.business.country,
+                                      self.settings.default_country_code)
         if data.method == VerificationMethod.SMS and not is_mobile(phone, self.settings.default_country_code):
-            raise ValidationFailedError("Enter a mobile number that can receive texts, like 0917 123 4567",
+            raise ValidationFailedError("Enter a mobile number that can receive texts, like "
+                                        f"{example_mobile(website.business.country)}",
                                         code="invalid_mobile")
         active = self.claims.active_for_business(website.business_id)
 

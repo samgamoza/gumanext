@@ -4,7 +4,7 @@ The currency of a business, first match wins:
 
 1. what a customer on a paid plan already pays in: changing a setting never moves someone to another currency;
 2. the currency chosen for the discovery campaign that found the business, while that currency is turned on;
-3. outside the Philippines, US dollars, while they are turned on;
+3. pesos in the Philippines and US dollars everywhere else, while they are turned on;
 4. the default currency.
 """
 
@@ -122,11 +122,17 @@ class PricingService:
             .where(Business.id == business_id)).one()
         if chosen in self.settings().enabled_currencies:
             return chosen
-        return self.settings().default_currency if country in (None, HOME_COUNTRY) else self.abroad_currency()
+        return self.home_currency() if country in (None, HOME_COUNTRY) else self.abroad_currency()
+
+    def home_currency(self) -> str:
+        return self._if_enabled(HOME_CURRENCY)
 
     def abroad_currency(self) -> str:
+        return self._if_enabled(ABROAD_CURRENCY)
+
+    def _if_enabled(self, currency: str) -> str:
         settings = self.settings()
-        return ABROAD_CURRENCY if ABROAD_CURRENCY in settings.enabled_currencies else settings.default_currency
+        return currency if currency in settings.enabled_currencies else settings.default_currency
 
     def for_customer(self, customer: Customer) -> str:
         plan = self.plans.get(customer.plan)

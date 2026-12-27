@@ -10,7 +10,7 @@ import { BrandLogo } from "@/components/logo";
 import { Gateway } from "@/components/scenes";
 import { StepScene } from "@/components/step-scenes";
 import { cx } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, money } from "@/lib/api";
 import { BRAND, SITE_DOMAIN } from "@/lib/brand";
 import { useFreeHelper } from "@/lib/free-helper";
 import type { Plan } from "@/lib/types";
@@ -150,9 +150,9 @@ function FindForm({ onAddress }: { onAddress: (slug: string) => void }) {
 }
 
 const SAMPLES = [
-  { slug: "dela-cruz-auto-repair", name: "Dela Cruz Auto Repair", what: "A car repair shop" },
-  { slug: "sunrise-dental-care", name: "Sunrise Dental Care", what: "A dental clinic" },
-  { slug: "kusina-ni-aling-rosa", name: "Kusina ni Aling Rosa", what: "A family restaurant" },
+  { slug: "otterbrook-auto-repair", name: "Otterbrook Auto Repair", what: "A car repair shop" },
+  { slug: "larkmere-dental-care", name: "Larkmere Dental Care", what: "A dental clinic" },
+  { slug: "pepperwren-kitchen", name: "Pepperwren Kitchen", what: "A family restaurant" },
 ];
 
 /** One sample at a time, large: the phone page on a phone, the wide one elsewhere. The names under it change it. */
@@ -230,10 +230,6 @@ function ChatPane({ helper }: { helper: boolean }) {
       <p className="mt-3 text-sm text-stone-700">{helper ? "A sample chat. Try the switch, then ask again." : "A sample chat. You can turn the assistant on from your account once you've claimed your website."}</p>
     </div>
   );
-}
-
-function money(cents: number, currency: string) {
-  return new Intl.NumberFormat("en-PH", { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);
 }
 
 export default function Home() {
@@ -353,7 +349,7 @@ export default function Home() {
                   );
                 })}
               </ul>
-              <p className="mt-6 max-w-2xl leading-relaxed text-stone-700 lg:text-lg lg:leading-relaxed">Everyone starts on Free. Once you&apos;ve claimed your website, you can move to a paid plan from your account.</p>
+              <p className="mt-6 max-w-2xl leading-relaxed text-stone-700 lg:text-lg lg:leading-relaxed">Everyone starts on Free. Once you&apos;ve claimed your website, you can move to a paid plan from your account.{plans.some((p) => p.currency === "USD") && " Prices are in US dollars."}</p>
             </>
           )}
           </div>

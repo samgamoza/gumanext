@@ -5,7 +5,7 @@ from PIL import Image
 
 from app.domains.business_discovery.normalization import normalize_phone
 from app.domains.presence.brand import build_brand, contrast, initials
-from app.domains.presence.facts import PresenceFacts, fit, format_hours, phone_display, with_utm
+from app.domains.presence.facts import PresenceFacts, fit, format_hours, with_utm
 from app.domains.presence.google_business import description_issues, google_business_pack, name_issues
 from app.domains.presence.render import ASSETS, render
 from app.domains.presence.seo_profile import seo_profile
@@ -15,8 +15,8 @@ from app.domains.presence.social import BIO_LIMITS, bios, hashtags, social_kit, 
 def _facts(**kw) -> PresenceFacts:
     base = dict(
         name="Bella Vista Dental Clinic", industry="dental", industry_label="Dental Clinic", city="Malolos",
-        province="Bulacan", address="123 Paseo del Congreso", postal_code="3000", country="Philippines",
-        phone="639171234567", email="hello@bellavista.ph", website_url="https://bella-vista.gumanext.dev/",
+        province="Bulacan", address="123 Paseo del Congreso", postal_code="3000", phone="639171234567",
+        email="hello@bellavista.ph", website_url="https://bella-vista.gumanext.dev/",
         tagline="Gentle care for the whole family",
         about="We have cared for families in Malolos with gentle, modern dentistry. Call 0917 123 4567 or visit "
               "www.bellavista.ph for the best promo!",
@@ -106,13 +106,12 @@ def test_the_address_ends_with_the_business_own_country():
 
     assert address() == "123 Paseo del Congreso, Malolos, Bulacan, 3000, Philippines"
     abroad = {"address": "12 Main St", "city": "Birmingham", "province": "Alabama", "postal_code": "35203"}
-    assert address(**abroad, country="United States") == "12 Main St, Birmingham, Alabama, 35203, United States"
-    assert address(**abroad, country=None) == "12 Main St, Birmingham, Alabama, 35203"  # never guessed
+    assert address(**abroad, country="US") == "12 Main St, Birmingham, Alabama, 35203, United States"
+    assert address(**abroad, country="JP") == "12 Main St, Birmingham, Alabama, 35203"  # not covered: never guessed
     assert address(address=None, city=None) is None
 
 
 def test_helpers():
-    assert phone_display("639171234567") == "0917 123 4567" and phone_display("6528001234") == "+6528001234"
     assert with_utm("https://a.io/?x=1", "s", "m", "c") == "https://a.io/?x=1&utm_source=s&utm_medium=m&utm_campaign=c"
     assert fit(["way too long text here", "short"], 10) == "short"
     assert format_hours(None) == []

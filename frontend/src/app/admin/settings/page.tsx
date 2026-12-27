@@ -122,7 +122,7 @@ export default function SettingsPage() {
                 );
               })}
             </fieldset>
-            <Field label="Default currency" hint="Shown on the public site and to businesses in the Philippines. Businesses abroad see US dollars while they are turned on.">
+            <Field label="Default currency" hint="Shown on the public site and used for revenue totals. Businesses in the Philippines see pesos and the rest see US dollars, while those are turned on.">
               <Select value={form.defaultCurrency} onChange={(e) => setForm({ ...form, defaultCurrency: e.target.value })}>
                 {settings.currencies.filter((c) => form.enabled.includes(c.code)).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
               </Select>
@@ -188,7 +188,7 @@ export default function SettingsPage() {
                         setCampaigns((all) => all?.map((x) => (x.id === next.id ? next : x)) ?? null);
                         return next.currency ? `“${next.name}” now uses ${nameOf(next.currency)}.` : `“${next.name}” now follows the default currency.`;
                       })}>
-                      <option value="">Default ({nameOf(c.country === "PH" ? settings.default_currency : settings.abroad_currency)})</option>
+                      <option value="">Default ({nameOf(c.country === "PH" ? settings.home_currency : settings.abroad_currency)})</option>
                       {settings.currencies.filter((x) => x.enabled).map((x) => <option key={x.code} value={x.code}>{x.name}</option>)}
                       {off && <option value={c.currency!}>{nameOf(c.currency!)} (off, using the default)</option>}
                     </Select>

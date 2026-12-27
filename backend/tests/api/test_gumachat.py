@@ -40,8 +40,9 @@ def test_it_answers_in_the_visitors_language_and_offers_the_next_step(client):
 
 def test_prices_come_from_the_plan_catalogue(client):
     prices = ask(client, "How much are your plans?")["reply"]
-    assert "Professional is ₱649 a month; Business is ₱1,849 a month" in prices
-    assert "Professional ay ₱649 kada buwan" in ask(client, "HM po?")["reply"]
+    assert "Professional is $10 a month; Business is $29 a month" in prices and "Prices are in US dollars." in prices
+    assert "Professional ay $10 kada buwan" in ask(client, "HM po?")["reply"]
+    assert "is $29 a month. Prices are in US dollars." in ask(client, "What's in the Business plan?")["reply"]
 
 
 def test_what_it_says_about_the_assistant_follows_what_free_sites_really_get(client, settings, monkeypatch):

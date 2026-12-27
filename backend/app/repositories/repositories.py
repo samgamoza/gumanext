@@ -47,6 +47,14 @@ class UserRepository(Repository[User]):
         return self.db.scalar(select(User).where(User.phone == phone, User.email.is_(None))
                               .order_by(User.created_at).limit(1))
 
+    def by_local_phone(self, readings: Sequence[str]) -> User | None:
+        """The same, for a number typed without its country code: the home country's reading first, then whichever
+        account one of the others belongs to. Two owners it could be is nobody: they add their country code."""
+        if user := self.by_phone(readings[0] if readings else None):
+            return user
+        phones = set(self.db.scalars(select(User.phone).where(User.phone.in_(readings), User.email.is_(None))))
+        return self.by_phone(phones.pop()) if len(phones) == 1 else None
+
 
 class BusinessRepository(Repository[Business]):
     model = Business

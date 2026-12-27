@@ -82,7 +82,7 @@ def test_knowledge_built_from_website_content():
     }, {"phone": "639171234567", "city": "Angeles City"})
     titles = [e["title"] for e in entries]
     assert "Q?" in titles and "Leak Repairs" in titles
-    assert any("+639171234567" in e["content"] for e in entries if e["section"] == "contact")
+    assert any("phone 0917 123 4567" in e["content"] for e in entries if e["section"] == "contact")
 
 
 def test_lead_extraction_and_input_cleaning():

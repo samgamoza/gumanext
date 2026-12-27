@@ -296,14 +296,17 @@ def plan_facts(plans: list[dict[str, Any]]) -> list[Fact]:
         return format_money(plan["price_monthly_cents"], plan["currency"])
 
     paid = [p for p in plans if p["price_monthly_cents"]]
+    # "$" is also what Canadians, Australians and New Zealanders call their own money.
+    dollars = any(p["currency"] == "USD" for p in paid)
+    in_en, in_tl = (" Prices are in US dollars.", " US dollars po ang mga presyo.") if dollars else ("", "")
     en = "; ".join(f"{p['name']} is {price(p)} a month" for p in paid)
     tl = "; ".join(f"{p['name']} ay {price(p)} kada buwan" for p in paid)
     facts = [Fact(
         "plans", "Cost per month. Price list, prices, pricing, rates, monthly fee, upgrade. Magkano? HM? "
                  "Presyo. Magkano ang plans? Magkano per month? Buwanang bayad",
-        Say(f"The Free plan costs nothing. {en}. Everyone starts on Free, and paid plans are optional." if paid
+        Say(f"The Free plan costs nothing. {en}. Everyone starts on Free, and paid plans are optional.{in_en}" if paid
             else "The Free plan costs nothing.",
-            f"Libre po ang Free plan. Ang {tl}. Sa Free nagsisimula ang lahat, at optional lang ang paid plans."
+            f"Libre po ang Free plan. Ang {tl}. Sa Free nagsisimula ang lahat, at optional lang ang paid plans.{in_tl}"
             if paid else "Libre po ang Free plan."), "plans")]
     for p in plans:
         about = p.get("description") or ""
@@ -314,7 +317,8 @@ def plan_facts(plans: list[dict[str, Any]]) -> list[Fact]:
                  f"Magkano ang {p['name']}? Ano ang kasama sa {p['name']}?")
         facts.append(Fact(
             f"plan:{p['code']}", title,
-            Say(f"The {p['name']} plan {'costs nothing' if free else f'is {price(p)} a month'}. {about}".strip(),
+            Say(f"The {p['name']} plan {'costs nothing' if free else f'is {price(p)} a month'}."
+                f"{'' if free else in_en} {about}".strip(),
                 f"{'Libre po ang' if free else 'Ang'} {p['name']} plan"
-                f"{'' if free else f' po ay {price(p)} kada buwan'}. {about}".strip()), "plans"))
+                f"{'' if free else f' po ay {price(p)} kada buwan'}.{'' if free else in_tl} {about}".strip()), "plans"))
     return facts

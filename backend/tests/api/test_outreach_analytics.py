@@ -74,7 +74,7 @@ def test_site_events_contact_form_and_overview(client, admin_headers, published_
 def test_plans_public_and_health(client):
     plans = client.get("/api/v1/billing/plans").json()
     assert [p["code"] for p in plans] == ["free", "professional", "business"]
-    assert [(p["price_monthly_cents"], p["currency"]) for p in plans[:2]] == [(0, "PHP"), (64900, "PHP")]
+    assert [(p["price_monthly_cents"], p["currency"]) for p in plans[:2]] == [(0, "USD"), (1000, "USD")]
     assert client.get("/api/v1/health/ready").json()["database"] == "ok"
     assert client.get("/metrics").status_code == 200
 

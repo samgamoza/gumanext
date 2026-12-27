@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from app.domains.business_profile.industry_catalog import classify, get_industry
+from app.domains.business_profile.industry_catalog import classify, get_industry, local_wording
 
 _TONE_VOICE = {
     "professional": "Clear, confident and credible.",
@@ -29,6 +29,7 @@ class ProfileInput:
     # services when it has them. Skips the name-only guess.
     classified: tuple[str, float] | None = None
     services: tuple[str, ...] = ()
+    country: str | None = None  # ISO code; None is the home country
 
 
 @dataclass
@@ -52,7 +53,7 @@ def build_profile(data: ProfileInput) -> ProfileResult:
         spec, confidence = get_industry(data.classified[0]), data.classified[1]
     else:
         spec, confidence = classify(data.name, data.industry_hint, data.description)
-    services = list(data.services) or [name for name, _ in spec.services]
+    services = [local_wording(name, data.country) for name in data.services or [name for name, _ in spec.services]]
     label = spec.label.lower()
     keywords = [label, *[s.lower() for s in services[:4]]]
     local_keywords: list[str] = []

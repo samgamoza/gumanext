@@ -25,6 +25,7 @@ class ChatBooking:
         self.db, self.settings, self.business, self.ip = db, settings, business, ip
         self.booking = BookingService(db, settings)
         self.business_name = business.name
+        self.country = business.country
         self.services = self.booking.booking_services(business.id)
         self.contact_id: uuid.UUID | None = None
         if self.services:

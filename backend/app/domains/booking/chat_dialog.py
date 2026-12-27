@@ -56,6 +56,7 @@ class Ports(Protocol):
     """What the dialog needs from the platform (ChatBooking in services/chat_booking.py)."""
 
     business_name: str
+    country: str | None  # the business's: visitors type numbers the way people there do
     services: list[dict[str, Any]]
     needs_approval: bool
     today: date
@@ -227,7 +228,7 @@ def _learn(state: dict[str, Any], text: str, ports: Ports, asked: str | None) ->
                     state["start"] = offered[index]
                     learned = True
                     break
-    details = extract_contact(text)
+    details = extract_contact(text, ports.country)
     for key in ("email", "phone"):
         if details.get(key) and details[key] != state.get(key):
             state[key] = details[key]

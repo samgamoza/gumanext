@@ -31,6 +31,7 @@ class PlanPrices(BaseModel):
 class BillingSettingsRead(BaseModel):
     currencies: list[CurrencyRead]
     default_currency: str
+    home_currency: str  # businesses in the Philippines, unless their campaign has its own
     abroad_currency: str  # businesses outside the Philippines, unless their campaign has its own
     pesos_per_usd: float
     plans: list[PlanPrices]  # the paid ones
@@ -56,7 +57,8 @@ def _read(service: PricingService) -> BillingSettingsRead:
     return BillingSettingsRead(
         currencies=[CurrencyRead(code=code, name=name, symbol=symbol, enabled=code in settings.enabled_currencies)
                     for code, (name, symbol) in CURRENCIES.items()],
-        default_currency=settings.default_currency, abroad_currency=service.abroad_currency(),
+        default_currency=settings.default_currency, home_currency=service.home_currency(),
+        abroad_currency=service.abroad_currency(),
         pesos_per_usd=settings.centavos_per_usd / 100,
         plans=[PlanPrices(code=p.code, name=p.name, prices={c: service.price(p, c) for c in CURRENCIES})
                for p in service.plans.active() if p.price_monthly_cents],

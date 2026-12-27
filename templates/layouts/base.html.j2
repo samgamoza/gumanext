@@ -129,8 +129,9 @@
         info.services.forEach(function (s) {
           var o = document.createElement("option"); o.value = s.name; o.textContent = s.name + " (" + s.duration_minutes + " min)"; serviceSel.appendChild(o);
         });
-        var today = new Date(); dateInput.min = today.toISOString().slice(0, 10);
-        dateInput.max = new Date(today.getTime() + info.max_days_ahead * 864e5).toISOString().slice(0, 10);
+        dateInput.min = info.today; dateInput.max = info.last_day;
+        var now = new Date(), clock = function (z) { return now.toLocaleString("en-US", z ? { timeZone: z } : {}); };
+        if (clock(info.timezone) !== clock()) booking.querySelector("[data-booking-zone]").hidden = false;
         booking.hidden = false;
       }).catch(function () {});
       function loadSlots() {

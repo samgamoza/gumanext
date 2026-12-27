@@ -7,11 +7,14 @@ import { Bone, LoadProblem, Loading } from "@/components/public-states";
 import { TimePicker } from "@/components/time-picker";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
+import { zoneLabel, zoneOffsetsDiffer } from "@/lib/time-zones";
 
 interface BookingSummary {
   business_name: string; service: string; when: string; status: string; cancellable: boolean;
   /** Can still be moved; `needs_approval`: the business then has to approve the new time. */
   movable: boolean; needs_approval: boolean; today: string; last_day: string;
+  /** The business's own clock: every time here is by it. */
+  timezone: string;
 }
 
 const STATUS: Record<string, string> = { pending: "not confirmed yet", no_show: "missed", completed: "done" };
@@ -51,6 +54,9 @@ export default function ManageBookingPage() {
       ));
   }, [token, attempt]);
 
+  // Only worth saying to someone whose own clock shows something else.
+  const elsewhere = booking ? zoneOffsetsDiffer(booking.timezone) : false;
+
   return (
     <div className="theme-gn mx-auto max-w-md px-5 py-10">
       <BrandLogo />
@@ -71,13 +77,13 @@ export default function ManageBookingPage() {
           <div className="grid gap-3 text-sm">
             <div className="flex items-center justify-between"><span className="text-lg font-semibold">{booking.business_name}</span><Badge>{STATUS[booking.status] ?? booking.status}</Badge></div>
             <div><span className="text-stone-500">Service</span><div className="font-medium">{booking.service}</div></div>
-            <div><span className="text-stone-500">When</span><div className="font-medium">{booking.when}</div></div>
+            <div><span className="text-stone-500">When</span><div className="font-medium">{booking.when}</div>{elsewhere && <div className="text-stone-600">{booking.business_name}&apos;s own time: {zoneLabel(booking.timezone)}</div>}</div>
             {booking.movable && <Button variant="secondary" aria-expanded={moving} onClick={() => setMoving(!moving)}>{moving ? "Keep this time" : "Change time"}</Button>}
             {booking.movable && moving && (
               <>
                 {booking.needs_approval && <p className="text-stone-600">{booking.business_name} approves each time by hand, so a new time needs their OK.</p>}
                 <TimePicker auth={false} slotsPath={`/public/booking/${token}/slots`} day={booking.today} min={booking.today} max={booking.last_day}
-                  action="Move my booking" busy={busy} onPick={move} />
+                  note={elsewhere ? `Times are in ${zoneLabel(booking.timezone)}.` : undefined} action="Move my booking" busy={busy} onPick={move} />
               </>
             )}
             {booking.cancellable && (

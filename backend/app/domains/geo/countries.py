@@ -113,6 +113,17 @@ def country_or_home(code: str | None) -> Country:
         return COUNTRIES[HOME_COUNTRY]
 
 
+def is_home(code: str | None) -> bool:
+    """Is this business in the home country? One with no country recorded is."""
+    return country_or_home(code).code == HOME_COUNTRY
+
+
+def american_spelling(code: str | None) -> bool:
+    """Does this country write "tire" and "color"? The others we cover write "tyre" and "colour".
+    Canada mixes the two ("tire" but "colour"); it gets the American one."""
+    return country_or_home(code).code in ("US", "PH", "CA")
+
+
 def country_choices() -> list[Country]:
     """Home country first, then the rest by name."""
     return [COUNTRIES[HOME_COUNTRY], *sorted((c for c in COUNTRIES.values() if c.code != HOME_COUNTRY),
