@@ -15,6 +15,8 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any
 
+from app.domains.geo.phones import display_phone
+
 _STOPWORDS = frozenset({
     "a", "also", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "have", "how", "i",
     "if", "in", "is", "it", "me", "my", "of", "on", "or", "our", "please", "that", "the", "their", "there",
@@ -56,7 +58,7 @@ def entries_from_content(name: str, content: dict[str, dict[str, Any]],
         entries.append({"title": f"About {name}", "content": about["company_story"], "section": "about"})
     contact_bits = []
     if business.get("phone"):
-        contact_bits.append(f"phone +{business['phone']}" if str(business["phone"]).isdigit() else business["phone"])
+        contact_bits.append(f"phone {display_phone(business['phone'], business.get('country'))}")
     if business.get("email"):
         contact_bits.append(f"email {business['email']}")
     location = ", ".join(p for p in (business.get("address"), business.get("city"), business.get("province")) if p)

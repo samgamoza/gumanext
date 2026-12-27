@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from app.domains.business_profile.industry_catalog import COMMON_FAQ, get_industry
+from app.domains.business_profile.industry_catalog import COMMON_FAQ, get_industry, local_wording
 from app.domains.presence.facts import join_names
 from app.domains.website_factory.enums import ContentSource
 
@@ -65,7 +65,7 @@ class TemplateContentGenerator:
         return ContentResult(blocks=blocks, sources=dict.fromkeys(blocks, ContentSource.TEMPLATE))
 
     def blocks(self, ctx: ContentContext, section_keys: set[str]) -> dict[str, dict[str, Any]]:
-        spec = get_industry(ctx.industry)
+        spec = get_industry(ctx.industry, ctx.country)
         service_lookup = dict(spec.services)
         services = ctx.services or [n for n, _ in spec.services]
         where = f" in {ctx.city}" if ctx.city else ""
@@ -90,7 +90,8 @@ class TemplateContentGenerator:
                 "heading": "Our services",
                 "intro": f"What you can get at {ctx.name}.",
                 "items": [
-                    {"name": s, "description": service_lookup.get(s, f"Ask us about {_join([s])}.")}
+                    {"name": s, "description": service_lookup.get(local_wording(s, ctx.country),
+                                                                  f"Ask us about {_join([s])}.")}
                     for s in services
                 ],
             },

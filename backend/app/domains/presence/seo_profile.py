@@ -9,14 +9,15 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from app.domains.presence.facts import PresenceFacts, phone_display, phone_e164
+from app.domains.geo.countries import country_or_home, is_home
+from app.domains.presence.facts import PresenceFacts, phone_e164
 
-# Directories worth a listing for a Philippine local business (homepages only: deep links change often).
+# Directories worth a listing for a local business anywhere (homepages only: deep links change often).
 CITATIONS = [
     ("google", "Google Business Profile", "https://business.google.com",
      "Shows you on Google Maps and in local search results."),
     ("facebook", "Facebook Page", "https://www.facebook.com/pages/create",
-     "Where most Filipino customers look a business up first."),
+     "Where many customers look a business up first."),
     ("bing", "Bing Places", "https://www.bingplaces.com", "Feeds Bing, DuckDuckGo and Microsoft maps."),
     ("apple", "Apple Business Connect", "https://businessconnect.apple.com",
      "Puts you on Apple Maps for iPhone users."),
@@ -29,9 +30,10 @@ def _norm_address(text: str | None) -> str:
 
 
 def nap(f: PresenceFacts) -> dict[str, Any]:
-    address = ", ".join(p for p in [f.address, f.city, f.province, f.postal_code, "Philippines"] if p)
+    country = country_or_home(f.country).name
+    address = ", ".join(p for p in [f.address, f.city, f.province, f.postal_code, country] if p)
     return {"name": f.name, "address": address if (f.address or f.city) else None,
-            "phone_local": phone_display(f.phone), "phone_international": phone_e164(f.phone)}
+            "phone_local": f.phone_shown, "phone_international": phone_e164(f.phone)}
 
 
 def consistency(f: PresenceFacts, site_contact: dict[str, Any], normalize_phone) -> list[str]:
@@ -73,7 +75,8 @@ def keyword_targets(f: PresenceFacts) -> list[dict[str, str]]:
 
 def citations(f: PresenceFacts) -> list[dict[str, str]]:
     known = {"google": bool(f.google_business_url), "facebook": bool(f.facebook_url)}
-    return [{"key": key, "name": name, "url": url, "why": why,
+    at_home = {"facebook": "Where most Filipino customers look a business up first."} if is_home(f.country) else {}
+    return [{"key": key, "name": name, "url": url, "why": at_home.get(key, why),
              "status": "listed" if known.get(key) else ("missing" if key in known else "unknown")}
             for key, name, url, why in CITATIONS]
 

@@ -53,11 +53,7 @@ class BusinessService:
                 raise ValidationFailedError(str(exc)) from exc
         where = out.get("country") or country or HOME_COUNTRY
         if "phone" in out:
-            if where == HOME_COUNTRY:
-                out["phone"] = norm.normalize_phone(out["phone"], self.settings.default_country_code)
-            else:  # a number from abroad is read in its own country's national format
-                c = get_country(where)
-                out["phone"] = norm.normalize_phone(out["phone"], c.calling_code, c.trunk_prefix)
+            out["phone"] = norm.normalize_local_phone(out["phone"], where, self.settings.default_country_code)
         if "email" in out:
             out["email"] = norm.normalize_email(out["email"])
         for field in ("website", "facebook", "google_business_url"):
@@ -224,7 +220,7 @@ class ProfileService:
         result = get_profiler_agent(self.settings).run(
             ProfileInput(name=business.name, city=business.city, province=business.province,
                          industry_hint=business.industry, description=business.description,
-                         classified=classified, services=services)
+                         classified=classified, services=services, country=business.country)
         ).output
         if profile is None:
             profile = BusinessProfile(business=business)

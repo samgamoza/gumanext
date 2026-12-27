@@ -4,7 +4,7 @@ category: general
 version: 1
 default: false
 industries: [auto_repair]
-description: Bold, practical layout for garages, talyers and vulcanizing shops.
+description: Bold, practical layout for garages, repair shops and tire shops.
 theme:
   palette:
     primary: "#d52525"

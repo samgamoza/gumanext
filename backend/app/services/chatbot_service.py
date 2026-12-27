@@ -142,7 +142,7 @@ class ChatbotService:
         self.db.execute(delete(KnowledgeEntry).where(KnowledgeEntry.business_id == business.id,
                                                      KnowledgeEntry.source == "website"))
         entries = entries_from_content(business.name, content, {
-            "phone": business.phone, "email": business.email, "address": business.address,
+            "phone": business.phone, "country": business.country, "email": business.email, "address": business.address,
             "city": business.city, "province": business.province,
         })
         if hours := self._hours_entry(business.id):

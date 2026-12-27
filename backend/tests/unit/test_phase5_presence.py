@@ -5,7 +5,7 @@ from PIL import Image
 
 from app.domains.business_discovery.normalization import normalize_phone
 from app.domains.presence.brand import build_brand, contrast, initials
-from app.domains.presence.facts import PresenceFacts, fit, format_hours, phone_display, with_utm
+from app.domains.presence.facts import PresenceFacts, fit, format_hours, with_utm
 from app.domains.presence.google_business import description_issues, google_business_pack, name_issues
 from app.domains.presence.render import ASSETS, render
 from app.domains.presence.seo_profile import seo_profile
@@ -101,7 +101,6 @@ def test_seo_profile_flags_inconsistent_records():
 
 
 def test_helpers():
-    assert phone_display("639171234567") == "0917 123 4567" and phone_display("6528001234") == "+6528001234"
     assert with_utm("https://a.io/?x=1", "s", "m", "c") == "https://a.io/?x=1&utm_source=s&utm_medium=m&utm_campaign=c"
     assert fit(["way too long text here", "short"], 10) == "short"
     assert format_hours(None) == []

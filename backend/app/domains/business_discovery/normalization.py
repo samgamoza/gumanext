@@ -6,6 +6,8 @@ import re
 import unicodedata
 from urllib.parse import urlparse
 
+from app.domains.geo.countries import HOME_COUNTRY, country_or_home
+
 _LEGAL_SUFFIXES = {
     "inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited",
     "llc", "opc", "enterprise", "enterprises", "and", "the",
@@ -63,6 +65,14 @@ def normalize_phone(phone: str | None, default_country_code: str = "63", trunk_p
     elif not trunk_prefix and not digits.startswith(default_country_code):
         digits = default_country_code + digits  # e.g. an Italian landline "06 1234 5678"
     return digits if 8 <= len(digits) <= 15 else None
+
+
+def normalize_local_phone(phone: str | None, country: str | None, home_calling_code: str = "63") -> str | None:
+    """A business's number as someone in its own country types it: "(217) 555-0142" in the US -> 12175550142."""
+    if country in (None, HOME_COUNTRY):
+        return normalize_phone(phone, home_calling_code)
+    where = country_or_home(country)
+    return normalize_phone(phone, where.calling_code, where.trunk_prefix)
 
 
 def is_mobile(phone: str | None, default_country_code: str = "63") -> bool:

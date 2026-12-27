@@ -37,6 +37,7 @@ class BlueprintBusiness:
     phone: str | None
     email: str | None
     facebook: str | None
+    country: str | None = None  # ISO code: how its phone number is written
 
 
 @dataclass(frozen=True)
@@ -106,6 +107,7 @@ def build_blueprint(
             "phone": business.phone,
             "email": business.email,
             "facebook": business.facebook,
+            "country": business.country,
         },
         "profile": {"services": services, "brand_tone": brand_tone},
         "navigation": [{"label": p["title"], "path": p["path"]} for p in pages],
