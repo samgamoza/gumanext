@@ -4,10 +4,11 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from app.domains.publishing.enums import DeploymentStatus
 from app.domains.website_factory.enums import ContentSource, WebsiteStatus
+from app.domains.website_factory.images import scene_place
 from app.schemas.common import ORMModel
 
 
@@ -130,6 +131,12 @@ class LibraryPhotoRead(ORMModel):
     category: str
     variant: int | None
     scene: str | None
+
+    @computed_field  # home | abroad | everywhere: which businesses may get it
+    @property
+    def used_for(self) -> str:
+        return scene_place(self.industry, self.variant)
+
     review_status: str
     reviewed_at: datetime | None
     width: int | None

@@ -23,6 +23,7 @@ SALON = [{"name": "Haircut", "duration_minutes": 45}, {"name": "Hair color", "du
 
 class Ports:
     business_name = "Glow Salon"
+    country = "PH"
     today = TODAY
 
     def __init__(self, services=SALON, needs_approval=False, free=None):

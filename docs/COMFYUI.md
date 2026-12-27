@@ -24,8 +24,9 @@ each one, and only approved ones are used.
    python -m app.cli photo-library --industry dental    # one industry
    ```
 
-   Each industry gets `PHOTO_LIBRARY_SIZE` (8) photographs, one per scene written for it in
-   `backend/app/domains/website_factory/photo_scenes.json`. Running it again only makes what is missing.
+   Each industry gets `PHOTO_LIBRARY_SIZE` (8) photographs to choose from in the Philippines and as many elsewhere,
+   one per scene written for it in `backend/app/domains/website_factory/photo_scenes.json`. Most scenes suit both.
+   Running it again only makes what is missing.
 
 2. **Review them.** In the staff console, **Photo library** shows each photograph beside its industry and what it
    was asked to show. Approve the good ones and reject the rest.
@@ -36,7 +37,9 @@ each one, and only approved ones are used.
 What a site gets:
 
 * An approved photograph of **its own industry**. The same business always gets the same one.
-* If its industry has no approved photograph, the abstract artwork. It never gets another industry's photograph,
+* One that suits **where it is**. A carinderia counter or a beach with outrigger boats is only for businesses in the
+  Philippines (`"home"` in `photo_scenes.json`), a country hotel only for those elsewhere (`"abroad"`).
+* If its industry has no approved photograph that suits, the abstract artwork. It never gets another industry's photograph,
   and never one that is waiting or rejected.
 * If we are not sure what the business is, the artwork. A business whose industry was only guessed from a vague
   word in its name ("... Clinic", "... Trading"), or not matched at all, falls below
@@ -47,7 +50,9 @@ Rejecting a photograph that is already on sites stops new use; those sites keep 
 
 ### Adding an industry
 
-Add the industry's key to `photo_scenes.json` with 5 to 10 scenes, run the command for it, and review. Each scene
+Add the industry's key to `photo_scenes.json` with 5 to 10 scenes, run the command for it, and review. Write
+`{"home": "..."}` or `{"abroad": "..."}` for a scene that suits only one of them, and add new scenes at the end: a
+photograph is stored by its scene's place in the list, so moving or removing one mixes up those already made. Each scene
 must be a different picture and describe only what a camera would see: no people, no readable text, and no word
 for what the picture is for ("website", "banner"), which makes the model paint screens and menus. A test checks
 these rules. An industry with no entry simply gets artwork.
@@ -58,7 +63,7 @@ these rules. An industry with no entry simply gets artwork.
 | `COMFYUI_URL` | `http://127.0.0.1:8188` | In Docker: `COMPOSE_COMFYUI_URL`, default `http://host.docker.internal:8188` |
 | `COMFYUI_WORKFLOW` | built-in Z-Image-Turbo | Path to another workflow file |
 | `COMFYUI_TIMEOUT_SECONDS` | `600` | Per image, including time in ComfyUI's queue |
-| `PHOTO_LIBRARY_SIZE` | `8` | Photographs per industry (at most one per scene written for it) |
+| `PHOTO_LIBRARY_SIZE` | `8` | Photographs an industry has to choose from, at home and abroad (at most one per scene written for it) |
 | `PHOTO_MIN_INDUSTRY_CONFIDENCE` | `0.7` | How sure of a business's industry before it gets a photograph. 0.9+: the listing named it. 0.7: one clear word in its name. 0.65: only a vague word. Raise to `0.9` to use photographs only where the listing named the industry |
 
 **ComfyUI has no login.** Keep it on this computer or a private network; never expose its port to the internet.

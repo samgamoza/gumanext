@@ -5,8 +5,9 @@ import re
 import pytest
 
 from app.agents.content_agent import system_prompt
+from app.domains.booking.presets import preset_for
 from app.domains.business_discovery.normalization import normalize_local_phone
-from app.domains.business_profile.industry_catalog import CATALOG, get_industry, local_wording
+from app.domains.business_profile.industry_catalog import CATALOG, COMMON_FAQ, get_industry, local_wording
 from app.domains.business_profile.profiler import ProfileInput, build_profile
 from app.domains.chatbot.knowledge import entries_from_content
 from app.domains.geo.phones import display_phone
@@ -86,12 +87,45 @@ def test_nothing_the_builder_puts_on_a_site_abroad_is_philippine_wording(country
 
 def test_every_replaced_phrase_is_still_one_we_use():
     """The list goes by exact phrase: editing the catalog or the taxonomy must not leave it behind."""
-    from app.domains.business_profile.industry_catalog import _NAMES_ABROAD, _TEXT_ABROAD
+    from app.domains.business_profile.industry_catalog import _BRITISH, _NAMES_ABROAD, _TEXT_ABROAD
 
+    assert set(_NAMES_ABROAD) | set(_TEXT_ABROAD) | set(_BRITISH) <= _standard_phrases()
+
+
+def _standard_phrases() -> set[str]:
+    """Everything of ours that can reach a site: catalog copy, category names, services and pages, booking starters."""
     ours = {text for spec in CATALOG.values() for pair in (*spec.services, *spec.faq) for text in pair}
+    ours |= {text for spec in CATALOG.values() for text in (spec.label, spec.noun, spec.headline)}
     for node in load_seed().nodes:
-        ours |= {node.name, *(name for name, _ in node.services)}
-    assert set(_NAMES_ABROAD) | set(_TEXT_ABROAD) <= ours
+        ours |= {node.name, *(name for name, _ in node.services), *(title for _, title in node.pages)}
+        ours |= {s["name"] for s in (preset_for(node.key) or {}).get("services", ())}
+    return ours
+
+
+# Spellings and words the UK doesn't use.
+AMERICAN = re.compile(r"\b(tires?|colors?|centers?|enroll\w*|inquir\w*|programs?|takeout|remodeling|jewelry|"
+                      r"aluminum|catalog|neighbor\w*|favorites?|gray|flavors?|cozy|travelers?|drugstore|canceled|"
+                      r"licensed?|(?!siz|re?siz)\w+[iy]z(e|ed|es|ing|ation))\b", re.I)
+
+
+@pytest.mark.parametrize("country", ["GB", "IE", "AU", "NZ"])
+def test_british_spelling_in_everything_the_builder_writes(country):
+    american = {text for text in _standard_phrases() if AMERICAN.search(text)}
+    assert {"Takeout", "Enrollment FAQ", "Hair color", "Tire Services"} <= american
+    assert [t for t in american if AMERICAN.search(local_wording(t, country))] == []
+    assert not any(AMERICAN.search(text) for pair in COMMON_FAQ for text in pair)  # used as they are everywhere
+    assert local_wording("Takeout", country) == "Takeaway" and local_wording("Programs", country) == "Programmes"
+
+
+@pytest.mark.parametrize("country", ["PH", "US", "CA", None])
+def test_american_spelling_stays_where_it_is_used(country):
+    for text in ("Takeout", "Enrollment FAQ", "Hair color", "Renovation & Remodeling"):
+        assert local_wording(text, country) == text
+
+
+def test_what_an_owner_wrote_keeps_its_spelling():
+    for text in ("Color Studio Sessions", "Fitness Center Tours", "Takeout Fridays"):
+        assert local_wording(text, "GB") == text
 
 
 @pytest.mark.parametrize(("country", "name", "description"), [

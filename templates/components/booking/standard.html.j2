@@ -10,6 +10,7 @@
       </div>
       <fieldset class="booking-slots">
         <legend>Available times</legend>
+        <p class="muted" data-booking-zone hidden>Times are local to {{ business.city or 'the business' }}.</p>
         <div data-slots class="booking-slots__list"><p class="muted">Choose a date to see available times.</p></div>
       </fieldset>
       <input type="hidden" name="start">

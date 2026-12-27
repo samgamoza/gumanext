@@ -136,7 +136,7 @@ class ClaimAssistantService:
             return facts.ALREADY_HANDED_OFF
         business = website.business
         prospects = ProspectService(self.db)
-        left = extract_contact(text) if text else {}
+        left = extract_contact(text, business.country) if text else {}
         activity = prospects.record(
             business.id, ActivityType.HANDOFF_REQUESTED, source=ActivitySource.AI,
             external_id=f"assistant:{conversation.id}:handoff", occurred_at=self.now,

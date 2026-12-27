@@ -22,7 +22,9 @@ from app.domains.website_factory.images import (
     ImageRequest,
     asset_seed,
     image_dimensions,
+    library_scenes,
     photo_scenes,
+    scene_suits,
     sniff_image,
 )
 from app.models import Business, MediaAsset
@@ -46,7 +48,7 @@ class AssetService:
 
     # --- Library (generated, shared across businesses) ---------------------------------------
     def library_image(self, *, industry: str, category: str, palette: dict[str, str], style: str,
-                      variety_seed: str, industry_confidence: float = 1.0) -> MediaAsset:
+                      variety_seed: str, industry_confidence: float = 1.0, country: str | None = None) -> MediaAsset:
         """The decorative image for a site: an approved photograph of this industry when there is one, else
         artwork in the template's colors.
 
@@ -55,16 +57,17 @@ class AssetService:
 
         Building a site never makes a photograph and never uses one nobody has looked at. Photographs are made
         ahead of time (`build_photo_library`) and wait for staff review; only approved ones are chosen from here.
-        An industry with none approved gets artwork, never another industry's photograph."""
+        An industry with none approved gets artwork, never another industry's photograph, and never one of a scene
+        that belongs in another part of the world than `country` (photo_scenes.json)."""
         photo_style = build_image_generator(self.settings).library_style
         if photo_style and industry_confidence >= self.settings.photo_min_industry_confidence:
-            approved = self.db.scalars(
+            approved = [photo for photo in self.db.scalars(
                 select(MediaAsset).where(
                     MediaAsset.business_id.is_(None), MediaAsset.industry == industry,
                     MediaAsset.category == category, MediaAsset.review_status == APPROVED,
                     MediaAsset.storage_key.like(f"{LIBRARY_PREFIX}/{industry}/{category}/{photo_style}-%"),
                 ).order_by(MediaAsset.storage_key)
-            ).all()
+            ) if scene_suits(industry, photo.variant, country)]
             if approved:
                 chosen = approved[asset_seed(variety_seed) % len(approved)]  # the same site always gets the same one
                 chosen.usage_count += 1
@@ -105,7 +108,8 @@ class AssetService:
     # --- Photograph library: made ahead of time, reviewed by staff ---------------------------
     def build_photo_library(self, industries: Iterable[str] | None = None, *, redo_rejected: bool = False,
                             category: str = "hero") -> dict[str, int]:
-        """Make the photographs each industry is still missing: one per scene, up to `photo_library_size`.
+        """Make the photographs each industry is still missing: one per scene, up to `photo_library_size`
+        for businesses at home and as many for those abroad (most scenes suit both).
 
         Safe to run again: a scene that already has a photograph (waiting or approved) is skipped. A rejected one
         is made again only with `redo_rejected`, from a new random seed. New photographs wait for review. Commits
@@ -121,7 +125,7 @@ class AssetService:
         stats = {"made": 0, "kept": 0, "rejected_left": 0}
         for industry in wanted:
             scenes = photo_scenes(industry)
-            for variant in range(min(self.settings.photo_library_size, len(scenes))):
+            for variant in library_scenes(industry, self.settings.photo_library_size):
                 stem = f"{LIBRARY_PREFIX}/{industry}/{category}/{style}-{variant}"
                 made = self.db.scalars(select(MediaAsset).where(
                     MediaAsset.business_id.is_(None), MediaAsset.industry == industry,
@@ -175,10 +179,10 @@ class AssetService:
         for asset in self.photos():
             key = (asset.industry or "", asset.review_status)
             counts[key] = counts.get(key, 0) + 1
-        return [{"industry": industry, "wanted": min(self.settings.photo_library_size, len(scenes)),
+        return [{"industry": industry, "wanted": len(library_scenes(industry, self.settings.photo_library_size)),
                  "approved": counts.get((industry, APPROVED), 0), "pending": counts.get((industry, PENDING), 0),
                  "rejected": counts.get((industry, REJECTED), 0)}
-                for industry, scenes in sorted(PHOTO_SCENES.items())]
+                for industry in sorted(PHOTO_SCENES)]
 
     # --- Customer media library ---------------------------------------------------------------
     def upload(self, business: Business, data: bytes, alt_text: str | None) -> MediaAsset:

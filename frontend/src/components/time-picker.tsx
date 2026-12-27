@@ -8,8 +8,8 @@ import type { Slot } from "@/lib/types";
 const isoDay = (d: Date) => d.toLocaleDateString("en-CA"); // 2026-12-24
 
 /** Pick a day, then one of its free times. Only times the calendar offers can be chosen. `day` is where it starts. */
-export function TimePicker({ slotsPath, day: first, min, max, action, busy, auth = true, onPick }: {
-  slotsPath: string; day: string; min?: string; max?: string; action: string; busy: boolean; auth?: boolean; onPick: (start: string) => void;
+export function TimePicker({ slotsPath, day: first, min, max, note, action, busy, auth = true, onPick }: {
+  slotsPath: string; day: string; min?: string; max?: string; note?: string; action: string; busy: boolean; auth?: boolean; onPick: (start: string) => void;
 }) {
   const [day, setDay] = useState(first);
   const [slots, setSlots] = useState<Slot[] | null>(null);
@@ -31,6 +31,7 @@ export function TimePicker({ slotsPath, day: first, min, max, action, busy, auth
   return (
     <div className="grid gap-3 rounded-lg border border-line bg-stone-50 p-3">
       <Field label="New day"><Input type="date" className="w-48" min={min ?? isoDay(new Date())} max={max} value={day} onChange={(e) => setDay(e.target.value)} /></Field>
+      {note && <p className="text-sm text-stone-600">{note}</p>}
       {error && <Alert>{error}</Alert>}
       <div role="group" aria-label="Free times" className="flex flex-wrap gap-2">
         {!slots && !error && <p className="text-sm text-stone-600">Looking for free times…</p>}

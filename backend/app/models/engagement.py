@@ -97,7 +97,9 @@ class BookingSettings(TimestampMixin, Base):
     business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"),
                                                    primary_key=True)
     enabled: Mapped[bool] = mapped_column(Boolean, default=False)
-    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Manila")
+    # The business's own clock. "": where it is leaves several open, and the owner hasn't picked one yet
+    # (BookingService.settings_for fills it in; booking can't be turned on without it).
+    timezone: Mapped[str] = mapped_column(String(64), default="")
     slot_minutes: Mapped[int] = mapped_column(Integer, default=30)
     buffer_minutes: Mapped[int] = mapped_column(Integer, default=0)
     lead_time_hours: Mapped[int] = mapped_column(Integer, default=2)

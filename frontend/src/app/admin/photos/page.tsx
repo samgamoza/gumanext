@@ -133,6 +133,7 @@ export default function PhotoLibraryPage() {
                 <div className="grid gap-2 p-4">
                   <p className="text-sm font-semibold">{label}</p>
                   <p className="text-sm leading-relaxed text-stone-600"><span className="font-medium text-ink">Should show:</span> {p.scene}</p>
+                  {p.used_for !== "everywhere" && <p className="text-sm text-stone-600">{p.used_for === "home" ? "Only for businesses in the Philippines" : "Only for businesses outside the Philippines"}</p>}
                   {p.usage_count > 0 && <p className="text-xs text-stone-500">On {p.usage_count} {p.usage_count === 1 ? "site" : "sites"}</p>}
                   <div className="mt-1 flex gap-2">
                     {p.review_status !== "approved" && (

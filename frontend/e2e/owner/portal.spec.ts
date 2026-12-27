@@ -194,6 +194,44 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
     await portal.open("Bookings");
   });
 
+  await test.step("an owner whose address leaves the time zone open chooses one, and moving off a wrong one asks first", async () => {
+    // Stood in for: the seeded businesses are all in one time zone.
+    const open = { timezone_choices: ["America/New_York", "America/Chicago", "America/Los_Angeles"], timezone_suggested: null, timezone_needs_choice: true };
+    let zone: Record<string, unknown> = { ...open, timezone: "", upcoming_bookings: 0 };
+    const saved: string[] = [];
+    await page.route("**/customer/booking/settings", async (route) => {
+      if (route.request().method() === "PUT") {
+        saved.push(route.request().postDataJSON().timezone);
+        zone = { ...zone, timezone: saved.at(-1), timezone_needs_choice: false };
+        await route.fulfill({ json: { ...route.request().postDataJSON(), ...zone } });
+        return;
+      }
+      await route.fulfill({ json: { ...(await (await route.fetch()).json()), ...zone } });
+    });
+    const save = page.getByRole("button", { name: "Save settings" });
+    await page.goto("/portal/bookings");
+    await expect(page.getByText(/^Choose your time zone and save before you turn booking on/)).toBeVisible();
+    await page.getByLabel("Your time zone").selectOption({ label: "Central Time (Chicago)" });
+    await expect(page.getByText("Opening hours (Central Time (Chicago))")).toBeVisible();
+    await save.click();
+    await expect.poll(() => saved).toEqual(["America/Chicago"]);
+    await expect(page.getByText(/^Choose your time zone and save/)).toHaveCount(0);
+
+    zone = { ...open, timezone: "Asia/Manila", timezone_suggested: "America/Chicago", upcoming_bookings: 2 };
+    await page.reload();
+    await expect(page.getByText(/^Your booking hours run on Philippine Standard Time/)).toBeVisible();
+    await page.getByLabel("Your time zone").selectOption("America/Chicago");
+    const asked: string[] = [];
+    page.once("dialog", (dialog) => { asked.push(dialog.message()); void dialog.dismiss(); });
+    await save.click();
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toContain("You have 2 upcoming bookings. We won't move them");
+    expect(saved).toHaveLength(1);
+    await page.unrouteAll({ behavior: "wait" });
+    await page.reload();
+    await expect(page.getByLabel("Your time zone")).toHaveValue("Asia/Manila");
+  });
+
   let manageLink = "";
   await test.step("the owner sets up bookings, and a visitor asks for a time in the website chat", async () => {
     await page.getByRole("button", { name: "Add service" }).click();
@@ -209,6 +247,13 @@ test("every section of the owner portal opens for a new owner", async ({ page, d
 
     await portal.open("Overview");
     const site = await page.locator("main a[target=_blank]").first().getAttribute("href");
+    for (const [timezoneId, told] of [["Asia/Manila", false], ["America/New_York", true]] as const) {
+      const elsewhere = await browser.newPage({ timezoneId }); // whose clock the times are by, for someone on another
+      await elsewhere.goto(new URL("contact/", site!).href);
+      await expect(elsewhere.locator("form[data-booking]")).toBeVisible();
+      await expect(elsewhere.getByText(/^Times are local to /)).toBeVisible({ visible: told });
+      await elsewhere.close();
+    }
     const visitor = await browser.newPage();
     visitor.on("pageerror", (error) => errors.push(error.message));
     await visitor.goto(site!);

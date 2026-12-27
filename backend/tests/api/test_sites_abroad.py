@@ -9,6 +9,7 @@ from app.models import Business, Customer, Website
 from app.schemas.customer import CustomerProfileUpdate
 from app.services.customer_service import CustomerService
 from app.services.support import SYSTEM
+from app.services.taxonomy_service import TaxonomyService
 
 CASES = [
     ("PH", "Reyes Auto Repair", "Angeles City", "0917 555 0102", "639175550102", "0917 555 0102",
@@ -76,3 +77,34 @@ def test_an_owner_in_the_us_changes_their_number(client, admin_headers, db):
     CustomerService(db, get_settings()).update_profile(
         Customer(business=business), CustomerProfileUpdate(phone="(217) 555-0142"), SYSTEM)
     assert business.phone == "12175550142"
+
+
+@pytest.mark.parametrize(("country", "city", "service", "remodel"), [
+    ("PH", "Malolos", "Takeout", "Renovation & Remodeling"),
+    ("US", "Springfield", "Takeout", "Renovation & Remodeling"),
+    ("GB", "Bristol", "Takeaway", "Renovation & Remodelling")])
+def test_a_site_is_spelled_the_way_its_country_does(client, admin_headers, sites_dir, country, city, service, remodel):
+    def site(name, industry):
+        business = client.post("/api/v1/businesses", headers=admin_headers, json={
+            "name": name, "city": city, "country": country, "industry": industry}).json()
+        website = client.post("/api/v1/websites/generate", headers=admin_headers,
+                              json={"business_id": business["id"], "publish": True}).json()
+        return "".join(p.read_text(encoding="utf-8") for p in (sites_dir / website["subdomain"]).rglob("*.html"))
+
+    cafe, builder = site("Otterbrook Kitchen", "restaurant"), site("Larkmere Builders", "construction")
+    assert service in cafe and remodel.replace("&", "&amp;") in builder
+    if country == "GB":
+        assert "Takeout" not in cafe and "takeout" not in cafe and "Remodeling" not in builder
+
+
+@pytest.mark.parametrize(("country", "pages"), [
+    ("US", ("Programs", "Enrollment FAQ", "Enroll or inquire")),
+    ("GB", ("Programmes", "Enrolment FAQ", "Enrol or enquire"))])
+def test_the_page_names_of_a_category_follow_too(client, admin_headers, db, country, pages):
+    row = client.post("/api/v1/businesses", headers=admin_headers, json={
+        "name": "Larkmere School", "city": "Bristol", "country": country, "industry": "school"}).json()
+    business = db.get(Business, uuid.UUID(row["id"]))
+    TaxonomyService(db, get_settings()).set_classification(business, primary_key="school", source="staff", actor=SYSTEM)
+    website = client.post("/api/v1/websites/generate", headers=admin_headers, json={"business_id": row["id"]}).json()
+    titles = [p["title"] for p in db.get(Website, uuid.UUID(website["id"])).blueprint["pages"]]
+    assert set(pages) <= set(titles)

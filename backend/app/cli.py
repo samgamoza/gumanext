@@ -174,6 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     free_chat = sub.add_parser("enable-free-chat", help="switch the website assistant on for claimed sites that never "
                                                         "touched it (needs FREE_AI_HELPER_ENABLED)")
     free_chat.add_argument("--limit", type=int, default=500)
+    sub.add_parser("abroad-records", help="list the bookings and phone numbers of businesses abroad saved the "
+                                          "Philippine way (docs/ABROAD_RECORDS.md); reads only")
     sub.add_parser("chat-digest", help="send the weekly assistant summaries that are due")
     mail = sub.add_parser("mail-bootstrap", help="first-run setup of a fresh Stalwart mail server")
     mail.add_argument("--hostname", required=True, help="the mail server's public name, e.g. mail.gumanext.dev")
@@ -277,6 +279,10 @@ def main(argv: list[str] | None = None) -> int:
                 result = EmailTest(db, settings).report()
             elif args.command == "enable-free-chat":
                 result = cmd_enable_free_chat(db, settings, args.limit)
+            elif args.command == "abroad-records":
+                from app.services.abroad_check import check
+
+                result = check(db, settings)
             elif args.command == "chat-digest":
                 from app.services.chat_notifications import ChatNotifier
 

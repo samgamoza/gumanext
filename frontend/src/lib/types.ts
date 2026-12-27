@@ -398,7 +398,9 @@ export interface ContactDetail extends Contact { activities: Activity[] }
 export interface PipelineStage { stage: Stage; count: number; value_cents: number }
 
 export interface BookingSettings {
-  enabled: boolean; timezone: string; slot_minutes: number; buffer_minutes: number; lead_time_hours: number;
+  /** `timezone` is "" until the owner picks one, where their address leaves several open. */
+  enabled: boolean; timezone: string; timezone_choices: string[]; timezone_needs_choice: boolean; timezone_suggested: string | null;
+  upcoming_bookings: number; slot_minutes: number; buffer_minutes: number; lead_time_hours: number;
   max_days_ahead: number; auto_confirm: boolean; weekly_hours: Record<string, string[][]>;
   services: { name: string; duration_minutes: number }[];
   /** Saved, but the live website doesn't show the latest change yet. */
@@ -685,6 +687,8 @@ export interface LibraryPhoto {
   variant: number | null;
   /** What the photograph was asked to show. */
   scene: string | null;
+  /** Which businesses may get it: some scenes only belong in the Philippines, others only elsewhere. */
+  used_for: "everywhere" | "home" | "abroad";
   review_status: PhotoReviewStatus;
   usage_count: number;
   created_at: string;

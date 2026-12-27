@@ -25,6 +25,7 @@ from app.core.rate_limit import get_rate_limiter
 from app.domains.chatbot.guardrails import clean_message, extract_contact
 from app.domains.chatbot.knowledge import KnowledgeItem
 from app.domains.claims.assistant import wants_person
+from app.domains.geo.countries import HOME_COUNTRY
 from app.domains.sales import gumachat as facts
 from app.services import staff_alerts
 from app.services.pricing_service import PricingService
@@ -40,6 +41,10 @@ class GumaChatReply:
     passed_on: bool = False  # the team has been emailed
 
 
+# Where a visitor to our own page may be typing a number from. Nobody has told us their country.
+PHONE_COUNTRIES = (HOME_COUNTRY, "US", "GB", "AU", "NZ", "IE")
+
+
 class GumaChatService:
     def __init__(self, db: Session, settings: Settings) -> None:
         self.db = db
@@ -50,7 +55,7 @@ class GumaChatService:
         text = clean_message(message)
         said = [t for role, t in history if role == "user"]
         taglish = facts.speaks_taglish(text)
-        contact = extract_contact(text)
+        contact = extract_contact(text, *PHONE_COUNTRIES)
         reachable = bool(contact.get("email") or contact.get("phone"))
         person = person or wants_person(text)
         # "Maria Santos, 0917..." has no language of its own: carry on in the one they were using.

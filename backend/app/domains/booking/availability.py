@@ -1,7 +1,7 @@
 """Appointment availability (pure): weekly opening hours + rules → bookable slots.
 
-All arithmetic happens in the business's IANA timezone (default Asia/Manila);
-slots are returned and stored as timezone-aware datetimes (UTC in the DB).
+Opening hours are clock times in the business's IANA timezone; lengths are measured in real time, so a day when the
+clocks change comes out right. Slots are returned as timezone-aware datetimes and stored in UTC.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.core.exceptions import ValidationFailedError
@@ -76,11 +76,14 @@ def available_slots(rules: BookingRules, day: date, duration_minutes: int,
     buffer = timedelta(minutes=rules.buffer_minutes)
     slots: list[datetime] = []
     for open_at, close_at in rules.weekly_hours.get(WEEKDAYS[day.weekday()], []):
-        cursor = datetime.combine(day, time.fromisoformat(open_at), tz)
-        window_end = datetime.combine(day, time.fromisoformat(close_at), tz)
+        # In UTC, because adding hours to a local time ignores a clock change in between.
+        cursor = datetime.combine(day, time.fromisoformat(open_at), tz).astimezone(UTC)
+        window_end = datetime.combine(day, time.fromisoformat(close_at), tz).astimezone(UTC)
         while cursor + duration <= window_end:
-            if cursor >= earliest and not _overlaps(cursor, cursor + duration, busy, buffer):
-                slots.append(cursor)
+            local = cursor.astimezone(tz)
+            # The night the clocks go back has "1:30 AM" twice; only the first is offered, so the time is never unclear.
+            if cursor >= earliest and not local.fold and not _overlaps(cursor, cursor + duration, busy, buffer):
+                slots.append(local)
             cursor += step
     return slots
 
@@ -110,4 +113,5 @@ def is_bookable(rules: BookingRules, start: datetime, duration_minutes: int,
     if start.tzinfo is None:
         return False
     local = start.astimezone(rules.tz)
-    return any(s == local for s in available_slots(rules, local.date(), duration_minutes, busy, now))
+    return any(s.astimezone(UTC) == start.astimezone(UTC)
+               for s in available_slots(rules, local.date(), duration_minutes, busy, now))

@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.exceptions import ValidationFailedError
 from app.domains.business_discovery.contacts import ContactKind, ContactObservation, ValueType, VerificationStatus
-from app.domains.business_discovery.normalization import normalize_email, normalize_phone
+from app.domains.business_discovery.normalization import normalize_email, normalize_local_phone, phone_readings
 from app.domains.compliance.contact_rules import ConsentSource, ContactChannel
 from app.domains.dialer import CallOutcome, DialerEvent
 from app.domains.outreach.suppression import SuppressionKind, SuppressionReason
@@ -62,10 +62,10 @@ class DialerOutcomes:
                 return self.db.get(Business, uuid.UUID(event.external_ref.removeprefix(EXTERNAL_REF_PREFIX)))
             except ValueError:
                 return None
-        phone = normalize_phone(event.phone_e164, self.settings.default_country_code)
-        if phone:  # last resort, and only when exactly one prospect has this number
+        if event.phone_e164:  # last resort, and only when exactly one prospect has this number
             found = self.db.scalars(select(Business).join(Prospect, Prospect.business_id == Business.id)
-                                    .where(Business.phone == phone).limit(2)).all()
+                                    .where(Business.phone.in_(phone_readings(
+                                        event.phone_e164, self.settings.default_country_code))).limit(2)).all()
             return found[0] if len(found) == 1 else None
         return None
 
@@ -157,7 +157,9 @@ class DialerOutcomes:
             contact.verification_status = VerificationStatus.INVALID
 
     def _do_not_call(self, prospect: Prospect, business: Business, event: DialerEvent) -> None:
-        self._suppress(event.phone_e164 or business.phone)
+        # VICIdial sends the number without its country code: it is one from the business's country.
+        self._suppress(normalize_local_phone(event.phone_e164, business.country, self.settings.default_country_code)
+                       or business.phone)
 
     def _suppress(self, phone: str | None) -> str:
         """A refusal on a call means the business, not just the number: reason `requested` blocks every channel."""

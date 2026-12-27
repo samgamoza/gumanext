@@ -31,7 +31,7 @@ from app.core.exceptions import (
 )
 from app.domains.automation.rules import Trigger
 from app.domains.billing.entitlements import Feature, has_feature
-from app.domains.business_discovery.normalization import normalize_phone
+from app.domains.business_discovery.normalization import normalize_local_phone, phone_readings
 from app.domains.chatbot.guardrails import unsupported_claims
 from app.domains.chatbot.knowledge import KnowledgeItem
 from app.domains.crm.enums import ActivityType, ContactSource
@@ -111,9 +111,10 @@ class VoiceService:
 
     def update_settings(self, business_id: uuid.UUID, changes: dict[str, Any]) -> VoiceSettings:
         row = self.settings_for(business_id)
+        country = self.db.get_one(Business, business_id).country
         for field in ("phone_number", "forward_number"):
             if field in changes and changes[field]:
-                normalized = normalize_phone(changes[field], self.settings.default_country_code)
+                normalized = normalize_local_phone(changes[field], country, self.settings.default_country_code)
                 if not normalized:
                     raise ValidationFailedError(f"Invalid {field.replace('_', ' ')}")
                 changes[field] = normalized
@@ -133,8 +134,10 @@ class VoiceService:
         return has_feature(features, Feature.VOICE_RECEPTIONIST)
 
     def inbound(self, to_number: str, caller: str | None) -> tuple[Call, Turn]:
-        number = normalize_phone(to_number, self.settings.default_country_code)
-        row = self.db.scalar(select(VoiceSettings).where(VoiceSettings.phone_number == number))
+        # A gateway may leave the country code out. Which business it is then has to be beyond doubt.
+        found = self.db.scalars(select(VoiceSettings).where(VoiceSettings.phone_number.in_(
+            phone_readings(to_number, self.settings.default_country_code))).limit(2)).all()
+        row = found[0] if len(found) == 1 else None
         if row is None or not row.enabled or not self._entitled(row.business_id):
             raise NotFoundError("No receptionist is configured for this number")
         return self._start(row.business_id, caller, is_test=False)
@@ -146,7 +149,8 @@ class VoiceService:
         business = self.db.get(Business, business_id)
         row = self.settings_for(business_id)
         call = Call(business_id=business_id, is_test=is_test,
-                    caller_number=normalize_phone(caller, self.settings.default_country_code) if caller else None,
+                    caller_number=normalize_local_phone(caller, business.country,
+                                                        self.settings.default_country_code),
                     state={"step": "intent"}, transcript=[])
         self.db.add(call)
         self.db.flush()
