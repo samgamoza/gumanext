@@ -262,7 +262,8 @@ class Settings(BaseSettings):
     image_model: str = "black-forest-labs/FLUX.1-schnell"
     image_library_variants: int = 3  # distinct artwork images per (industry, category) before reuse
     # Photographs are made ahead of time (`python -m app.cli photo-library`) and reviewed by staff; a site only ever
-    # gets one that was approved. This is how many each industry gets: one per scene in photo_scenes.json.
+    # gets one that was approved. This is how many each industry gets, one per scene in
+    # photo_scenes.json: up to this many that suit businesses at home, and as many that suit those abroad.
     photo_library_size: int = Field(default=8, ge=1, le=20)
     # A photograph says "this is a dental clinic". When we are not sure what the business is, it gets artwork,
     # which fits anything. Confidence: 0.9+ the listing named its industry; 0.7 one clear word in its name

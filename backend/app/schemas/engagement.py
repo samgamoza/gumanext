@@ -124,7 +124,11 @@ class BookableService(BaseModel):
 
 class BookingSettingsRead(ORMModel):
     enabled: bool
-    timezone: str
+    timezone: str  # "" until the owner picks one, where we can't tell
+    timezone_choices: list[str] = []  # the zones of the business's country, the likely ones first
+    timezone_needs_choice: bool = False  # not known, or saved as one their country doesn't use
+    timezone_suggested: str | None = None  # the one their address points to
+    upcoming_bookings: int = 0
     slot_minutes: int
     buffer_minutes: int
     lead_time_hours: int

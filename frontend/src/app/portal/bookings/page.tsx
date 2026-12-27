@@ -8,6 +8,7 @@ import { TimePicker } from "@/components/time-picker";
 import { SiteWaiting, savedText } from "@/components/site-waiting";
 import { Alert, Badge, Button, Card, Empty, Field, Input, Select } from "@/components/ui";
 import { ApiError, api, problemMessage } from "@/lib/api";
+import { today, zoneLabel, zoneOffsetsDiffer } from "@/lib/time-zones";
 import type { Appointment, BookingSettings, BookingStarter } from "@/lib/types";
 
 const DAYS: [string, string][] = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"],
@@ -25,6 +26,9 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
   }, [empty]);
 
   async function save(next: BookingSettings) {
+    // Never moved for the owner: customers were told these times. They decide, knowing what will look different.
+    if (initial.upcoming_bookings > 0 && next.timezone !== initial.timezone && zoneOffsetsDiffer(next.timezone, initial.timezone) && !window.confirm(
+      `Change the time zone to ${zoneLabel(next.timezone)}? You have ${initial.upcoming_bookings === 1 ? "1 upcoming booking" : `${initial.upcoming_bookings} upcoming bookings`}. We won't move ${initial.upcoming_bookings === 1 ? "it, so its" : "them, so their"} time on this page will look different from what the customer was told. Check with them, and use Change time where needed.`)) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -47,6 +51,17 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
       </label>
     }>
       <div className="grid gap-6">
+        {initial.timezone_needs_choice && (
+          <Alert tone="amber">{initial.timezone
+            ? `Your booking hours run on ${zoneLabel(initial.timezone)}, which isn't used in your country. Choose your time zone and save, so customers book the right times.`
+            : "Choose your time zone and save before you turn booking on. Your address could be in more than one."}</Alert>
+        )}
+        <Field label="Your time zone" hint="Opening hours, booking times and emails all use it. Daylight saving is handled for you.">
+          <Select className="w-full sm:w-96" value={s.timezone_choices.includes(s.timezone) ? s.timezone : ""} onChange={(e) => setS({ ...s, timezone: e.target.value || initial.timezone })}>
+            {!s.timezone_choices.includes(s.timezone) && <option value="">Choose your time zone</option>}
+            {s.timezone_choices.map((z) => <option key={z} value={z}>{zoneLabel(z)}{z === s.timezone_suggested && s.timezone_choices.length > 1 ? ", from your address" : ""}</option>)}
+          </Select>
+        </Field>
         <div>
           <div className="mb-2 text-sm font-medium">Services customers can book</div>
           <div className="grid gap-2">
@@ -69,7 +84,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
           </div>
         </div>
         <div>
-          <div className="mb-2 text-sm font-medium">Opening hours ({s.timezone})</div>
+          <div className="mb-2 text-sm font-medium">Opening hours{s.timezone && ` (${zoneLabel(s.timezone)})`}</div>
           <div className="grid gap-2">
             {DAYS.map(([key, label]) => {
               const window = s.weekly_hours[key]?.[0];
@@ -120,7 +135,7 @@ function SettingsCard({ initial, onSaved }: { initial: BookingSettings; onSaved:
 }
 
 // Always the business's own clock, which is what the customer was told, wherever this is being read.
-const when = (iso: string, timeZone: string) => new Date(iso).toLocaleString([], { timeZone, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string, timeZone: string) => new Date(iso).toLocaleString([], { timeZone: timeZone || undefined, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const STATUS_LABEL = { pending: "waiting for you", confirmed: "confirmed", cancelled: "cancelled", completed: "done", no_show: "didn't come" } as const;
 const SOURCE_LABEL = { website: "Booked on your website", chat: "Booked in the chat", phone: "Booked by phone" } as const;
 
@@ -172,7 +187,8 @@ function AppointmentRow({ a, timeZone, onChanged }: { a: Appointment; timeZone: 
           }}>{a.status === "pending" ? "Decline" : "Cancel booking"}</Button>
         )}
       </div>
-      {moving && <TimePicker slotsPath={`/customer/booking/appointments/${a.id}/slots`} day={new Date(a.starts_at).toLocaleDateString("en-CA", { timeZone })} busy={busy === "reschedule"}
+      {moving && <TimePicker slotsPath={`/customer/booking/appointments/${a.id}/slots`} day={today(timeZone, a.starts_at)} min={today(timeZone)}
+        note={`Times are in ${zoneLabel(timeZone)}.`} busy={busy === "reschedule"}
         action="Move booking" onPick={(start) => send("reschedule", { start })} />}
     </li>
   );

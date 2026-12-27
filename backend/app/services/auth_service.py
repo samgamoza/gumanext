@@ -21,7 +21,7 @@ from app.core.security import (
     verify_password,
 )
 from app.domains.audit.actions import AuditAction
-from app.domains.business_discovery.normalization import normalize_phone
+from app.domains.business_discovery.normalization import phone_readings
 from app.domains.customers.enums import UserRole
 from app.models import PasswordReset, User
 from app.repositories.repositories import UserRepository
@@ -53,7 +53,7 @@ class AuthService:
         if "@" in identifier:
             return self.users.by_email(identifier)
         # an owner who claimed by SMS code signs in with that mobile number
-        return self.users.by_phone(normalize_phone(identifier, get_settings().default_country_code))
+        return self.users.by_local_phone(phone_readings(identifier, get_settings().default_country_code))
 
     def authenticate(self, email: str, password: str, actor: Actor) -> TokenPair:
         user = self._by_identifier(email)

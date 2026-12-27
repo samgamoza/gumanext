@@ -189,9 +189,10 @@ def _with_site(db: DbSession, schema: type, row: Any) -> Any:
 @router.get("/booking/settings", response_model=BookingSettingsRead)
 def booking_settings(user: CustomerUser, db: DbSession, settings: AppSettings):
     customer = _customer(user, db, settings, Feature.BOOKING, staff=True)
-    row = BookingService(db, settings).settings_for(customer.business_id)
+    service = BookingService(db, settings)
+    row = service.settings_for(customer.business_id)
     db.commit()
-    return _with_site(db, BookingSettingsRead, row)
+    return _with_site(db, BookingSettingsRead, row).model_copy(update=service.zone_status(customer.business, row))
 
 
 @router.put("/booking/settings", response_model=BookingSettingsRead,
@@ -202,8 +203,9 @@ def update_booking_settings(body: BookingSettingsUpdate, request: Request, user:
     changes = body.model_dump(exclude_unset=True)
     if "services" in changes:
         changes["services"] = [s.model_dump() for s in body.services or []]
-    row = BookingService(db, settings).update_settings(customer.business, changes, actor_for(request, user))
-    return _with_site(db, BookingSettingsRead, row)
+    service = BookingService(db, settings)
+    row = service.update_settings(customer.business, changes, actor_for(request, user))
+    return _with_site(db, BookingSettingsRead, row).model_copy(update=service.zone_status(customer.business, row))
 
 
 @router.get("/booking/appointments", response_model=list[AppointmentRead])

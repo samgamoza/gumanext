@@ -173,7 +173,8 @@ class WebsiteGenerationWorkflow:
             ),
             template=BlueprintTemplate(
                 slug=template.slug, version=template.version, category=template.category,
-                pages=apply_page_plan(template.pages, plan), theme=template.theme,
+                pages=[{**page, "title": local_wording(page["title"], business.country)} if "title" in page else page
+                       for page in apply_page_plan(template.pages, plan)], theme=template.theme,
             ),
             services=list(profile.services),
             brand_tone=profile.brand_tone,
@@ -214,6 +215,7 @@ class WebsiteGenerationWorkflow:
         asset = self.assets.library_image(
             industry=profile.industry, category="hero", palette=(template.theme or {}).get("palette", {}),
             style=template.slug, variety_seed=str(website.business_id), industry_confidence=profile.confidence,
+            country=website.business.country,
         )
         hero.content = {**hero.content, "image": {"asset_id": str(asset.id), "alt": "", "source": "library"}}
         self.db.flush()

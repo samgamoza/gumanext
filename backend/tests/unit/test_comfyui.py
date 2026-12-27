@@ -11,7 +11,7 @@ import pytest
 from app.agents.comfyui import DEFAULT_WORKFLOW, ComfyUIError, ComfyUIImageGenerator, fill_workflow
 from app.agents.image_client import build_image_generator
 from app.core.exceptions import ValidationFailedError
-from app.domains.website_factory.images import PHOTO_SCENES, ImageRequest, image_prompt, photo_scenes
+from app.domains.website_factory.images import PHOTO_SCENES, ImageRequest, image_prompt, photo_scenes, scene_suits
 from app.services import asset_service
 from app.services.asset_service import AssetService
 
@@ -91,9 +91,9 @@ def photo_settings(settings, monkeypatch, server, size=3):
     return settings
 
 
-def site_image(db, settings, industry="plumbing", business="shop-1"):
+def site_image(db, settings, industry="plumbing", business="shop-1", country=None):
     return AssetService(db, settings).library_image(industry=industry, category="hero", palette={},
-                                                    style="template-a", variety_seed=business)
+                                                    style="template-a", variety_seed=business, country=country)
 
 
 def test_the_default_backend_is_the_built_in_workflow(settings, monkeypatch):
@@ -205,11 +205,52 @@ def test_an_outage_stops_the_run_and_keeps_what_was_made(seeded, settings, monke
 def test_every_industry_has_enough_different_scenes_that_describe_only_what_a_camera_sees():
     banned = ("website", "hero", "banner", "logo", "sign", "menu board", "people", "person", "customer", "staff")
     for industry, scenes in PHOTO_SCENES.items():
-        assert 5 <= len(scenes) <= 10, industry
+        for country in ("PH", "US", "GB"):
+            assert 5 <= sum(scene_suits(industry, v, country) for v in range(len(scenes))) <= 10, (industry, country)
         assert len(set(scenes)) == len(scenes), industry
         for scene in scenes:
             assert not any(word in scene.lower() for word in banned), (industry, scene)
             assert len(scene) <= 500
+
+
+@pytest.mark.parametrize(("industry", "local", "added"), [
+    ("restaurant", ("Filipino", "carinderia", "sinigang", "capiz", "pancit", "halo-halo"), 6),
+    ("retail", ("sari-sari", "calamansi", "pandesal"), 3), ("resort", ("nipa", "outrigger", "palm"), 7),
+    ("construction", ("hollow blocks", "tropical"), 2)])
+def test_businesses_only_get_scenes_that_suit_where_they_are(seeded, settings, monkeypatch, industry, local, added):
+    server = FakeComfyUI()
+    service = AssetService(seeded, photo_settings(settings, monkeypatch, server, size=8))
+    # A library made and approved before the scenes for other countries were written: the first eight.
+    monkeypatch.setattr(asset_service, "library_scenes", lambda key, size: list(range(8)))
+    service.build_photo_library([industry])
+    for photo in service.photos(industry=industry):
+        service.review_photo(photo.id, approve=True)
+    shops = [f"shop-{n}" for n in range(60)]
+    before = {b: site_image(seeded, settings, industry, b, "PH").id for b in shops}
+    old = {p.id: p.storage_key for p in service.photos(industry=industry)}
+    assert len(set(before.values())) == 8  # Philippine businesses use all of them
+
+    monkeypatch.undo()
+    service = AssetService(seeded, photo_settings(settings, monkeypatch, server, size=8))
+    assert service.build_photo_library([industry]) == {"made": added, "kept": 8, "rejected_left": 0}
+    assert {p.id: p.storage_key for p in service.photos(industry=industry) if p.id in old} == old  # nothing replaced
+    for photo in service.photos(industry=industry):
+        service.review_photo(photo.id, approve=True)
+    assert {b: site_image(seeded, settings, industry, b, "PH").id for b in shops} == before
+    for country in ("US", "GB"):
+        shown = {site_image(seeded, settings, industry, b, country).scene for b in shops}
+        assert len(shown) == 8 and not any(word in scene for scene in shown for word in local)
+
+
+def test_a_restaurant_abroad_gets_artwork_until_a_scene_that_suits_it_is_approved(seeded, settings, monkeypatch):
+    service = AssetService(seeded, photo_settings(settings, monkeypatch, FakeComfyUI()))
+    service.build_photo_library(["restaurant"])
+    first = service.photos(industry="restaurant")[0]
+    assert "Filipino" in first.scene
+    service.review_photo(first.id, approve=True)
+    assert site_image(seeded, settings, "restaurant", country="PH").id == first.id
+    assert site_image(seeded, settings, "restaurant", country="US").mime_type == "image/svg+xml"
+    assert first.review_status == "approved"  # and nobody touched it
 
 
 def test_staff_review_photographs_through_the_api(client, admin_headers, seeded, settings, monkeypatch):

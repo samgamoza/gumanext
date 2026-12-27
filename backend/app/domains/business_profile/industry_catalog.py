@@ -212,13 +212,33 @@ _TEXT_ABROAD: dict[str, str] = {
 }
 
 
+# American spellings and words among our standard phrases (services, pages, booking starters), as the countries that
+# write "colour" have them. Whole phrases again, so an owner's own "Color Studio" is left alone.
+_BRITISH: dict[str, str] = {
+    "Academic Programs": "Academic Programmes",
+    "Cuts, color and styling.": "Cuts, colour and styling.",
+    "Enroll or inquire": "Enrol or enquire",
+    "Enrollment Assistance": "Enrolment Assistance",
+    "Enrollment FAQ": "Enrolment FAQ",
+    "Hair color": "Hair colour",
+    "Help with requirements and enrollment.": "Help with requirements and enrolment.",
+    "Inquire": "Enquire",
+    "Notarizing documents and affidavits.": "Notarising documents and affidavits.",
+    "Programs": "Programmes",
+    "Renovation & Remodeling": "Renovation & Remodelling",
+    "Takeout": "Takeaway",
+    "Tutoring and Review Center": "Tutoring and Review Centre",
+    "When is enrollment?": "When is enrolment?",
+}
+
+
 def local_wording(text: str, country: str | None) -> str:
     """Our own standard wording as a business in `country` would put it. Only whole phrases we wrote are changed, so
     a name an owner or staff typed stays as it is, apart from "tire" where the country writes "tyre"."""
     if is_home(country):
         return text
     text = _NAMES_ABROAD.get(text) or _TEXT_ABROAD.get(text) or text
-    return text if american_spelling(country) else re.sub(r"\b([Tt])ire(s?)\b", r"\1yre\2", text)
+    return text if american_spelling(country) else re.sub(r"\b([Tt])ire(s?)\b", r"\1yre\2", _BRITISH.get(text, text))
 
 
 @cache

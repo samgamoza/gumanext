@@ -221,7 +221,7 @@ class ChatbotService:
 
         lead_note = ""
         newly_lead = False
-        details = extract_contact(text) if row.collect_leads else {}
+        details = extract_contact(text, business.country) if row.collect_leads else {}
         if details.get("email") or details.get("phone"):
             contact = CrmService(self.db, self.settings).capture(
                 business.id, name=details.get("name") or "Chat visitor", email=details.get("email"),

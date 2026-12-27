@@ -20,12 +20,12 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.exceptions import ConflictError, NotFoundError, ValidationFailedError
 from app.domains.automation.rules import Trigger
-from app.domains.business_discovery.normalization import normalize_email, normalize_phone
+from app.domains.business_discovery.normalization import normalize_email, normalize_local_phone
 from app.domains.crm.enums import PIPELINE, ActivityType, ContactSource, ContactStage
 from app.domains.crm.scoring import Touch, score_lead
 from app.domains.integrations.webhooks import WebhookEvent
 from app.domains.usage.events import UsageKind
-from app.models import Contact, ContactActivity
+from app.models import Business, Contact, ContactActivity
 from app.services.business_events import contact_context, emit
 from app.services.message_preferences import MessagePreferences
 from app.services.usage_service import UsageService
@@ -45,8 +45,11 @@ class CrmService:
         self.settings = settings
         self.preferences = MessagePreferences(db, settings)
 
-    def _norm(self, email: str | None, phone: str | None) -> tuple[str | None, str | None]:
-        return normalize_email(email), normalize_phone(phone, self.settings.default_country_code)
+    def _norm(self, business_id: uuid.UUID, email: str | None,
+              phone: str | None) -> tuple[str | None, str | None]:
+        """The stored form. A number without a country code is one from the business's own country."""
+        country = self.db.scalar(select(Business.country).where(Business.id == business_id)) if phone else None
+        return normalize_email(email), normalize_local_phone(phone, country, self.settings.default_country_code)
 
     def find(self, business_id: uuid.UUID, email: str | None, phone: str | None) -> Contact | None:
         for column, value in ((Contact.email, email), (Contact.phone, phone)):
@@ -60,7 +63,7 @@ class CrmService:
     def capture(self, business_id: uuid.UUID, *, name: str | None, email: str | None, phone: str | None,
                 source: ContactSource, activity: ActivityType, body: str | None,
                 data: dict[str, Any] | None = None) -> Contact:
-        email, phone = self._norm(email, phone)
+        email, phone = self._norm(business_id, email, phone)
         contact = self.find(business_id, email, phone)
         is_new = contact is None
         if contact is None:
@@ -148,7 +151,7 @@ class CrmService:
         return contact
 
     def create(self, business_id: uuid.UUID, data: dict[str, Any], user_id: uuid.UUID) -> Contact:
-        email, phone = self._norm(data.get("email"), data.get("phone"))
+        email, phone = self._norm(business_id, data.get("email"), data.get("phone"))
         if not (email or phone):
             raise ValidationFailedError("A contact needs an email or phone number")
         if self.find(business_id, email, phone):
@@ -166,7 +169,9 @@ class CrmService:
 
     def update(self, contact: Contact, changes: dict[str, Any], user_id: uuid.UUID) -> Contact:
         if "email" in changes or "phone" in changes:
-            email, phone = self._norm(changes.get("email", contact.email), changes.get("phone", contact.phone))
+            email, phone = self._norm(contact.business_id, changes.get("email", contact.email), changes.get("phone"))
+            if "phone" not in changes:  # a saved number is only read again when someone types it again
+                phone = contact.phone
             other = self.find(contact.business_id, email, phone)
             if other and other.id != contact.id:
                 raise ConflictError("Another contact already uses this email or phone", code="duplicate_contact")

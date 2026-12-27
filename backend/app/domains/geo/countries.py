@@ -119,7 +119,8 @@ def is_home(code: str | None) -> bool:
 
 
 def american_spelling(code: str | None) -> bool:
-    """Does this country write "tire" and "color"? The others we cover write "tyre" and "colour"."""
+    """Does this country write "tire" and "color"? The others we cover write "tyre" and "colour".
+    Canada mixes the two ("tire" but "colour"); it gets the American one."""
     return country_or_home(code).code in ("US", "PH", "CA")
 
 

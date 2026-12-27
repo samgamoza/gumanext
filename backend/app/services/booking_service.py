@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -22,7 +22,9 @@ from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.booking.availability import BookingRules, available_slots, is_bookable, validate_rules
 from app.domains.booking.enums import BLOCKING_STATUSES, AppointmentStatus
 from app.domains.booking.presets import preset_for
+from app.domains.business_profile.industry_catalog import local_wording
 from app.domains.crm.enums import ActivityType, ContactSource
+from app.domains.geo.timezones import likely_zones, zone_choices
 from app.domains.integrations.webhooks import WebhookEvent
 from app.domains.usage.events import UsageKind
 from app.domains.website_factory.enums import WebsiteStatus
@@ -77,20 +79,46 @@ class BookingService:
         else:
             row = self.db.get(BookingSettings, business_id)
         if row is None:
-            row = BookingSettings(business_id=business_id)
+            row = BookingSettings(business_id=business_id, timezone="")
             self.db.add(row)
+        if not row.timezone:  # new, or waiting for an address that says which clock it is on
+            zones = self._likely_zones(self.db.get_one(Business, business_id))
+            row.timezone = zones[0] if len(zones) == 1 else ""
             self.db.flush()
         return row
 
     @staticmethod
+    def _likely_zones(business: Business) -> tuple[str, ...]:
+        return likely_zones(business.country, business.province, business.city, business.address)
+
+    def zone_status(self, business: Business, row: BookingSettings) -> dict[str, Any]:
+        """What the owner has to know about their clock. It needs a choice when we can't tell which zone it is, or when
+        the saved one isn't used in their country (settings from before we asked are all on Manila time). A saved zone
+        is never changed here: customers were told times by it."""
+        likely = self._likely_zones(business)
+        choices = zone_choices(business.country, likely)
+        upcoming = self.db.scalar(select(func.count()).select_from(Appointment).where(
+            Appointment.business_id == business.id, Appointment.status.in_(BLOCKING_STATUSES),
+            Appointment.starts_at > datetime.now(UTC))) or 0
+        return {"timezone_choices": choices, "timezone_needs_choice": row.timezone not in choices,
+                "timezone_suggested": likely[0] if len(likely) == 1 else None, "upcoming_bookings": upcoming}
+
+    @staticmethod
     def rules(row: BookingSettings) -> BookingRules:
-        return BookingRules(timezone=row.timezone, slot_minutes=row.slot_minutes, buffer_minutes=row.buffer_minutes,
-                            lead_time_hours=row.lead_time_hours, max_days_ahead=row.max_days_ahead,
+        return BookingRules(timezone=row.timezone or "UTC", slot_minutes=row.slot_minutes,
+                            buffer_minutes=row.buffer_minutes, lead_time_hours=row.lead_time_hours,
+                            max_days_ahead=row.max_days_ahead,
                             weekly_hours=row.weekly_hours)
 
     def update_settings(self, business: Business, changes: dict[str, Any], actor: Actor) -> BookingSettings:
         row = self.settings_for(business.id)
         before = (row.enabled, list(row.services))
+        if not changes.get("timezone"):  # not picked yet: the page sends back what it was given
+            changes = {k: v for k, v in changes.items() if k != "timezone"}
+        elif changes["timezone"] != row.timezone:
+            validate_rules(BookingRules(timezone=changes["timezone"]))
+            if changes["timezone"] not in zone_choices(business.country):
+                raise ValidationFailedError("Choose one of the time zones of your business's country")
         for field, value in changes.items():
             setattr(row, field, value)
         validate_rules(self.rules(row))
@@ -99,6 +127,9 @@ class BookingService:
             raise ValidationFailedError("Service names must be unique")
         if row.enabled and not row.services:
             raise ValidationFailedError("Add at least one bookable service before enabling booking")
+        if row.enabled and not before[0] and self.zone_status(business, row)["timezone_needs_choice"]:
+            raise ValidationFailedError("Choose your business's time zone first, so customers book the right times",
+                                        code="timezone_needed")
         if (row.enabled, list(row.services)) != before or site_waiting(self.db, business.id):
             refresh_site(self.db, self.settings, business.id, actor)
         self.db.flush()
@@ -113,7 +144,10 @@ class BookingService:
         saved here, and nothing reaches customers until the owner checks and saves it."""
         node = self.db.scalar(select(BusinessClassification.node_key).where(
             BusinessClassification.business_id == business.id, BusinessClassification.role == "primary"))
-        return preset_for(node, business.industry)
+        preset = preset_for(node, business.industry)
+        for service in (preset or {}).get("services", ()):
+            service["name"] = local_wording(service["name"], business.country)
+        return preset
 
     # --- Public booking ----------------------------------------------------------------------
     def _bookable_site(self, subdomain: str) -> tuple[Website, BookingSettings]:
@@ -145,8 +179,10 @@ class BookingService:
 
     def public_info(self, subdomain: str) -> dict[str, Any]:
         website, row = self._bookable_site(subdomain)
+        today = datetime.now(self.rules(row).tz).date()  # the day it is there, not where the visitor is
         return {"business_name": website.business.name, "timezone": row.timezone,
-                "services": row.services, "max_days_ahead": row.max_days_ahead}
+                "services": row.services, "max_days_ahead": row.max_days_ahead,
+                "today": today.isoformat(), "last_day": (today + timedelta(days=row.max_days_ahead)).isoformat()}
 
     def slots(self, subdomain: str, day: date, service_name: str, now: datetime | None = None) -> list[datetime]:
         website, row = self._bookable_site(subdomain)
@@ -214,13 +250,13 @@ class BookingService:
             raise ValidationFailedError("Please enter just your name")
         row = self.settings_for(website.business_id, lock=True)
         service = self._service(row, data["service"])
-        start: datetime = data["start"]
+        start: datetime = data["start"].astimezone(UTC)  # its end is counted in real time, whatever the clocks do
         duration = int(service["duration_minutes"])
         end = start + timedelta(minutes=duration)
         busy = self._busy(website.business_id, start - timedelta(hours=12), end + timedelta(hours=12))
         if not is_bookable(self.rules(row), start, duration, busy, now):
             raise ConflictError("That time is no longer available. Please pick another slot.", code="slot_taken")
-        for address in self.crm._norm(data.get("email"), data.get("phone")):
+        for address in self.crm._norm(website.business_id, data.get("email"), data.get("phone")):
             if address:
                 get_rate_limiter().check("booking-person", hash_token(address), BOOKINGS_PER_PERSON_PER_HOUR)
         get_rate_limiter().check("booking-business", str(website.business_id), BOOKINGS_PER_BUSINESS_PER_HOUR)
@@ -364,6 +400,7 @@ class BookingService:
         self.db.refresh(appt, with_for_update=True)
         if not self._movable(appt, by_owner=by_owner):
             raise ConflictError("This booking can no longer be moved here")
+        start = start.astimezone(UTC)
         length = appt.ends_at - appt.starts_at
         busy = self._busy(appt.business_id, start - timedelta(hours=12), start + length + timedelta(hours=12), appt.id)
         if not is_bookable(self.rules(row), start, int(length.total_seconds() // 60), busy, datetime.now(UTC)):
@@ -410,6 +447,7 @@ class BookingService:
         today = datetime.now(UTC).astimezone(self.rules(row).tz).date()
         return {"movable": self._movable(appt, by_owner=False), "needs_approval": not row.auto_confirm,
                 "today": today.isoformat(), "last_day": (today + timedelta(days=row.max_days_ahead)).isoformat(),
+                "timezone": row.timezone,
                 "business_name": business.name if business else "", "service": appt.service_name,
                 "when": self._local(row, appt.starts_at), "status": appt.status.value,
                 "cancellable": appt.status in BLOCKING_STATUSES and _aware(appt.starts_at) > datetime.now(UTC)}

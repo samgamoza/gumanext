@@ -14,7 +14,7 @@ from app.core.config import Settings
 from app.core.exceptions import ConflictError, ServiceUnavailableError, ValidationFailedError
 from app.domains.billing.entitlements import Feature, has_feature
 from app.domains.booking.enums import AppointmentStatus
-from app.domains.business_discovery.normalization import normalize_phone
+from app.domains.business_discovery.normalization import normalize_local_phone
 from app.domains.crm.enums import ActivityType, ContactSource, ContactStage
 from app.models import Appointment, Business, Contact, ContactActivity, Lead, UnansweredQuestion
 from app.services.booking_service import BookingService
@@ -75,7 +75,8 @@ class FollowUpService:
         email) is the one in the message: the person may have been saved earlier with another."""
         def contact(lead: Lead, c: Contact) -> dict[str, Any]:
             return {**self._contact(c),
-                    "phone": normalize_phone(lead.phone, self.settings.default_country_code) or c.phone,
+                    "phone": normalize_local_phone(lead.phone, business.country,
+                                                   self.settings.default_country_code) or c.phone,
                     "email": c.email if with_draft else lead.email or c.email}
 
         return [{"kind": "message", "title": lead.name, "detail": lead.message, "since": lead.created_at,

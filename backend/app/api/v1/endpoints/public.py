@@ -413,7 +413,7 @@ def vicidial_dispo(db: DbSession, settings: AppSettings,
         external_ref=None, lead_code=vendor_lead_code or None, occurred_at=datetime.now(UTC),
         outcome=vicidial_outcome(status, settings.vicidial_status_map),
         notes=f"[{status}] {call_notes}".strip(), captured_email=email or None, callback_at=callback,
-        phone_e164=f"{settings.default_country_code}{phone_number}" if phone_number else None))
+        phone_e164=phone_number or None))
     db.commit()
     return result
 

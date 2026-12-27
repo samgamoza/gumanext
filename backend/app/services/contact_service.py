@@ -22,7 +22,7 @@ from app.domains.business_discovery.contacts import (
     choose_primary,
     is_promotable,
 )
-from app.domains.business_discovery.normalization import clean_text, normalize_email, normalize_phone
+from app.domains.business_discovery.normalization import clean_text, normalize_email, normalize_local_phone
 from app.domains.outreach.suppression import SuppressionKind
 from app.models import Business, BusinessContact
 from app.services.suppression_service import SuppressionService
@@ -41,11 +41,11 @@ class RecordResult:
     promoted: dict[str, str] = field(default_factory=dict)  # kind -> value newly set on the business
 
 
-def normalize_contact_value(kind: ContactKind, value: str) -> str | None:
+def normalize_contact_value(kind: ContactKind, value: str, country: str | None = None) -> str | None:
     if kind is ContactKind.EMAIL:
         return normalize_email(value)
     if kind is ContactKind.PHONE:
-        return normalize_phone(value)
+        return normalize_local_phone(value, country)
     cleaned = clean_text(value)
     return cleaned[:320] if cleaned else None
 
@@ -70,7 +70,7 @@ class ContactService:
         result = RecordResult()
         existing = {(c.kind, c.value): c for c in self.contacts_for(business.id)}
         for obs in observations:
-            value = normalize_contact_value(obs.kind, obs.value)
+            value = normalize_contact_value(obs.kind, obs.value, business.country)
             if value is None:
                 result.invalid += 1
                 continue

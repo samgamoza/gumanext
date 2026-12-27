@@ -15,6 +15,8 @@ import struct
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.domains.geo.countries import is_home
+
 # Doc 08 asset categories per vertical; "hero" is the one used by Phase 2 templates.
 ASSET_CATEGORIES: dict[str, tuple[str, ...]] = {
     "construction": ("hero", "service", "contact"),
@@ -26,11 +28,19 @@ ASSET_CATEGORIES: dict[str, tuple[str, ...]] = {
 
 # What each industry's library photographs show: several different scenes each (photo_scenes.json).
 _SCENE_FILE = Path(__file__).with_name("photo_scenes.json")
-PHOTO_SCENES: dict[str, tuple[str, ...]] = {
-    industry: tuple(scenes)
-    for industry, scenes in json.loads(_SCENE_FILE.read_text(encoding="utf-8")).items()
-    if not industry.startswith("_")
-}
+HOME, ABROAD, EVERYWHERE = "home", "abroad", "everywhere"  # where the businesses are that a scene suits
+
+
+def _read_scenes() -> dict[str, tuple[tuple[str, str], ...]]:
+    """industry -> (scene, where it suits). In the file a scene for one place is {"home": "..."}."""
+    return {industry: tuple((s, EVERYWHERE) if isinstance(s, str) else next((v, k) for k, v in s.items())
+                            for s in scenes)
+            for industry, scenes in json.loads(_SCENE_FILE.read_text(encoding="utf-8")).items()
+            if not industry.startswith("_")}
+
+
+_SCENES = _read_scenes()
+PHOTO_SCENES: dict[str, tuple[str, ...]] = {k: tuple(s for s, _ in scenes) for k, scenes in _SCENES.items()}
 # For a backend asked for one picture of an industry that has no scenes of its own.
 _ANY_BUSINESS = "a welcoming small shop interior with wooden shelves, potted plants and morning daylight"
 
@@ -38,6 +48,26 @@ _ANY_BUSINESS = "a welcoming small shop interior with wooden shelves, potted pla
 def photo_scenes(industry: str) -> tuple[str, ...]:
     """The scenes photographed for this industry. Empty: it has none, and gets artwork instead of a photograph."""
     return PHOTO_SCENES.get(industry, ())
+
+
+def scene_place(industry: str | None, variant: int | None) -> str:
+    """Where the businesses are that this scene (by its place in the industry's list) suits."""
+    scenes = _SCENES.get(industry or "", ())
+    return scenes[variant][1] if variant is not None and variant < len(scenes) else EVERYWHERE
+
+
+def scene_suits(industry: str | None, variant: int | None, country: str | None) -> bool:
+    """A carinderia counter is no picture of a diner in Ohio, nor a country hotel one of a beach resort in Bohol."""
+    return scene_place(industry, variant) in (EVERYWHERE, HOME if is_home(country) else ABROAD)
+
+
+def library_scenes(industry: str, size: int) -> list[int]:
+    """Which scenes to photograph so that businesses at home and abroad each have up to `size` to choose from."""
+    every = range(len(photo_scenes(industry)))
+    chosen = set()
+    for place in (HOME, ABROAD):
+        chosen.update([v for v in every if scene_place(industry, v) in (EVERYWHERE, place)][:size])
+    return sorted(chosen)
 
 
 NEGATIVE_PROMPT = "text, watermark, logo, signage with words, people's faces, distorted, low quality"
@@ -51,7 +81,7 @@ class ImageRequest:
     seed: int
     width: int = 1600
     height: int = 900
-    scene: str | None = None  # what a photograph should show; None: the industry's first scene
+    scene: str | None = None  # what a photograph should show; None: the industry's first scene that suits everywhere
 
 
 @dataclass(frozen=True)
@@ -71,7 +101,7 @@ def image_prompt(industry: str, category: str, place: str | None = None, scene: 
 
     Describes only what the camera sees. Words about the picture's use ("website", "hero", "business") make newer
     models paint menus, buttons and monitors into it, and they ignore NEGATIVE_PROMPT."""
-    scene = scene or next(iter(photo_scenes(industry)), _ANY_BUSINESS)
+    scene = scene or next((s for s, where in _SCENES.get(industry, ()) if where == EVERYWHERE), _ANY_BUSINESS)
     detail = "" if category == "hero" else f", {category.replace('_', ' ')}"
     where = f", in {place}" if place else ""
     return (f"Editorial photograph of {scene}{detail}{where}. Quiet moment with nobody around. Warm, lived-in and "

@@ -5,13 +5,13 @@ from __future__ import annotations
 import re
 
 from app.domains.chatbot.knowledge import tokenize
+from app.domains.geo.phones import find_phone
 from app.domains.website_factory.content_quality import fabricated_claims
 
 MAX_MESSAGE_CHARS = 1000
 MAX_TURNS_PER_CONVERSATION = 40
 
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-_PHONE = re.compile(r"(?:\+?63|0)9\d{2}[\s-]?\d{3}[\s-]?\d{4}\b|\+\d{8,15}\b")
 # Trigger phrase is case-insensitive ("My name is..."); the name itself must be capitalized words.
 _NAME = re.compile(r"\b(?i:my name is|i am|i'm|this is|ako si)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})")
 
@@ -21,13 +21,14 @@ def clean_message(text: str) -> str:
     return text[:MAX_MESSAGE_CHARS]
 
 
-def extract_contact(text: str) -> dict[str, str]:
-    """Deterministic lead capture: visitors type their details; no model needed to find them."""
+def extract_contact(text: str, *countries: str | None) -> dict[str, str]:
+    """Deterministic lead capture: visitors type their details; no model needed to find them. `countries`: where a
+    number typed without a country code may be from; the business's own."""
     found: dict[str, str] = {}
     if email := _EMAIL.search(text):
         found["email"] = email.group(0).lower()
-    if phone := _PHONE.search(text):
-        found["phone"] = phone.group(0)
+    if phone := find_phone(_EMAIL.sub(" ", text), *countries):
+        found["phone"] = phone
     if name := _NAME.search(text):
         found["name"] = name.group(1)
     return found
