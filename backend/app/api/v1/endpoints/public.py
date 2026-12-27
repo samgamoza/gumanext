@@ -22,6 +22,7 @@ from app.core.rate_limit import get_rate_limiter
 from app.domains.audit.actions import AuditAction
 from app.domains.business_discovery.normalization import normalize_email
 from app.domains.dialer import CallOutcome, DialerEvent
+from app.domains.geo.countries import COUNTRIES
 from app.domains.sales import ActivitySource, ActivityType
 from app.domains.sales.playbooks import PH_TIME
 from app.domains.website_factory.enums import WebsiteStatus
@@ -31,7 +32,7 @@ from app.schemas.analytics import PrivateLinkSent, PublicSiteInfo, SiteEventIn
 from app.schemas.claim import ClaimStarted, RemovalRequest
 from app.schemas.engagement import BookingRequest, BookingResult, ChatIn, ChatOut, Reschedule, Slot
 from app.schemas.gumachat import GumaChatAction, GumaChatIn, GumaChatOut
-from app.schemas.site_request import REQUESTABLE_COUNTRIES, RequestCountry, SiteRequest, SiteRequestAccepted
+from app.schemas.site_request import RequestCountry, SiteRequest, SiteRequestAccepted
 from app.schemas.start import AssistantIn, AssistantOut, StartClaim, StartDetailsUpdate, StartInfo
 from app.services.analytics_service import AnalyticsService
 from app.services.booking_service import BookingService
@@ -273,7 +274,7 @@ def removal_request(subdomain: str, body: RemovalRequest, request: Request, db: 
 @router.get("/countries", response_model=list[RequestCountry], summary="Countries an owner can ask for a website in")
 def request_countries() -> list[RequestCountry]:
     return [RequestCountry(code=c.code, name=c.name)
-            for c in sorted(REQUESTABLE_COUNTRIES.values(), key=lambda c: c.name)]
+            for c in sorted(COUNTRIES.values(), key=lambda c: c.name)]
 
 
 @router.post("/site-requests", response_model=SiteRequestAccepted, status_code=status.HTTP_202_ACCEPTED,

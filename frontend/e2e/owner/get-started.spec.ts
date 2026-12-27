@@ -64,5 +64,6 @@ test("the country must be chosen, and its list can be loaded again", async ({ pa
   await expect(country).toHaveValue(""); // never guessed
   await country.selectOption("United Kingdom");
   await expect(country).toHaveValue("GB");
-  await expect(country.getByRole("option", { name: "Philippines" })).toHaveCount(0); // not launched there
+  await country.selectOption("Philippines");
+  await expect(country).toHaveValue("PH");
 });

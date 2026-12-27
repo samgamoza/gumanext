@@ -13,10 +13,6 @@ REQUESTABLE_INDUSTRIES = (
     "electrical", "education", "resort", "legal", "accounting", "general",
 )
 
-# GumaNext doesn't launch in the Philippines (GumaKart serves it), so owners there can't ask for a site.
-# Businesses already on record there are unaffected.
-REQUESTABLE_COUNTRIES = {code: c for code, c in COUNTRIES.items() if code != "PH"}
-
 
 class SiteRequest(BaseModel):
     """A business owner asking for a website (self-serve onboarding, for businesses outreach never found)."""
@@ -53,7 +49,7 @@ class SiteRequest(BaseModel):
     @classmethod
     def _supported_country(cls, value: str) -> str:
         value = value.upper()
-        if value not in REQUESTABLE_COUNTRIES:
+        if value not in COUNTRIES:
             raise ValueError("choose one of the listed countries")
         return value
 

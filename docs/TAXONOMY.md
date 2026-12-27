@@ -102,7 +102,7 @@ Migration `0025` adds only new tables. Nothing existing is altered.
 
 `POST /api/v1/public/site-requests` now takes `category_key` (plus `secondary_keys`, `description`,
 `classification_run_id`, `offerings`). The old `industry` field still works. `country` is required: a two-letter code
-from `GET /api/v1/public/countries`, which leaves out the Philippines.
+from `GET /api/v1/public/countries`.
 
 ## Staff screen
 
